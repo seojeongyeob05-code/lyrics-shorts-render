@@ -24,6 +24,8 @@ if grep -q "story grandma: Oh, you found your wallet" out/story.log && ! grep -q
 if grep -q "now level 2 | first sys: 지갑을 주머니에" out/story.log && grep -q "errors \[\]" out/story.log; then echo "ok    이야기 잇기: 상황 1 → 2"; else echo "FAIL  이야기 잇기 (out/story.log)"; status=1; fi
 node afternoon.js > out/afternoon.log 2>&1
 if grep -q "after win L4: summary=false" out/afternoon.log && grep -q "after win L5: summary=true" out/afternoon.log && grep -q "처음 직접 써서 통한 단어 2개: wallet" out/afternoon.log && grep -q "errors \[\]" out/afternoon.log; then echo "ok    오후 기록: 상황 1~5를 이어서 마치면 표시"; else echo "FAIL  오후 기록 (out/afternoon.log)"; status=1; fi
+node phrases.js > out/phrases.log 2>&1
+if grep -q "FAIL" out/phrases.log || ! grep -q "phrases:" out/phrases.log; then echo "FAIL  자연스러운 표현 이해 (out/phrases.log)"; status=1; else echo "ok    자연스러운 표현 이해: $(grep -o "phrases: [0-9/]*" out/phrases.log)"; fi
 if [ "${1:-}" = "--monkey" ]; then
   node monkey.js "${2:-8}" > out/monkey.log 2>&1
   if sed -n '/UNIQUE ERRORS:/,$p' out/monkey.log | grep -q "x "; then echo "FAIL  몽키 테스트 오류 (out/monkey.log)"; status=1; else echo "ok    몽키 테스트 ${2:-8}판 오류 없음"; fi

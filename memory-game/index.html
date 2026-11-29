@@ -349,7 +349,7 @@ const OBJ_KO = { sink: '세면대', light: '전등', toilet: '변기' };
 function fixWords(raw) {
   const t = ' ' + raw.toLowerCase() + ' ';
   const objs = [['sink', /\b(sink|faucet|tap|basin)\b/], ['light', /\b(light|lights|lamp|bulb)\b/], ['toilet', /\btoilet\b/]].filter(([, re]) => re.test(t)).map(([o]) => o);
-  const probs = [['leak', /\b(leak|leaks|leaking|leaky|drip|dripping|water)\b/], ['flicker', /\b(flicker|flickers|flickering|blink|blinking|on and off|off and on)\b/], ['clog', /\b(clog|clogged|blocked|stuck|overflow|overflowing)\b/]].filter(([, re]) => re.test(t)).map(([p]) => p);
+  const probs = [['leak', /\b(leak|leaks|leaking|leaky|drip|dripping|water)\b/], ['flicker', /\b(flicker|flickers|flickering|blink|blinking|on and off|off and on)\b/], ['clog', /\b(clog|clogged|blocked|stuck|overflow|overflowing|flush|flushing)\b|won'?t go down/]].filter(([, re]) => re.test(t)).map(([p]) => p);
   return {
     place: /\b(restroom|bathroom|toilet|washroom|wc|men's room|ladies' room)\b/.test(t),
     obj: objs.find(o => o !== 'toilet') || objs[0] || null,
@@ -932,7 +932,7 @@ function drawMap() {
   });
 }
 if (!reduceMotion) setInterval(() => { if (S && baseCanvas) { animFrame++; drawMap(); } }, 420);
-window.ag520 = { state: () => S, blocked, map: MAP, win: () => { S.won = true; win(); } }; // test hooks
+window.ag520 = { state: () => S, blocked, map: MAP, win: () => { S.won = true; win(); }, parse: t => [...parse(t)], fixWords: t => fixWords(t), dirOf: t => dirOf(t, new Set()), numberIn: t => numberIn(t) }; // test hooks
 
 // Signs are only readable from the doorway; once read they stay readable for this loop.
 const DOORS = {};
@@ -1110,12 +1110,13 @@ function parse(text) {
   if (has(/\b(coffee|latte|americano|tea|espresso|cappuccino)\b/)) out.add('coffee');
   for (const c of ['black', 'brown', 'red', 'blue', 'white', 'green', 'yellow', 'pink', 'purple', 'gray', 'grey', 'orange']) if (has(new RegExp('\\b' + c + '\\b'))) out.add('k:' + c);
   for (const [syn, c] of [['navy', 'blue'], ['maroon', 'red'], ['crimson', 'red'], ['scarlet', 'red'], ['charcoal', 'black'], ['tan', 'brown'], ['beige', 'brown']]) if (has(new RegExp('\\b' + syn + '\\b'))) out.add('k:' + c);
-  if (has(/\b(card|id|student)\b/)) out.add('c:card');
+  if (has(/\b(card|id|student|license|licence)\b/)) out.add('c:card');
   if (has(/\b(photo|picture|pic|photograph)\b/)) out.add('c:photo');
   if (has(/\b(ticket|concert)\b/)) out.add('c:ticket');
   if (has(/\b(sign|signature|sure|write|pen)\b/) || /^\s*[A-Z][a-z]+( [A-Z][a-z]+)?\s*$/.test(text)) out.add('sign');
   if (has(/\b(money|cash|dollar|dollars|won)\b/)) out.add('c:money');
-  if (has(/\blatte\b/)) out.add('d:latte');
+  // "Chai latte" is how most people order chai tea, so chai wins over latte.
+  if (has(/\blatte\b/) && !has(/\bchai\b/)) out.add('d:latte');
   if (has(/\b(hot chocolate|chocolate|cocoa)\b/)) out.add('d:hot chocolate');
   if (has(/\b(chai|tea)\b/)) out.add('d:chai tea');
   if (has(/\b(americano|cappuccino|espresso)\b/)) out.add('d:' + t.match(/\b(americano|cappuccino|espresso)\b/)[1]);

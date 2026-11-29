@@ -2,6 +2,20 @@
 
 배포 링크(비공개): https://claude.ai/artifact/JwYf98yBEL1xhmtUwnTyhv (매일 같은 링크에 재배포)
 
+## 2026-11-29 (30일차)
+
+### 한 일
+- **자연스러운 표현 점검 테스트** `tests/phrases.js`를 만들었다. 학습자가 실제로 쓸 법한 문장 21개(예: "I can't find my wallet", "a chai latte please", "go straight", "the toilet won't flush", "twelve oh four")를 넣고 게임이 제대로 알아듣는지 확인한다. 처음 돌렸을 때 3개가 실패했다.
+  - 버그 수정: **"chai latte"를 그냥 latte로 알아듣던 문제**. 할머니가 chai tea를 부탁했는데 "chai latte"로 주문하면 틀린 음료가 나왔다. 이제 chai가 들어가면 chai tea로 본다.
+  - "driver's license"를 카드(card)로 알아듣는다.
+  - "won't flush", "won't go down"을 막힘(clogged)으로 알아듣는다.
+- 테스트용 훅에 해석 함수(parse, fixWords, dirOf, numberIn)를 열어두었고, `tests/run.sh`에 표현 점검을 넣었다. 21/21, 전체 15개 검사 통과.
+
+### 다음 할 일
+- GPT로 만든 NPC 흉상 초상화가 오면 대화창 얼굴 자리에 연결
+- 실제 휴대폰에서 키보드 동작 확인(사용자 피드백 필요)
+- 표현 점검 문장을 계속 늘리기(학습자가 실제로 친 문장을 모을 수 있으면 가장 좋음)
+
 ## 2026-11-28 (29일차)
 
 ### 한 일
