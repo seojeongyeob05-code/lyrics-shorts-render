@@ -179,6 +179,7 @@ python3 -m shorts styles
 | `cover_shape` / `cover_size` | 앨범 아트 모양 `rounded`·`circle`·`square` / 크기 | `"circle"` / `420` |
 | `text_align` / `margin_x` | `center`·`left`(왼쪽 정렬) / 왼쪽 여백 | `"left"` / `0.08` |
 | `shadow` / `shadow_blur` | 글자 그림자 진하기(0~1) / 번짐(px) — 테두리보다 부드러움 | `0.6` / `12` |
+| `fallback_font_paths` | 앞 폰트에 없는 글자(일본어 폰트 속 한글 등)를 그릴 폰트 목록. 한글·일본어 폰트는 자동으로도 붙음 | `["fonts/Pretendard-Bold.ttf"]` |
 | `sub_font_path` / `info_font_path` | 보조 줄 / 곡 정보 폰트(원문은 일본어 폰트, 발음·뜻은 한글 폰트처럼) | `"fonts/Pretendard-Medium.ttf"` |
 | `info_layout` | `center`(가운데 큰 제목) / `card`(왼쪽 위 작은 앨범 아트 + 제목·가수) | `"card"` |
 | `bg_shade` | 배경 아래쪽을 점점 어둡게(글자 자리만 가라앉힘) | `0.7` |
@@ -199,7 +200,8 @@ python3 -m shorts styles
 
 ## 6. 문제 해결
 
-- **글자가 네모(□)로 나와요** → 한글 폰트를 못 찾은 것. `--font 나눔고딕.ttf`처럼 지정하세요
+- **글자가 네모(□)로 나와요** → 그 글자를 가진 폰트가 없는 것. `--font 나눔고딕.ttf`처럼 지정하거나, 한 줄에
+  여러 언어가 섞이면 스타일의 `fallback_font_paths`에 그 언어 폰트를 넣으세요(글자마다 있는 폰트로 그림)
 - **`ffmpeg`를 찾을 수 없어요** → ffmpeg를 설치하고 터미널을 다시 여세요(1. 설치 참고)
 - **`주의: 가사이(가) 쇼츠 앱의 '오른쪽 버튼' 자리에 걸려요`** → `frame --guide`로 보고, 스타일의
   `font_size`를 줄이거나 `max_text_width`(기본 0.68)를 줄이세요

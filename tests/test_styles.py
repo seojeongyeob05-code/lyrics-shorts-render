@@ -51,6 +51,12 @@ class StylesTest(unittest.TestCase):
         self.assertEqual(st.sub_colors[1], (1, 2, 3, 4))
         self.assertEqual(st.sub_font_path, os.path.join(self.dir, "f", "k.ttf"))
 
+    def test_fallback_font_paths(self):
+        st = styles.load_style(self.write("fb.json", {"fallback_font_paths": ["fonts/a.ttf", "/abs/b.otf"]}))
+        self.assertEqual(st.fallback_font_paths, (os.path.join(self.dir, "fonts", "a.ttf"), "/abs/b.otf"))
+        with self.assertRaises(ValueError):
+            styles.load_style(self.write("fb2.json", {"fallback_font_paths": "a.ttf"}))
+
     def test_sub_colors(self):
         st = styles.load_style(self.write("sc.json", {"sub_colors": ["#FF0000", [0, 0, 255]]}))
         self.assertEqual(st.sub_colors, ((255, 0, 0), (0, 0, 255)))

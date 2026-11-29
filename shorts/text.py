@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import os
 import shutil
 import subprocess
@@ -42,13 +43,7 @@ def find_korean_font() -> str | None:
         if not os.path.isfile(env):
             raise FileNotFoundError(f"{FONT_ENV}={env} 파일이 없습니다")
         return env
-    if shutil.which("fc-list"):
-        out = subprocess.run(["fc-list", ":lang=ko", "file"],
-                             capture_output=True, text=True).stdout
-        files = [line.strip().rstrip(":") for line in out.splitlines() if line.strip()]
-        if files:
-            return min(files, key=_rank)
-    return next((p for p in _CANDIDATES if os.path.isfile(p)), None)
+    return _find_font("ko") or next((p for p in _CANDIDATES if os.path.isfile(p)), None)
 
 
 def load_font(path: str | None, size: int) -> ImageFont.FreeTypeFont:
@@ -57,6 +52,84 @@ def load_font(path: str | None, size: int) -> ImageFont.FreeTypeFont:
     if path:
         return ImageFont.truetype(path, size)
     return ImageFont.load_default(size)
+
+
+@functools.lru_cache(maxsize=None)
+def _find_font(lang: str) -> str | None:
+    """fc-list로 그 언어를 그릴 수 있는 폰트 중 자막에 어울리는 것(한 번 찾으면 기억)."""
+    if not shutil.which("fc-list"):
+        return None
+    out = subprocess.run(["fc-list", f":lang={lang}", "file"], capture_output=True, text=True).stdout
+    files = [line.strip().rstrip(":") for line in out.splitlines() if line.strip()]
+    return min(files, key=_rank) if files else None
+
+
+@functools.lru_cache(maxsize=64)
+def _truetype(path: str, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(path, size)
+
+
+class FontChain:
+    """여러 폰트를 이어 붙인 폰트: 글자마다 그 글자를 가진 첫 폰트로 그린다.
+
+    한 줄에 일본어·한글·영문이 섞여도(예: 원문은 일본어 폰트, 그 안의 한글은 한글 폰트) 네모(□)
+    없이 그린다. 글자가 모두 첫 폰트에 있으면 첫 폰트 하나로 그리므로 결과가 예전과 같다.
+    getlength만 있으면 되는 곳(줄바꿈 등)에는 FreeTypeFont 대신 그대로 넘길 수 있다.
+    """
+
+    def __init__(self, fonts: list):
+        self.fonts = fonts
+        self.primary = fonts[0]
+        self.size = getattr(self.primary, "size", None)
+        self._which: dict[str, int] = {}
+        self._notdef = [bytes(f.getmask(chr(0x10FFFD))) for f in fonts]  # 없는 글자가 그려지는 모양
+
+    def _font_index(self, ch: str) -> int:
+        if ch.isspace() or len(self.fonts) == 1:
+            return 0
+        if ch not in self._which:
+            self._which[ch] = next((i for i, f in enumerate(self.fonts)
+                                    if bytes(f.getmask(ch)) != self._notdef[i]), 0)
+        return self._which[ch]
+
+    def runs(self, text: str) -> list[tuple[object, str]]:
+        """[(폰트, 연속 글자), ...]"""
+        out: list[tuple[int, str]] = []
+        for ch in text:
+            i = self._font_index(ch)
+            if out and out[-1][0] == i:
+                out[-1] = (i, out[-1][1] + ch)
+            else:
+                out.append((i, ch))
+        return [(self.fonts[i], t) for i, t in out]
+
+    def getlength(self, text: str) -> float:
+        return sum(f.getlength(t) for f, t in self.runs(text)) if text else 0.0
+
+    def draw(self, draw, xy, text: str, anchor: str = "la", **kw) -> None:
+        """ImageDraw.text와 같은 방식(anchor는 가로 l/m, 세로 아무거나)으로 그린다."""
+        runs = self.runs(text)
+        if len(runs) <= 1:  # 한 폰트로 다 그려지면 그 폰트 하나로(정렬·커닝이 예전과 같게)
+            draw.text(xy, text, font=runs[0][0] if runs else self.primary, anchor=anchor, **kw)
+            return
+        x, y = xy
+        if anchor[0] == "m":
+            x -= self.getlength(text) / 2
+        for font, part in runs:
+            draw.text((x, y), part, font=font, anchor="l" + anchor[1], **kw)
+            x += font.getlength(part)
+
+
+def load_font_chain(path: str | None, size: int, fallbacks=()) -> FontChain:
+    """path(없으면 자동 탐색) 다음에 fallbacks, 그다음 한글·일본어 폰트를 자동으로 잇는다."""
+    first = load_font(path, size)
+    paths = [p for p in list(fallbacks) + [find_korean_font(), _find_font("ja")] if p]
+    fonts, seen = [first], {getattr(first, "path", None)}
+    for p in paths:
+        if p not in seen and os.path.isfile(p):
+            fonts.append(_truetype(p, size))
+            seen.add(p)
+    return FontChain(fonts)
 
 
 # 줄 첫머리에 오면 어색한 글자(작은 가나·장음·닫는 괄호·문장부호)와 줄 끝에 오면 어색한 여는 괄호

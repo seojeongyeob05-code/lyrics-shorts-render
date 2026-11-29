@@ -84,6 +84,10 @@ def _convert(key: str, value, base_dir: str):
         if value not in allowed:
             raise ValueError(f"{key}: {', '.join(allowed)} 중 하나여야 합니다 (받은 값: {value!r})")
         return value
+    if key == "fallback_font_paths":
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise ValueError(f"{key}: 폰트 파일 경로 목록이어야 합니다")
+        return tuple(os.path.normpath(os.path.join(base_dir, os.path.expanduser(v))) for v in value)
     if key.endswith("font_path"):
         if value is None:
             return None

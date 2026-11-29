@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest import mock
 
-from PIL import ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 from shorts import text
 
@@ -66,6 +66,54 @@ class BalancedWrapTest(unittest.TestCase):
         t = "「もうこれ以上はない」と言いながら"
         rows = text.wrap(t, self.font, self.font.getlength(t) * 0.7)
         self.assertEqual(rows[0], "「もうこれ以上はない」")
+
+
+JP_ONLY = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"  # 한글 없음
+CJK = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"  # 한글·일본어 모두
+
+
+@unittest.skipUnless(os.path.isfile(JP_ONLY) and os.path.isfile(CJK), "시험용 폰트 없음")
+class FontChainTest(unittest.TestCase):
+    def setUp(self):
+        self.jp, self.cjk = ImageFont.truetype(JP_ONLY, 40), ImageFont.truetype(CJK, 40)
+        self.chain = text.FontChain([self.jp, self.cjk])
+
+    def draw_with(self, font, s, anchor="lm"):
+        img = Image.new("L", (400, 80), 0)
+        d = ImageDraw.Draw(img)
+        if isinstance(font, text.FontChain):
+            font.draw(d, (10, 40), s, anchor=anchor, fill=255)
+        else:
+            d.text((10, 40), s, font=font, anchor=anchor, fill=255)
+        return img
+
+    def test_runs_pick_font_per_character(self):
+        runs = self.chain.runs("日本 한글")
+        self.assertEqual([(f is self.jp, t) for f, t in runs], [(True, "日本 "), (False, "한글")])
+        self.assertAlmostEqual(self.chain.getlength("日本 한글"),
+                               self.jp.getlength("日本 ") + self.cjk.getlength("한글"))
+
+    def test_missing_glyphs_come_from_next_font(self):
+        tofu = self.draw_with(self.jp, "가")  # 일본어 폰트만으로는 빈 상자
+        fixed = self.draw_with(self.chain, "가")
+        self.assertEqual(fixed.tobytes(), self.draw_with(self.cjk, "가").tobytes())
+        self.assertNotEqual(fixed.tobytes(), tofu.tobytes())
+
+    def test_single_font_text_draws_exactly_as_before(self):
+        for anchor in ("lm", "mm"):
+            self.assertEqual(self.draw_with(self.chain, "日本語です", anchor).tobytes(),
+                             self.draw_with(self.jp, "日本語です", anchor).tobytes())
+
+    def test_centered_mixed_line(self):
+        img = Image.new("L", (400, 80), 0)
+        self.chain.draw(ImageDraw.Draw(img), (200, 40), "日本한글", anchor="mm", fill=255)
+        x0, _, x1, _ = img.getbbox()
+        self.assertAlmostEqual((x0 + x1) / 2, 200, delta=6)
+
+    def test_auto_fallback_in_load(self):
+        chain = text.load_font_chain(JP_ONLY, 30)
+        self.assertGreater(len(chain.fonts), 1)  # 한글 폰트가 자동으로 붙음
+        self.assertIsNot(chain.runs("가")[0][0], chain.primary)
 
 
 class FindFontTest(unittest.TestCase):

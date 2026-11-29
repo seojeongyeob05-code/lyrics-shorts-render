@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from PIL import Image, ImageDraw, ImageFilter
 
 from .lrc import Lyrics
-from .text import load_font, wrap
+from .text import load_font_chain, wrap
 
 Color = tuple[int, int, int]
 
@@ -47,6 +47,7 @@ class Style:
     stroke_width: int = 0  # 글자 테두리 두께(px). 사진 배경 위에서 읽기 좋게
     stroke_color: Color = (0, 0, 0)
     font_path: str | None = None  # None이면 한글 폰트 자동 탐색(text.find_korean_font)
+    fallback_font_paths: tuple[str, ...] = ()  # 앞 폰트에 없는 글자를 그릴 폰트들(한글·일본어 폰트는 자동으로 덧붙음)
     sub_font_path: str | None = None  # 보조 줄 폰트(예: 원문은 일본어 폰트, 발음·뜻은 한글 폰트). 없으면 font_path
     info_font_path: str | None = None  # 곡 정보 폰트. 없으면 sub_font_path → font_path
     text_align: str = "center"  # center / left(왼쪽 정렬, margin_x부터)
@@ -291,13 +292,14 @@ class FrameRenderer:
             self._zoom_k = 0.5
             self._zoom_src = self._bg.resize(
                 (round(self._bg.width / 2), round(self._bg.height / 2)), Image.BILINEAR)
-        self._font = load_font(s.font_path, s.font_size)
-        self._next_font = load_font(s.font_path, s.next_font_size)
+        fb = s.fallback_font_paths
+        self._font = load_font_chain(s.font_path, s.font_size, fb)
+        self._next_font = load_font_chain(s.font_path, s.next_font_size, fb)
         sub_path = s.sub_font_path or s.font_path
         info_path = s.info_font_path or sub_path
-        self._sub_font = load_font(sub_path, s.sub_font_size)
-        self._title_font = load_font(info_path, s.title_size)
-        self._artist_font = load_font(info_path, s.artist_size)
+        self._sub_font = load_font_chain(sub_path, s.sub_font_size, fb)
+        self._title_font = load_font_chain(info_path, s.title_size, fb)
+        self._artist_font = load_font_chain(info_path, s.artist_size, fb)
         # 앨범 아트 + 곡 정보 레이어(RGBA). 가사와 따로, 페이드 없이 얹는다
         self._overlay: Image.Image | None = self._cover
         self._cache: dict[tuple, Image.Image] = {}  # 가사 레이어(RGBA)
@@ -505,7 +507,7 @@ class FrameRenderer:
         heights = [size * s.line_spacing for _, _, size, _ in rows]
         y = cy - sum(heights) / 2
         for (row, font, size, color), h in zip(rows, heights):
-            draw.text((x, y + h / 2), row, font=font, fill=color, anchor="lm" if card else "mm",
+            font.draw(draw, (x, y + h / 2), row, fill=color, anchor="lm" if card else "mm",
                       stroke_width=s.stroke_width, stroke_fill=s.stroke_color)
             y += h
         return add_shadow(img, s.shadow, s.shadow_blur, s.shadow_offset)
@@ -667,9 +669,9 @@ class FrameRenderer:
         """정렬에 맞춰 한 글줄을 그린다."""
         s = self.style
         if s.text_align == "left":
-            draw.text((s.width * s.margin_x, y), row, font=font, fill=fill, anchor="lm", **stroke)
+            font.draw(draw, (s.width * s.margin_x, y), row, fill=fill, anchor="lm", **stroke)
         else:
-            draw.text((s.width / 2, y), row, font=font, fill=fill, anchor="mm", **stroke)
+            font.draw(draw, (s.width / 2, y), row, fill=fill, anchor="mm", **stroke)
 
     def _last_change(self, lyrics: Lyrics, t: float) -> float | None:
         """t 이전에 화면 내용이 마지막으로 바뀐 시각(줄 시작/끝)."""
