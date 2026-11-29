@@ -62,6 +62,10 @@ npm start          # http://localhost:3000
 npm test           # API 테스트
 ```
 
+## 문제가 생겼을 때
+
+서버 창에 나왔던 내용(켜짐, 자동 백업, 오류)은 데이터 폴더의 `logs/server-날짜.log`에도 남습니다. 창을 닫은 뒤에도 그 파일을 열어 무슨 일이 있었는지 볼 수 있고, 최근 14일치를 보관합니다.
+
 ## 비밀번호를 잊었을 때
 
 서버를 켜 둔 컴퓨터에서 `music-player` 폴더를 열고 다음을 실행한 뒤, 새 비밀번호를 두 번 입력합니다. 입력한 내용은 화면에 보이지 않습니다.
@@ -80,6 +84,7 @@ Docker로 실행 중이면 `docker compose exec music npm run reset-password`를
 | `DATA_DIR` | `./data` | 음원, 커버, DB(`library.db`) 저장 위치 |
 | `MAX_UPLOAD_MB` | `200` | 파일 하나의 최대 크기 |
 | `AUTO_BACKUP_KEEP` | `7` | 자동 백업 보관 일수. 서버가 하루 한 번 `DATA_DIR/backups/`에 백업 파일을 저장합니다 (`0`이면 끔) |
+| `LOG_KEEP_DAYS` | `14` | 서버 기록 보관 일수. 서버 창에 나오는 내용을 `DATA_DIR/logs/server-YYYY-MM-DD.log`에도 남깁니다 (`0`이면 끔) |
 | `COOKIE_SECURE` | `false` | HTTPS로만 접속할 때 `true` |
 | `TRUST_PROXY` | `false` | 리버스 프록시 뒤에서 실제 접속 IP를 쓰려면 `true` |
 

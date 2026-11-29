@@ -8,6 +8,7 @@ import { createAuth } from './auth.js';
 import { backfillHashes, createTracksRouter } from './tracks.js';
 import { createPlaylistsRouter } from './playlists.js';
 import { createBackupRouter, runAutoBackup } from './backup.js';
+import { createDailyLog, teeConsole } from './logger.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -25,6 +26,8 @@ export function loadConfig(env = process.env) {
     sessionDays: 30,
     backupDir: path.join(dataDir, 'backups'),
     autoBackupKeep: env.AUTO_BACKUP_KEEP === undefined ? 7 : Math.max(0, Number(env.AUTO_BACKUP_KEEP) || 0),
+    logDir: path.join(dataDir, 'logs'),
+    logKeepDays: env.LOG_KEEP_DAYS === undefined ? 14 : Math.max(0, Number(env.LOG_KEEP_DAYS) || 0),
   };
 }
 
@@ -34,7 +37,8 @@ export function createApp(config) {
   const db = openDb(path.join(config.dataDir, 'library.db'));
   // 첫 계정을 만들면 바로 첫 자동 백업을 남긴다 (매시간 확인을 기다리지 않도록)
   const auth = createAuth(db, config, {
-    onUserCreated: () => runAutoBackup(db, config.backupDir, { keep: config.autoBackupKeep }),
+    onUserCreated: () => runAutoBackup(db, config.backupDir, { keep: config.autoBackupKeep })
+      .then((files) => files.forEach((f) => console.log(`첫 자동 백업: ${f}`))),
   });
   auth.purgeExpired();
 
@@ -81,6 +85,14 @@ export function lanUrls(port, interfaces = os.networkInterfaces()) {
 }
 
 export function startServer(config = loadConfig()) {
+  if (config.logKeepDays) {
+    teeConsole(createDailyLog(config.logDir, { keep: config.logKeepDays }));
+    // 예상하지 못한 오류로 꺼질 때도 이유를 기록에 남긴다
+    process.on('uncaughtException', (err) => {
+      console.error('예상하지 못한 오류로 서버를 멈춥니다:', err);
+      process.exit(1);
+    });
+  }
   const { app, db, purgeExpired } = createApp(config);
   backfillHashes(db, config.musicDir).then((n) => n && console.log(`기존 곡 ${n}개의 중복 검사용 해시를 계산했습니다`));
   setInterval(purgeExpired, 60 * 60 * 1000).unref();
