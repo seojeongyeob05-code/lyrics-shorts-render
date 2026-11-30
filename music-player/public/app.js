@@ -207,6 +207,9 @@ function groupLink(kind, name, label = name) {
 const artistLink = (t) => groupLink('artist', t.artist || UNKNOWN_ARTIST);
 const albumLink = (t) => (t.album ? groupLink('album', t.album) : '');
 
+// 줄마다 SVG 문자열을 다시 해석하지 않도록 한 번 만들어 두고 복제해 쓴다 (곡이 수천 개일 때 차이가 큼)
+const moreIcon = h('span', { html: ICON.more }).firstElementChild;
+
 function coverEl(track, cls = 'cover') {
   const el = h('div', { class: cls });
   if (track?.hasCover) el.append(h('img', { src: `/api/tracks/${track.id}/cover`, loading: 'lazy', alt: '' }));
@@ -309,9 +312,9 @@ function renderMain() {
     view.type === 'top' ? `${t.playCount}회` : view.type === 'played' ? timeAgo(t.lastPlayedAt) : albumLink(t)),
   h('div', { class: 't-dur' }, fmt(t.duration)),
   h('button', {
-    class: 'icon-btn', title: '더 보기', html: ICON.more,
+    class: 'icon-btn', title: '더 보기',
     onclick: (e) => { e.stopPropagation(); openTrackMenu(e.currentTarget, i); },
-  }))));
+  }, moreIcon.cloneNode(true)))));
   highlightPlaying();
   renderSelection();
 }
@@ -1405,9 +1408,12 @@ $('#logout').addEventListener('click', safe(async () => {
   showAuth(false);
 }));
 
+// 빠르게 입력하는 동안에는 기다렸다가 입력이 멈추면 한 번만 다시 그린다 (곡이 많을 때 글자마다 멈칫하지 않게)
+let searchTimer;
 $('#search').addEventListener('input', (e) => {
   state.query = e.target.value;
-  renderMain();
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderMain, 150);
 });
 
 $('#import-playlist').addEventListener('click', () => $('#m3u-input').click());
@@ -1448,7 +1454,7 @@ $('#main').addEventListener('scroll', hideMenu);
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     hideMenu();
-    if (e.target.id === 'search') { setQuery(''); renderMain(); e.target.blur(); } else if (state.selected.size && !e.target.closest('dialog')) clearSelection();
+    if (e.target.id === 'search') { clearTimeout(searchTimer); setQuery(''); renderMain(); e.target.blur(); } else if (state.selected.size && !e.target.closest('dialog')) clearSelection();
   }
   // Ctrl/⌘+A: 보이는 곡 모두 선택 (입력 중이 아닐 때, 곡 목록 화면에서)
   if (e.key.toLowerCase() === 'a' && (e.ctrlKey || e.metaKey) && !e.target.closest('input, textarea, dialog')
