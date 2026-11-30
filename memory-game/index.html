@@ -600,6 +600,7 @@ const store = {
 let journal = store.get('ag520.journal', {});
 let totalLoops = store.get('ag520.loops', 0);
 let cleared = store.get('ag520.cleared', []);
+let unheard = store.get('ag520.unheard', []);
 // Best clear per situation: fewest loops, then fewest in-game minutes.
 let best = store.get('ag520.best', {});
 let LEVEL = 1;
@@ -1567,6 +1568,11 @@ function act(I, raw, cost, meText, meKind) {
   const fn = R[id + S.level] || R[id];
   const [en, ko, ok] = fn(I, raw);
   npcSay(id, en, ko);
+  // English the game did not understand is kept (in this browser only) so the phrase list can grow from real attempts.
+  if (!ok && meKind === 'me' && !I.has('korean') && raw.trim()) {
+    unheard.push({ t: raw.trim().slice(0, 120), who: id, lv: S.level });
+    unheard = unheard.slice(-50); store.set('ag520.unheard', unheard);
+  }
   // Greeting or thanking grandma again brings the next missed word's example, if any are left.
   if (id === 'grandma' && (I.has('greet') || I.has('thanks'))) setTimeout(() => { if (S && !S.done) grandmaExample(); }, 0);
   if (ok && meKind === 'me') {
@@ -1899,7 +1905,19 @@ function showJournal() {
     <p class="legend">👀 본 적 있음 · 💡 뜻을 알게 됨 (번역기, 할머니, 주마등) · ✋ 직접 써서 통함 · ★ 복습 퀴즈를 맞힌 단계</p>
     <p class="legend">지금 복습할 단어: ${dueWords().length ? dueWords().map(([w]) => esc(w)).join(', ') + ' (상황을 고르면 시작해요)' : '없음'}</p>
     <div class="vocab">${cells || '<p>아직 만난 단어가 없어요. 건물 안을 돌아다녀 보세요.</p>'}</div>
-    <button class="primary" id="close" type="button">닫기</button>`, () => $('close').addEventListener('click', hide));
+    <details class="rules unheard"><summary>게임이 못 알아들은 내 말 (${unheard.length})</summary>
+      <p class="lead">영어로 말했는데 통하지 않은 문장이에요. 이 브라우저에만 저장돼요. 복사해서 개발자에게 보내주면, 게임이 알아듣는 표현을 늘리는 데 써요.</p>
+      ${unheard.length ? `<ul class="phr">${unheard.slice().reverse().map(u => `<li>"${esc(u.t)}" <span class="arrow">· 상황 ${u.lv} · ${esc(NPC_INFO[u.who] ? NPC_INFO[u.who].ko : u.who)}</span></li>`).join('')}</ul>
+      <div class="chips"><button class="chip" id="copyUnheard" type="button">목록 복사</button><button class="chip" id="clearUnheard" type="button">목록 지우기</button></div><p class="lead" id="copyNote" aria-live="polite"></p>` : '<p class="lead">아직 없어요.</p>'}
+    </details>
+    <button class="primary" id="close" type="button">닫기</button>`, () => {
+      $('close').addEventListener('click', hide);
+      $('copyUnheard')?.addEventListener('click', () => {
+        const text = unheard.map(u => `[상황 ${u.lv} / ${u.who}] ${u.t}`).join('\n');
+        navigator.clipboard.writeText(text).then(() => { $('copyNote').textContent = '복사했어요.'; }, () => { $('copyNote').textContent = '복사가 막혀 있어요. 위 목록을 길게 눌러 직접 복사해주세요.'; });
+      });
+      $('clearUnheard')?.addEventListener('click', () => { unheard = []; store.set('ag520.unheard', unheard); showJournal(); });
+    });
 }
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 $('overlay').addEventListener('keydown', e => { if (e.key === 'Escape' && $('close')) hide(); });

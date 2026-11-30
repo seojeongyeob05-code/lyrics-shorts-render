@@ -26,6 +26,8 @@ node afternoon.js > out/afternoon.log 2>&1
 if grep -q "after win L4: summary=false" out/afternoon.log && grep -q "after win L5: summary=true" out/afternoon.log && grep -q "처음 직접 써서 통한 단어 2개: wallet" out/afternoon.log && grep -q "errors \[\]" out/afternoon.log; then echo "ok    오후 기록: 상황 1~5를 이어서 마치면 표시"; else echo "FAIL  오후 기록 (out/afternoon.log)"; status=1; fi
 node phrases.js > out/phrases.log 2>&1
 if grep -q "FAIL" out/phrases.log || ! grep -q "phrases:" out/phrases.log; then echo "FAIL  자연스러운 표현 이해 (out/phrases.log)"; status=1; else echo "ok    자연스러운 표현 이해: $(grep -o "phrases: [0-9/]*" out/phrases.log)"; fi
+node unheard.js > out/unheard.log 2>&1
+if grep -q 'stored: \[{"t":"blorp the zingle","who":"guard","lv":1}\]' out/unheard.log && grep -q "after clear: \[\]" out/unheard.log; then echo "ok    못 알아들은 말 기록(한국어·통한 말은 제외)"; else echo "FAIL  못 알아들은 말 기록 (out/unheard.log)"; status=1; fi
 if [ "${1:-}" = "--monkey" ]; then
   node monkey.js "${2:-8}" > out/monkey.log 2>&1
   if sed -n '/UNIQUE ERRORS:/,$p' out/monkey.log | grep -q "x "; then echo "FAIL  몽키 테스트 오류 (out/monkey.log)"; status=1; else echo "ok    몽키 테스트 ${2:-8}판 오류 없음"; fi
