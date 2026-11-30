@@ -211,6 +211,61 @@ def font_family(path: str | None) -> str:
     return "Noto Sans CJK KR"
 
 
+def cmd_make(args) -> None:
+    """음원 + 가사 텍스트 → (자동 싱크) 노래.lrc → 노래.json → 렌더."""
+    from . import autosync
+
+    stem = os.path.splitext(args.audio)[0]
+    lrc_path, json_path = stem + ".lrc", stem + ".json"
+    lyrics = autosync.read_lines(args.lyrics)
+    subs = [autosync.read_lines(p) for p in ([args.pron] if args.pron else []) + args.sub]
+
+    if os.path.exists(lrc_path) and not args.resync:
+        print(f"{lrc_path} 있음 — 그대로 씀(다시 맞추려면 --resync)")
+    else:
+        print("음성 인식으로 가사 시각 맞추는 중… (곡 길이에 따라 1~2분)")
+        try:
+            text, missing = autosync.make_lrc(args.audio, lyrics, subs, args.title, args.artist,
+                                              args.language, args.model)
+        except (ValueError, ImportError) as e:
+            raise SystemExit(str(e)) from None
+        with open(lrc_path, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"{lrc_path}  ({len(lyrics)}줄" +
+              (f", 인식 못 해 앞뒤로 추정한 줄: {missing}" if missing else "") + ")")
+
+    if args.pron and args.language == "ja":
+        try:
+            from .pron import check_lines
+            report = check_lines(lyrics, subs[0])
+        except ImportError:
+            report = None  # pykakasi가 없으면 발음 검사는 건너뜀
+        if report:
+            nums = ", ".join(str(n) for n, *_ in report)
+            print(f"발음 확인해 볼 줄: {nums} — python3 tools/pron.py {args.lyrics} --check {args.pron}")
+
+    base = os.path.dirname(os.path.abspath(json_path))
+    rel = lambda p: os.path.relpath(os.path.abspath(p), base)  # noqa: E731
+    project = {"lyrics": rel(lrc_path), "audio": rel(args.audio)}
+    for key in ("bg", "cover"):
+        if getattr(args, key):
+            project[key] = rel(getattr(args, key))
+    for key in ("style", "title", "artist"):
+        if getattr(args, key) is not None:
+            project[key] = getattr(args, key)
+    if args.start:
+        project["start"] = args.start
+    if args.duration:
+        project["duration"] = args.duration
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(project, f, ensure_ascii=False, indent=2)
+    print(f"{json_path}  (다음부터는 python3 -m shorts render {json_path})")
+
+    argv = ["render", json_path] + (["--preview"] if args.preview else []) + \
+        (["-o", args.out] if args.out else [])
+    main(argv)
+
+
 def cmd_styles(args) -> None:
     for name in list_presets():
         with open(os.path.join(PRESET_DIR, f"{name}.json"), encoding="utf-8") as f:
@@ -257,6 +312,22 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--start", type=parse_times, help="구간 시작(렌더한 쇼츠와 시각을 맞출 때)")
     e.add_argument("--duration", type=parse_times, help="구간 길이")
     e.set_defaults(func=cmd_export)
+
+    m = sub.add_parser("make", help="음원 + 가사 텍스트로 한 번에: 자동 싱크 → 곡 설정 파일 → 렌더")
+    m.add_argument("audio", help="음원 파일")
+    m.add_argument("lyrics", help="가사 텍스트(한 줄에 한 줄)")
+    m.add_argument("--pron", help="발음 파일(가사 바로 아래 보조 줄, 일본어면 오타 의심 줄도 알려줌)")
+    m.add_argument("--sub", action="append", default=[], help="그 밖의 보조 줄 파일(뜻 등). 여러 번 가능")
+    m.add_argument("--language", default="ja", help="노래 언어 코드(ja, ko, en …)")
+    m.add_argument("--model", default="medium", help="음성 인식 모델(small은 빠르고 덜 정확)")
+    m.add_argument("--resync", action="store_true", help="노래.lrc가 있어도 다시 맞추기")
+    for opt, h in (("--bg", "배경 사진/영상"), ("--cover", "앨범 아트"), ("--style", "스타일"),
+                   ("--title", "곡 제목"), ("--artist", "가수"), ("-o", "출력 파일")):
+        m.add_argument(opt, dest="out" if opt == "-o" else None, help=h)
+    m.add_argument("--start", help="쇼츠 구간 시작(예: 0:45 또는 0:45,1:30)")
+    m.add_argument("--duration", help="구간 길이(예: 20)")
+    m.add_argument("--preview", action="store_true", help="빠른 미리보기로 렌더")
+    m.set_defaults(func=cmd_make)
 
     sub.add_parser("styles", help="내장 스타일 프리셋 목록").set_defaults(func=cmd_styles)
     return p

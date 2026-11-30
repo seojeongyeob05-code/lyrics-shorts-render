@@ -32,6 +32,18 @@ python3 -m shorts render examples/demo/demo.json --preview      # demo-1.preview
 
 ## 3. 내 노래로 만들기
 
+### 가장 빠른 길: 명령 하나
+
+음원과 가사 텍스트(한 줄에 한 줄)만 있으면 됩니다. 음성 인식으로 시각을 맞추고(`pip install faster-whisper`),
+`노래.lrc`와 곡 설정 파일 `노래.json`을 만든 뒤 바로 렌더합니다. 두 번째부터는 만들어 둔 `노래.lrc`를 그대로 씁니다.
+
+```
+python3 -m shorts make 노래.mp3 가사.txt --pron 발음.txt --sub 뜻.txt --style modern --bg 배경.jpg --cover 앨범.jpg --start 0:45 --duration 30 --preview
+```
+
+`--pron`을 주면 일본어 가사의 발음 오타 의심 줄도 알려줍니다. 결과를 보고 고칠 곳이 있으면 `노래.lrc`나
+`노래.json`을 고친 뒤 `python3 -m shorts render 노래.json`. 아래 ①~⑤는 단계별로 직접 할 때의 설명입니다.
+
 ### ① 가사 타이밍 파일(LRC) 준비
 
 이미 LRC 파일이 있으면 건너뜁니다. 없으면 **`tools/lrc-sync.html`** 을 브라우저(폰도 됨)로 엽니다.
@@ -190,6 +202,7 @@ python3 -m shorts styles
 
 | 명령 | 하는 일 |
 |---|---|
+| `python3 -m shorts make 노래.mp3 가사.txt` | 자동 싱크 → 곡 설정 파일 → 렌더를 한 번에 |
 | `python3 -m shorts render 노래.json` | 영상(mp4) 만들기. `--preview` 빠른 미리보기 |
 | `python3 -m shorts frame 노래.json --at 0:50` | 한 장면 PNG. `--guide` 쇼츠 가림 영역 표시 |
 | `python3 -m shorts export 노래.json` | 자막(SRT/ASS) |
