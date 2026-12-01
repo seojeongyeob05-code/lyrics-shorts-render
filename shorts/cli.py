@@ -266,6 +266,26 @@ def cmd_make(args) -> None:
     main(argv)
 
 
+def cmd_suggest(args) -> None:
+    """쇼츠로 자를 만한 구간(반복 후렴 + 음량)을 추천하고 바로 쓸 명령을 알려준다."""
+    from .highlight import loudness, suggest
+
+    song_len = probe_duration(args.audio) if args.audio else None
+    lyrics = lrc.load(args.lrc, duration=song_len)
+    loud = None
+    if args.audio:
+        loud = loudness(audio.read_pcm(args.audio, 0, song_len), audio.SAMPLE_RATE)
+    picks = suggest(lyrics, args.duration, args.count, loud, song_len)
+    if not picks:
+        raise SystemExit("가사 줄이 없어 추천할 구간이 없습니다")
+    for n, h in enumerate(picks, 1):
+        print(f"{n}. {format_time(h.start)}부터 {h.duration:g}초  점수 {h.score:.2f}  "
+              f"반복 줄 {h.repeated}개  「{h.first_line}」")
+    starts = ",".join(f"{h.start:g}" for h in sorted(picks, key=lambda h: h.start))
+    src = args.project or args.lrc
+    print(f"\n→ python3 -m shorts render {src} --start {starts} --duration {args.duration:g}")
+
+
 def cmd_styles(args) -> None:
     for name in list_presets():
         with open(os.path.join(PRESET_DIR, f"{name}.json"), encoding="utf-8") as f:
@@ -329,6 +349,13 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--preview", action="store_true", help="빠른 미리보기로 렌더")
     m.set_defaults(func=cmd_make)
 
+    g = sub.add_parser("suggest", help="쇼츠로 자를 구간 추천(반복 후렴 + 음량)")
+    g.add_argument("lrc", help="LRC 가사 파일, 또는 곡 설정 파일(.json)")
+    g.add_argument("--audio", help="음원(주면 소리 큰 구간에 점수를 더 줌)")
+    g.add_argument("--duration", type=float, default=30, help="구간 길이(초, 기본 30)")
+    g.add_argument("--count", type=int, default=3, help="추천 개수(기본 3)")
+    g.set_defaults(func=cmd_suggest)
+
     sub.add_parser("styles", help="내장 스타일 프리셋 목록").set_defaults(func=cmd_styles)
     return p
 
@@ -339,6 +366,7 @@ _DEFAULTS = {"style": "default", "start": [0.0], "fps": 30}
 def resolve_args(args) -> argparse.Namespace:
     """곡 설정 파일(.json)이면 그 값으로 빈 옵션을 채우고, 남은 옵션엔 기본값을 넣는다."""
     args.project_dir = os.getcwd()
+    args.project = args.lrc if args.lrc.lower().endswith(".json") else None
     if args.lrc.lower().endswith(".json"):
         try:
             project = load_project(args.lrc)

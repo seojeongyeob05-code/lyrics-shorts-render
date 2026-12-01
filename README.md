@@ -107,6 +107,9 @@ LRC는 이런 모양의 글자 파일입니다. 메모장으로 고쳐도 됩니
 - `title`/`artist`를 적으면 LRC의 `[ti:]`/`[ar:]` 대신 그 글자를 화면 위쪽에 씁니다(빈 문자열이면 숨김)
 - 쓸 수 있는 항목: `lyrics audio bg cover font style title artist start duration fps preview out`
 
+**어디를 자를지 모르겠으면:** `python3 -m shorts suggest 노래.json --duration 30`이 반복되는 후렴이 많고 소리가 큰
+구간을 골라 `--start` 값까지 붙인 명령을 보여줍니다.
+
 ### ③ 장면 확인 — 쇼츠 앱에 가려지지 않는지
 
 ```
@@ -206,6 +209,7 @@ python3 -m shorts styles
 | `python3 -m shorts render 노래.json` | 영상(mp4) 만들기. `--preview` 빠른 미리보기 |
 | `python3 -m shorts frame 노래.json --at 0:50` | 한 장면 PNG. `--guide` 쇼츠 가림 영역 표시 |
 | `python3 -m shorts export 노래.json` | 자막(SRT/ASS) |
+| `python3 -m shorts suggest 노래.json` | 쇼츠로 자를 구간 추천(반복되는 후렴 + 소리 큰 곳), 바로 쓸 render 명령까지 |
 | `python3 -m shorts styles` | 내장 스타일 목록 |
 
 설정 파일 대신 LRC를 직접 줘도 됩니다: `python3 -m shorts render 노래.lrc --audio 노래.mp3 --bg 배경.jpg --style photo`.
