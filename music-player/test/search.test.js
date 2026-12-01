@@ -31,3 +31,25 @@ test('자모가 분리된(NFD) 제목도 찾는다', () => {
 test('아티스트나 앨범이 없어도 동작한다', () => {
   assert.ok(matchesQuery({ title: 'Night Drive', artist: null, album: undefined }, 'night'));
 });
+
+test('초성과 일반 글자를 섞어 찾는다', () => {
+  const t = { title: '봄날 2', artist: '아이유', album: 'Palette' };
+  assert.ok(matchesQuery(t, 'ㅂㄴ 2'));
+  assert.ok(matchesQuery(t, '봄ㄴ'));
+  assert.ok(matchesQuery(t, 'ㅇ이ㅇ'));
+  assert.ok(!matchesQuery(t, 'ㅂㄴ 3'));
+  assert.ok(!matchesQuery(t, 'ㄱㄴ'));
+});
+
+test('입력 중인 마지막 글자(받침 전)도 받침 있는 글자와 맞춘다', () => {
+  const t = { title: '봄날의 노래', artist: null, album: null };
+  assert.ok(matchesQuery(t, '봄나')); // "봄날"을 치는 도중
+  assert.ok(matchesQuery(t, '노래'));
+  assert.ok(!matchesQuery(t, '보날')); // 마지막 글자가 아니면 정확히 맞아야 함
+  assert.ok(!matchesQuery(t, '봄너')); // 모음이 다르면 아님
+  assert.ok(!matchesQuery({ title: '봄날' }, '봄낟')); // 받침까지 친 글자는 정확히 맞아야 함
+});
+
+test('섞어 찾을 때도 서로 다른 필드에 걸친 일치는 막는다', () => {
+  assert.ok(!matchesQuery({ title: '봄날', artist: '아이유' }, 'ㄴㅇ'));
+});
