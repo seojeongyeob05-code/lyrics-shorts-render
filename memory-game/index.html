@@ -215,6 +215,11 @@ mark.focus { background: transparent; color: var(--amber); border-bottom: 2px do
 .afternoon td:not(:first-child), .afternoon th:not(:first-child) { text-align: right; }
 .afternoon .total td { color: var(--amber); border-bottom: 0; }
 .afternoon em { font-style: normal; color: var(--ok); }
+#newsBtn.unread::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; vertical-align: middle; background: var(--amber); box-shadow: 0 0 0 2px var(--frame-dark); }
+.news { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.news li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.news li span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.news li.fresh span { color: var(--amber); }
 .how { display: grid; gap: 6px; margin: 0; padding-left: 18px; font-size: 14px; }
 </style>
 
@@ -229,6 +234,7 @@ mark.focus { background: transparent; color: var(--amber); border-bottom: 2px do
       <span class="clock" id="clock">5:20 PM</span>
       <button class="ghost" id="levelBtn" type="button">상황 선택</button>
       <button class="ghost" id="journalBtn" type="button">단어 도감</button>
+      <button class="ghost" id="newsBtn" type="button">새 소식</button>
     </div>
   </header>
 
@@ -1920,6 +1926,33 @@ function showJournal() {
     });
 }
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
+// What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
+const NEWS = [
+  ['2026-11-30', '도감 아래에 "게임이 못 알아들은 내 말" 목록이 생겼어요. 복사해서 보내주시면 알아듣는 표현을 늘릴게요.'],
+  ['2026-11-29', '"chai latte", "driver\'s license", "won\'t flush" 같은 표현도 알아들어요.'],
+  ['2026-11-28', '카페에서 tall·grande·venti도 통해요. navy, beige 같은 색 이름도 알아들어요.'],
+  ['2026-11-27', '상황 1~5를 이어서 끝내면 "오늘 오후의 기록"이 나와요.'],
+  ['2026-11-26', '이야기로 이어서 하면 사람들이 방금 한 일을 기억해요.'],
+  ['2026-11-25', '성공 화면의 "다음 이야기" 버튼으로 다섯 상황이 하나의 오후로 이어져요.'],
+  ['2026-11-21', '새 상황 5 "고장 신고": 화장실 고장을 청소부에게 영어로 알려요.'],
+  ['2026-11-17', '길 안내에 "next to the gym" 같은 랜드마크도 써요.'],
+  ['2026-11-16', '휴대폰에서 지도·대화·입력칸이 한 화면에 보이고, 키보드가 올라와도 대화가 보여요.'],
+  ['2026-11-15', '새 상황 4 "길 잃은 방문객": 이번엔 내가 영어로 길을 알려줘요.'],
+  ['2026-11-13', '복습에서 틀린 단어가 대사에 밑줄로 다시 나오고, 할머니가 그 단어로 예문을 들려줘요.'],
+  ['2026-11-09', '상황을 고르기 전에 지난 단어 복습 퀴즈가 나와요(간격 반복, 뜻 고르기 → 영어로 쓰기).'],
+  ['2026-11-07', '새 상황 3 "택배 찾기": 영어로 쓰인 숫자(thirteen과 thirty)를 읽어요.'],
+  ['2026-11-05', '도트 그래픽과 도트 폰트로 바뀌었어요. 간판은 문 앞에 가야 읽혀요.'],
+];
+let newsSeen = store.get('ag520.newsSeen', '');
+function markNews() { $('newsBtn').classList.toggle('unread', NEWS[0][0] > newsSeen); }
+function showNews() {
+  show(`<h2>새 소식</h2><p class="lead">최근에 바뀐 점이에요. 아직 안 본 소식은 날짜가 노란색이에요.</p>
+    <ul class="news">${NEWS.map(([d, t]) => `<li class="${d > newsSeen ? 'fresh' : ''}"><span>${d.slice(5).replace('-', '.')}</span>${esc(t)}</li>`).join('')}</ul>
+    <button class="primary" id="close" type="button">닫기</button>`, () => $('close').addEventListener('click', hide));
+  newsSeen = NEWS[0][0]; store.set('ag520.newsSeen', newsSeen); markNews();
+}
+$('newsBtn').addEventListener('click', () => { if (overlayClosed()) showNews(); });
+markNews();
 $('overlay').addEventListener('keydown', e => { if (e.key === 'Escape' && $('close')) hide(); });
 
 newLoop();
