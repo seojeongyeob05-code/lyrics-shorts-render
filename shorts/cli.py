@@ -286,6 +286,22 @@ def cmd_suggest(args) -> None:
     print(f"\n→ python3 -m shorts render {src} --start {starts} --duration {args.duration:g}")
 
 
+def cmd_fit(args) -> None:
+    """영상을 --max-mb 안으로(필요하면 해상도를 낮추거나 조각으로)."""
+    from .fit import fit, plan, probe
+
+    try:
+        duration, w, h, has_audio = probe(args.video)
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
+    max_bytes = int(args.max_mb * 1_000_000)
+    parts, pw, ph, _ = plan(duration, w, h, max_bytes, has_audio)
+    how = f"{pw}x{ph}" + (f", {parts}조각" if parts > 1 else "")
+    print(f"{args.video}: {duration:.1f}초 {w}x{h} → {args.max_mb:g}MB 안으로({how})")
+    for path in fit(args.video, max_bytes, args.out):
+        print(f"{path}  ({os.path.getsize(path) / 1e6:.2f}MB)")
+
+
 def cmd_styles(args) -> None:
     for name in list_presets():
         with open(os.path.join(PRESET_DIR, f"{name}.json"), encoding="utf-8") as f:
@@ -355,6 +371,12 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--duration", type=float, default=30, help="구간 길이(초, 기본 30)")
     g.add_argument("--count", type=int, default=3, help="추천 개수(기본 3)")
     g.set_defaults(func=cmd_suggest)
+
+    t = sub.add_parser("fit", help="영상을 정해진 크기 안으로(업로드 제한용): 다시 인코딩·해상도 낮추기·조각 나누기")
+    t.add_argument("video")
+    t.add_argument("--max-mb", type=float, default=2.9, help="파일 하나의 최대 크기(MB, 기본 2.9)")
+    t.add_argument("-o", "--out", help="출력 파일(조각이면 이름 뒤에 .part1, .part2 …)")
+    t.set_defaults(func=cmd_fit)
 
     sub.add_parser("styles", help="내장 스타일 프리셋 목록").set_defaults(func=cmd_styles)
     return p
