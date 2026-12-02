@@ -49,3 +49,21 @@ export function matchesQuery(track, query) {
   const haystack = [track.title, track.artist, track.album].map(normalize).join('\u0001');
   return haystack.includes(q) || fuzzyIncludes(haystack, q);
 }
+
+// 목록에서 강조할 부분: 원래 글자(띄어쓰기·대소문자 그대로)를 [앞, 맞은 부분, 뒤]로 나눈다. 안 맞으면 null.
+// matchesQuery와 같은 규칙(공백 무시, 초성, 입력 중인 마지막 글자)으로 찾는다.
+export function splitHighlight(text, query) {
+  const q = [...normalize(query)];
+  if (!q.length || !text) return null;
+  const src = [...String(text).normalize('NFC')];
+  const chars = [];
+  src.forEach((ch, i) => { if (!/\s/.test(ch)) chars.push({ c: ch.toLowerCase(), i }); });
+  for (let s = 0; s + q.length <= chars.length; s++) {
+    if (q.every((qc, k) => charMatches(qc, chars[s + k].c, k === q.length - 1))) {
+      const start = chars[s].i;
+      const end = chars[s + q.length - 1].i + 1;
+      return [src.slice(0, start).join(''), src.slice(start, end).join(''), src.slice(end).join('')];
+    }
+  }
+  return null;
+}

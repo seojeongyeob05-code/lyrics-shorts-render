@@ -53,3 +53,15 @@ test('입력 중인 마지막 글자(받침 전)도 받침 있는 글자와 맞�
 test('섞어 찾을 때도 서로 다른 필드에 걸친 일치는 막는다', () => {
   assert.ok(!matchesQuery({ title: '봄날', artist: '아이유' }, 'ㄴㅇ'));
 });
+
+test('검색어와 맞은 부분을 원래 글자 그대로 나눈다 (강조 표시용)', async () => {
+  const { splitHighlight } = await import('../public/search.js');
+  assert.deepEqual(splitHighlight('노래 제목 42', 'ㅈㅁ 42'), ['노래 ', '제목 42', '']);
+  assert.deepEqual(splitHighlight('Night Drive', 'tdr'), ['Nigh', 't Dr', 'ive']); // 띄어쓰기 무시, 대소문자 그대로
+  assert.deepEqual(splitHighlight('봄날의 노래', '봄나'), ['', '봄날', '의 노래']);
+  assert.deepEqual(splitHighlight('City Lights', 'city'), ['', 'City', ' Lights']);
+  assert.equal(splitHighlight('봄날', '가을'), null);
+  assert.equal(splitHighlight('봄날', ''), null);
+  assert.equal(splitHighlight(null, '봄'), null);
+  assert.deepEqual(splitHighlight('봄날'.normalize('NFD'), '봄'), ['', '봄', '날']);
+});

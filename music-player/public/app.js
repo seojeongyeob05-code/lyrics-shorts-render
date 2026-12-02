@@ -1,4 +1,4 @@
-import { matchesQuery } from './search.js';
+import { matchesQuery, splitHighlight } from './search.js';
 import { setupMediaSession } from './media-session.js';
 import { parseLyrics, currentLineIndex } from './lyrics.js';
 import { groupTracks, UNKNOWN_ARTIST } from './groups.js';
@@ -204,8 +204,14 @@ function groupLink(kind, name, label = name) {
     },
   }, label);
 }
-const artistLink = (t) => groupLink('artist', t.artist || UNKNOWN_ARTIST);
-const albumLink = (t) => (t.album ? groupLink('album', t.album) : '');
+// 검색 중이면 맞은 부분을 <mark>로 감싼다 (글자는 textContent로만 넣음)
+function marked(text) {
+  const parts = state.query ? splitHighlight(text, state.query) : null;
+  return parts ? [parts[0], h('mark', {}, parts[1]), parts[2]] : text;
+}
+
+const artistLink = (t) => groupLink('artist', t.artist || UNKNOWN_ARTIST, marked(t.artist || UNKNOWN_ARTIST));
+const albumLink = (t) => (t.album ? groupLink('album', t.album, marked(t.album)) : '');
 
 // 줄마다 SVG 문자열을 다시 해석하지 않도록 한 번 만들어 두고 복제해 쓴다 (곡이 수천 개일 때 차이가 큼)
 const moreIcon = h('span', { html: ICON.more }).firstElementChild;
@@ -306,7 +312,7 @@ function renderMain() {
     h('input', { type: 'checkbox', class: 't-check', 'aria-label': `${t.title} 선택`, onclick: (e) => { e.stopPropagation(); selectRow(i, e.shiftKey); } })),
   h('div', { class: 't-main' }, coverEl(t),
     h('div', { class: 't-text' },
-      h('div', { class: 't-title' }, t.title),
+      h('div', { class: 't-title' }, marked(t.title)),
       h('div', { class: 't-artist' }, artistLink(t)))),
   h('div', { class: 't-album', title: view.type === 'played' ? new Date(t.lastPlayedAt).toLocaleString('ko-KR') : null },
     view.type === 'top' ? `${t.playCount}회` : view.type === 'played' ? timeAgo(t.lastPlayedAt) : albumLink(t)),
