@@ -2289,45 +2289,90 @@ w: $\sin t$
 w: $-\sin t$
 e: $\tilde y(\tilde t) = y(\tilde t + \pi)$ 로 두면 $\tilde y(0) = 1, \tilde y'(0) = 0$ 이라 $\tilde y = \cos\tilde t$. 되돌리면 $y = \cos(t - \pi) = -\cos t$. 평행이동을 되돌리지 않으면 $\cos t$ 라는 오답이 돼요. 검산: $-\cos\pi = 1$.
 ## 23 | 라플라스 변환 | 단위계단함수, 제2이동정리
-c: 단위계단 $u(t - a)$: $t < a$ 에서 0, $t \ge a$ 에서 1. $\mathcal{L}\{u(t - a)\} = \dfrac{e^{-as}}{s}$
-c: **제2이동정리 (t-shift)**: $\mathcal{L}\{f(t - a)u(t - a)\} = e^{-as}F(s)$
-c: 다른 꼴: $\mathcal{L}\{f(t)u(t - a)\} = e^{-as}\mathcal{L}\{f(t + a)\}$
+c: 단위계단 $u(t - a)$: $t < a$ 에서 0, $t \ge a$ 에서 1. $\mathcal{L}\{u(t - a)\} = \dfrac{e^{-as}}{s}$. $t < 0$ 의 값은 변환에 영향이 없어요 (적분이 0부터).
+c: 여러 줄 함수를 한 줄로: 켜기 $+u(t - a)$, 끄기 $-u(t - b)$. 높이 $k$, $a$~$b$ 의 블록은 $k[u(t - a) - u(t - b)]$ (Q&A 3)
+c: **제2이동정리 (t-shift)**: 결과 기준 $\mathcal{L}\{f(t - a)u(t - a)\} = e^{-as}F(s)$, 시작 기준 $\mathcal{L}\{f(t)u(t - a)\} = e^{-as}\mathcal{L}\{f(t + a)\}$ (매우 유용)
+c: 실수 Point: ① $f$ 를 $t - a$ 꼴로 맞추고 변환 ② $a$ 의 부호는 안 바뀜 (제1이동정리는 바뀜) ③ 상수 $f = 3$ 이면 $f(t + a) = 3$ 그대로 (Q&A 2) ④ 곱의 변환은 변환의 곱이 아님 (Q&A 1)
+c: 삼각함수 평행이동: $\pm 2\pi$ 는 그대로, $\pm\pi$ 는 부호 반전, $\cos\left(t - \frac{\pi}{2}\right) = \sin t$, $\sin\left(t + \frac{\pi}{2}\right) = \cos t$
+c: 혼합 이동정리 ($e^{-as}$ 와 $s - b$ 가 같이 있을 때): 어느 쪽을 먼저 해도 답은 같아요.
 Q mc
 q: $\mathcal{L}\{u(t - 2)\}$ 는?
 a: $\dfrac{e^{-2s}}{s}$
 w: $e^{-2s}$
 w: $\dfrac{e^{2s}}{s}$
 w: $\dfrac{1}{s - 2}$
-e: $\dfrac{1}{s - 2}$ 는 $e^{2t}$ 의 변환이에요. 헷갈리기 쉬워요.
-Q mc
-q: $\mathcal{L}^{-1}\left\{\dfrac{e^{-3s}}{s^2}\right\}$ 는?
-a: $(t - 3)\,u(t - 3)$
-w: $t\,u(t - 3)$
-w: $(t + 3)\,u(t - 3)$
-w: $t\,e^{-3t}$
-e: $\frac{1}{s^2} \to t$ 를 $t - 3$ 만큼 밀고 $u(t - 3)$ 을 곱해요.
+e: 정의대로 $\int_2^\infty e^{-st}\,dt = \dfrac{e^{-2s}}{s}$. 계단 위치 2 는 지수 $-2s$ 로 가고 부호가 바뀌지 않아요. $\dfrac{1}{s - 2}$ 는 $e^{2t}$ 의 변환이에요.
 Q mc
 q: $0 \le t < 2$ 에서 1, $t \ge 2$ 에서 0 인 함수는?
 a: $1 - u(t - 2)$
 w: $u(t - 2)$
 w: $u(t - 2) - 1$
 w: $u(2 - t) - 1$
-e: 1로 켜져 있다가 $t = 2$ 에서 꺼지니 1에서 계단을 빼요.
+e: 1로 켜져 있다가 $t = 2$ 에서 꺼지니 1에서 계단을 빼요. $u(t - 2)$ 만 쓰면 반대로 $t = 2$ 에서 켜지는 함수예요.
+Q mc
+q: $0 \le t < 1$ 에서 $t$, $t \ge 1$ 에서 $1$ 인 함수를 한 줄로 쓰면?
+a: $t + (1 - t)u(t - 1)$
+w: $t - u(t - 1)$
+w: $t\,(1 - u(t - 1))$
+w: $1 + (t - 1)u(t - 1)$
+e: 처음엔 $t$, $t = 1$ 부터는 $t$ 를 빼고 1을 더해요: $t + (1 - t)u(t - 1)$. $t(1 - u(t - 1))$ 은 $t \ge 1$ 에서 0이 되고, $1 + (t - 1)u(t - 1)$ 은 $t < 1$ 에서 1이라 틀려요.
+Q mc
+q: $1 \le t < 3$ 에서만 높이 2인 블록 함수는?
+a: $2[u(t - 1) - u(t - 3)]$
+w: $2[u(t - 3) - u(t - 1)]$
+w: $2u(t - 1)\,u(t - 3)$
+w: $u(t - 1) - u(t - 3) + 2$
+e: $t = 1$ 에서 켜고 $t = 3$ 에서 끄는 차이에 높이 2를 곱해요 (Q&A 3). 순서를 바꾸면 높이 $-2$ 블록이 돼요. 변환은 $\frac{2(e^{-s} - e^{-3s})}{s}$.
+Q in
+q: $t < 2$ 에서 0, $t \ge 2$ 에서 3 인 함수의 변환이 $\dfrac{ke^{-2s}}{s}$ 일 때 $k$ 는?
+a: 3
+e: 함수는 $3u(t - 2)$. 시작 기준으로 $f(t + 2) = 3$ 그대로라 $3\cdot\frac{e^{-2s}}{s}$. 상수 3을 $t$ 의 식처럼 보고 $3 + 2$ 로 바꾸는 게 Q&A 2의 실수예요.
+Q mc
+q: $\mathcal{L}^{-1}\left\{\dfrac{e^{-3s}}{s^2}\right\}$ 는?
+a: $(t - 3)\,u(t - 3)$
+w: $t\,u(t - 3)$
+w: $(t + 3)\,u(t - 3)$
+w: $t\,e^{-3t}$
+e: $e^{-3s}$ 를 떼고 $\frac{1}{s^2} \to t$ 를 구한 뒤, $t$ 를 $t - 3$ 으로 바꾸고 $u(t - 3)$ 을 곱해요. $t$ 를 그대로 두면 $t\,u(t - 3)$ 라는 오답이 돼요.
+Q in
+q: $\mathcal{L}\{(t - 1)^2u(t - 1)\} = \dfrac{ke^{-s}}{s^3}$ 일 때 $k$ 는?
+a: 2
+e: 이미 $t - 1$ 꼴이라 결과 기준 공식: $\mathcal{L}\{t^2\} = \frac{2}{s^3}$ 에 $e^{-s}$ 만 곱해요. 그래서 $k = 2! = 2$.
+Q ord
+q: $\mathcal{L}\{f(t)\,u(t - a)\}$ 를 시작 기준 공식으로 구하는 순서대로 쌓아보세요.
+s: 계단 위치 $a$ 를 읽는다
+s: $f(t)$ 의 $t$ 에 $t + a$ 를 넣어 $f(t + a)$ 를 정리한다
+s: $f(t + a)$ 를 라플라스 변환한다
+s: $e^{-as}$ 를 곱한다
+e: 결과 기준은 $f$ 를 $(t - a)$ 꼴로 바꿔야 해서 번거로울 때가 많아요. 시작 기준은 $t + a$ 를 넣기만 하면 돼요.
 Q mc
 q: $\mathcal{L}\{t\,u(t - 1)\}$ 는?
 a: $e^{-s}\left(\dfrac{1}{s^2} + \dfrac{1}{s}\right)$
 w: $\dfrac{e^{-s}}{s^2}$
 w: $e^{-s}\left(\dfrac{1}{s^2} - \dfrac{1}{s}\right)$
 w: $\dfrac{e^{-s}}{s}$
-e: $f(t + 1) = t + 1$ 이므로 $e^{-s}\mathcal{L}\{t + 1\}$
+e: 시작 기준 공식: $f(t + 1) = t + 1$ 이므로 $e^{-s}\mathcal{L}\{t + 1\}$. $t$ 를 $t - 1$ 꼴로 맞추지 않고 $\frac{e^{-s}}{s^2}$ 로 쓰는 게 강의 실수 Point 1 이에요.
+Q mc
+q: $\mathcal{L}\left\{\sin t\;u\!\left(t - \frac{\pi}{2}\right)\right\}$ 는?
+a: $\dfrac{s\,e^{-\pi s/2}}{s^2 + 1}$
+w: $\dfrac{e^{-\pi s/2}}{s^2 + 1}$
+w: $\dfrac{s\,e^{\pi s/2}}{s^2 + 1}$
+w: $-\dfrac{s\,e^{-\pi s/2}}{s^2 + 1}$
+e: 시작 기준: $\sin\left(t + \frac{\pi}{2}\right) = \cos t$ (법칙 3) 라서 $e^{-\pi s/2}\cdot\frac{s}{s^2 + 1}$. $\sin t$ 를 그대로 변환하면 분자가 1인 오답이 돼요.
 Q mc
 q: $\mathcal{L}^{-1}\left\{\dfrac{s\,e^{-\pi s}}{s^2 + 1}\right\}$ 는?
 a: $\cos(t - \pi)\,u(t - \pi)$
 w: $\cos t\,u(t - \pi)$
 w: $\sin(t - \pi)\,u(t - \pi)$
 w: $e^{-\pi t}\cos t$
-e: $\cos(t - \pi) = -\cos t$ 이므로 $-\cos t\,u(t - \pi)$ 라고 써도 같아요.
-
+e: $\frac{s}{s^2 + 1} \to \cos t$ 를 $\pi$ 만큼 밀어요. $\cos(t - \pi) = -\cos t$ (법칙 2: $\pi$ 를 더하거나 빼면 뒤집힘) 이므로 $-\cos t\,u(t - \pi)$ 라고 써도 같아요.
+Q mc
+q: $\mathcal{L}^{-1}\left\{\dfrac{e^{-2s}}{(s + 1)^2}\right\}$ 은?
+a: $(t - 2)e^{-(t - 2)}u(t - 2)$
+w: $(t - 2)e^{-t}u(t - 2)$
+w: $t\,e^{-t}u(t - 2)$
+w: $(t - 2)e^{t - 2}u(t - 2)$
+e: $\frac{1}{(s + 1)^2} \to te^{-t}$ (제1이동정리), 그다음 $e^{-2s}$ 로 $t$ 를 모두 $t - 2$ 로 바꿔요 (제2이동정리). 지수 안의 $t$ 까지 바꿔야 해요. 혼합 문제는 순서를 바꿔 풀어도 같은 답이에요.
 ## 24 | 라플라스 변환 | ODE 풀기 (t-shift)
 c: 입력이 도중에 켜지는 문제: 우변에 $u(t - a)$ 가 있으면 $Y(s)$ 에 $e^{-as}$ 가 붙어요.
 c: $e^{-as}$ 는 잠시 떼어두고 나머지를 역변환한 뒤, 마지막에 $t \to t - a$ 로 밀고 $u(t - a)$ 를 곱해요.
