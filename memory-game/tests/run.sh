@@ -30,6 +30,8 @@ node unheard.js > out/unheard.log 2>&1
 if grep -q 'stored: \[{"t":"blorp the zingle","who":"guard","lv":1}\]' out/unheard.log && grep -q "after clear: \[\]" out/unheard.log; then echo "ok    못 알아들은 말 기록(한국어·통한 말은 제외)"; else echo "FAIL  못 알아들은 말 기록 (out/unheard.log)"; status=1; fi
 node news.js > out/news.log 2>&1
 if grep -q "before: true" out/news.log && grep -q "after reload: false" out/news.log && grep -q "errors \[\]" out/news.log; then echo "ok    새 소식: 안 본 소식 표시 후 열면 사라짐"; else echo "FAIL  새 소식 (out/news.log)"; status=1; fi
+node hints.js > out/hints.log 2>&1
+if grep -q "loop 2: null" out/hints.log && grep -q "loop 3: 💡" out/hints.log && grep -q "loop 5: 💡 5회차 힌트방향은" out/hints.log; then echo "ok    힌트 사다리: 3회차·5회차"; else echo "FAIL  힌트 사다리 (out/hints.log)"; status=1; fi
 if [ "${1:-}" = "--monkey" ]; then
   node monkey.js "${2:-8}" > out/monkey.log 2>&1
   if sed -n '/UNIQUE ERRORS:/,$p' out/monkey.log | grep -q "x "; then echo "FAIL  몽키 테스트 오류 (out/monkey.log)"; status=1; else echo "ok    몽키 테스트 ${2:-8}판 오류 없음"; fi

@@ -220,6 +220,8 @@ mark.focus { background: transparent; color: var(--amber); border-bottom: 2px do
 .news li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .news li span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .news li.fresh span { color: var(--amber); }
+.msg.hint { align-self: stretch; max-width: 100%; border: 2px dashed var(--amber); padding: 6px 10px; font-size: 13px; color: var(--ink); }
+.msg.hint .name { display: block; color: var(--amber); font-size: 12px; }
 .how { display: grid; gap: 6px; margin: 0; padding-left: 18px; font-size: 14px; }
 </style>
 
@@ -714,6 +716,8 @@ function newLoop() {
   showFocus();
   if (S.loop === 1 && pendingBridge) { sys(pendingBridge); pendingBridge = null; }
   else sys(S.loop === 1 ? { 1: '오후 5시 20분. 방금 전까지 있던 건물 로비로 돌아왔다.', 2: '오후 5시 20분. 벤치에 앉은 옆집 할머니가 이쪽을 보며 손짓한다.', 3: '오후 5시 20분. 집 문에 쪽지가 붙어 있다.', 4: '오후 5시 20분. 로비에서 지도를 든 관광객이 두리번거리고 있다.', 5: '오후 5시 20분. 화장실에서 막 나왔다. 청소부 아주머니께 알려야겠다.' }[S.level] : '…눈을 떠보니 다시 오후 5시 20분, 건물 입구였다. 그런데 어딘가 배치가 달라 보인다.');
+  const hint = hintFor(S.level, S.loop);
+  if (hint) push('hint', `<span class="name">💡 ${S.loop}회차 힌트</span>${esc(hint)}`);
   place('MAPLE COURT — Welcome, residents and guests.', '메이플 코트 — 입주민과 방문객 여러분, 환영합니다.');
   if (S.level === 3 && S.bigParcel) {
     place("Hi! Sorry I missed you. Your package was too big for the parcel lockers, so I left it with the guard at the SECURITY OFFICE. Have a good one! — Dan, Speedy Delivery",
@@ -1707,6 +1711,20 @@ const BRIDGES = {
   5: [1, '긴 오후가 끝났다. 내일도 또 다른 5시 20분이 기다리고 있다.'],
 };
 let pendingBridge = null, storyFrom = null;
+// Hint ladder for a situation that keeps failing: a nudge from the 3rd loop, a sentence frame from the 5th.
+const HINTS = {
+  1: ['경비실 간판은 SECURITY OFFICE예요. 길을 모르면 청소부에게 "wallet"이라고만 말해도 알려줘요.',
+      '경비원에게 "I lost my wallet. It\'s (색깔). There\'s a (물건) inside."처럼 한 번에 말해도 돼요. 마지막엔 "Sure"로 서명하면 끝나요.'],
+  2: ['할머니 말이 빠르면 😕 갸웃하기나 번역기를 써보세요. 카페 간판은 DAILY GRIND예요.',
+      '카페에서 "Can I get a (크기) (음료) with (우유) milk to go?"처럼 한 번에 주문할 수 있어요. 할머니에게 "small latte?"처럼 되물어 확인해도 돼요.'],
+  3: ['쪽지의 숫자 단어가 헷갈리면 할머니에게 그 단어를 말해보세요. thirteen=13, thirty=30이에요.',
+      '쪽지에 "too big"이 있으면 보관함이 아니라 경비실로 가요. 집 호수는 "twelve oh four"처럼 층 + oh + 호로 읽어요.'],
+  4: ['방 위치를 모르면 청소부나 경비원에게 "Where is the gym?"처럼 물어보세요.',
+      '방향은 straight ahead / on your left / on your right / ahead on your left / ahead on your right 중 하나예요. "next to the (방)"도 통해요.'],
+  5: ['청소부에게 장소·물건·문제를 말하세요. 예: restroom → sink → leaking.',
+      '"The (물건) in the restroom is (상태)."처럼 한 문장으로 말해도 돼요. 세면대 sink·leaking / 전등 light·flickering / 변기 toilet·clogged.'],
+};
+const hintFor = (lv, loop) => loop >= 5 ? HINTS[lv][1] : loop >= 3 ? HINTS[lv][0] : null;
 // In story mode, the first person you meet remembers what you just did.
 const CALLBACKS = {
   2: { id: 'grandma', en: 'Oh, you found your wallet? Thank goodness! ', ko: '어머, 지갑 찾았구나? 다행이다! ' },
@@ -1928,6 +1946,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-02', '같은 상황에서 계속 실패하면 3회차부터 힌트, 5회차부터 따라 말할 문장 틀이 나와요.'],
   ['2026-11-30', '도감 아래에 "게임이 못 알아들은 내 말" 목록이 생겼어요. 복사해서 보내주시면 알아듣는 표현을 늘릴게요.'],
   ['2026-11-29', '"chai latte", "driver\'s license", "won\'t flush" 같은 표현도 알아들어요.'],
   ['2026-11-28', '카페에서 tall·grande·venti도 통해요. navy, beige 같은 색 이름도 알아들어요.'],
