@@ -368,7 +368,7 @@ function renderGroups() {
       class: 'icon-btn group-play', title: '재생', html: ICON.play,
       onclick: (e) => { e.stopPropagation(); playList(g.tracks.map((t) => t.id), 0); },
     })),
-  h('div', { class: 'group-name' }, g.name),
+  h('div', { class: 'group-name' }, marked(g.name)),
   h('div', { class: 'group-sub' }, g.subtitle)))));
 }
 
