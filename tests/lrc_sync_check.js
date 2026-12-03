@@ -29,6 +29,7 @@ const path = require("path");
   out.afterUndo = await page.evaluate(() => { app.undo(); app.undo(); return app.lrc(); });
 
   // 다시 열어도 작업이 남아 있다(localStorage)
+  await page.waitForTimeout(150);  // localStorage 저장이 끝나기 전에 새로고침하면 가끔 옛 값이 읽힘
   await page.reload();
   out.afterReload = await page.evaluate(() => app.lrc());
 
@@ -74,6 +75,7 @@ const path = require("path");
     return [0.5, 1.75, 3.0, 4.6, 20].map(shot);
   });
   await page.evaluate(() => app.setMode("word"));
+  await page.waitForTimeout(150);  // localStorage 저장이 끝나기 전에 새로고침하면 가끔 옛 값이 읽힘
   await page.reload();
   out.modeAfterReload = await page.evaluate(() => document.querySelector("#mode").value);
 
@@ -84,6 +86,7 @@ const path = require("path");
     localStorage.setItem("lrc-sync:entries", JSON.stringify([
       { time: 1, text: "a", line: 0 }, { time: 2, text: "" }]));
   });
+  await page.waitForTimeout(150);  // localStorage 저장이 끝나기 전에 새로고침하면 가끔 옛 값이 읽힘
   await page.reload();
   out.legacy = await page.evaluate(() => app.lrc());
 

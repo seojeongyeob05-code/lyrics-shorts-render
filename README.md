@@ -106,6 +106,7 @@ LRC는 이런 모양의 글자 파일입니다. 메모장으로 고쳐도 됩니
 - 시간은 `45`, `"0:45"`, `"1:02.5"` 모두 됩니다
 - `title`/`artist`를 적으면 LRC의 `[ti:]`/`[ar:]` 대신 그 글자를 화면 위쪽에 씁니다(빈 문자열이면 숨김)
 - 쓸 수 있는 항목: `lyrics audio bg cover font style title artist start duration fps preview out`
+- 직접 쓰기 번거로우면 **`tools/project-editor.html`**을 브라우저로 열어 칸을 채우고 저장하세요(기존 설정 불러와 고치기도 됨)
 
 **어디를 자를지 모르겠으면:** `python3 -m shorts suggest 노래.json --duration 30`이 반복되는 후렴이 많고 소리가 큰
 구간을 골라 `--start` 값까지 붙인 명령을 보여줍니다.

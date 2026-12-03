@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>곡 설정 만들기</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --text: #1d1d22; --muted: #6b6b76;
+    --line: #e3e1dc; --accent: #d6336c; --accent-text: #ffffff; --bad: #c92a2a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121218; --panel: #1c1c24; --text: #ececf1; --muted: #9a9aa8;
+      --line: #2e2e3a; --accent: #f06595; --accent-text: #16161c; --bad: #ff8787;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121218; --panel: #1c1c24; --text: #ececf1; --muted: #9a9aa8;
+    --line: #2e2e3a; --accent: #f06595; --accent-text: #16161c; --bad: #ff8787;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.35rem; margin: 8px 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: .92rem; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: .88rem; color: var(--muted); }
+  label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
+  input, select, textarea, button { font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  input[type=color] { padding: 2px; height: 40px; }
+  input.bad { border-color: var(--bad); }
+  .err { color: var(--bad); font-size: .85rem; min-height: 1.2em; }
+  textarea { width: 100%; min-height: 220px; font-family: ui-monospace, Menlo, monospace; font-size: .85rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  button.primary { background: var(--accent); color: var(--accent-text); border: none; font-weight: 700; }
+  code { font-size: .85rem; }
+  .hint { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>곡 설정 만들기</h1>
+  <p class="sub">칸을 채우면 <code>노래.json</code>이 만들어져요. 음원·가사 파일과 같은 폴더에 저장하고
+    <code>python3 -m shorts render 노래.json</code>으로 렌더하세요. 이미 있는 설정 파일을 불러와 고칠 수도 있어요.</p>
+
+  <section>
+    <h2>1. 파일 <small class="hint">(json과 같은 폴더 기준 파일 이름)</small></h2>
+    <div class="grid">
+      <label>가사(LRC) *<input id="lyrics" placeholder="노래.lrc"></label>
+      <label>음원<input id="audio" placeholder="노래.mp3"></label>
+      <label>배경 사진·영상<input id="bg" placeholder="배경.jpg 또는 배경.mp4"></label>
+      <label>앨범 아트<input id="cover" placeholder="앨범.jpg"></label>
+      <label>곡 제목<input id="title" placeholder="비우면 LRC의 [ti:]"></label>
+      <label>가수<input id="artist" placeholder="비우면 LRC의 [ar:]"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. 구간</h2>
+    <div class="grid">
+      <label>시작(여러 개면 쉼표)<input id="start" placeholder="0:45, 1:30"></label>
+      <label>길이(초)<input id="duration" placeholder="30"></label>
+    </div>
+    <div class="err" id="timeErr"></div>
+    <p class="hint">시작을 여러 개 쓰면 쇼츠가 여러 개 만들어져요. 비우면 곡 처음부터 끝까지. 어디를 자를지 모르겠으면
+      <code>python3 -m shorts suggest 노래.json</code></p>
+  </section>
+
+  <section>
+    <h2>3. 스타일</h2>
+    <div class="grid">
+      <label>기본 스타일<select id="preset"></select></label>
+      <label>글자 크기(px)<input id="font_size" type="number" min="20" max="160" placeholder="스타일 그대로"></label>
+      <label>글자 색<input id="text_color" type="color" value="#ffffff"></label>
+      <label>가사 높이(0 위 ~ 1 아래)<input id="center_y" type="number" min="0" max="1" step="0.02" placeholder="스타일 그대로"></label>
+      <label>줄 바뀜 효과<select id="transition"><option value="">스타일 그대로</option><option value="fade">사라졌다 나타남</option><option value="slide">위로 밀려 올라감</option></select></label>
+      <label>글자 나타남<select id="reveal"><option value="">스타일 그대로</option><option value="none">한 번에</option><option value="typewriter">한 글자씩</option></select></label>
+    </div>
+    <div class="controls">
+      <label class="check"><input id="use_color" type="checkbox"> 글자 색 바꾸기</label>
+      <label class="check"><input id="visualizer" type="checkbox"> 음악 반응 막대</label>
+      <label class="check"><input id="hide_next" type="checkbox"> 다음 줄 미리보기 숨기기</label>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. 결과</h2>
+    <textarea id="out" readonly></textarea>
+    <div class="controls">
+      <button class="primary" id="download">노래.json 저장</button>
+      <button id="copy">복사</button>
+      <label class="check" style="margin-left:auto">이름 <input id="filename" value="노래" style="width:9em"></label>
+    </div>
+    <div class="controls">
+      <label class="check">기존 설정 불러오기 <input id="load" type="file" accept=".json,application/json"></label>
+    </div>
+    <div class="err" id="loadErr"></div>
+  </section>
+</main>
+
+<script>
+// 내장 스타일 이름(shorts/presets/*.json) — 테스트가 저장소와 같은지 확인한다
+const PRESETS = ["default", "minimal", "modern", "neon", "photo", "sunset", "warm"];
+const TIME = /^(?:(\d+):)?(\d+(?:\.\d+)?)$/;
+
+const Project = {
+  /** '0:45, 1:30' 같은 시간 목록이 shorts의 parse_times와 같은 규칙으로 맞는지 */
+  validTimes(text) {
+    const parts = text.split(",").map(s => s.trim()).filter(Boolean);
+    return parts.length > 0 && parts.every(p => {
+      const m = TIME.exec(p);
+      return m && !(m[1] !== undefined && parseFloat(m[2]) >= 60);
+    });
+  },
+  /** 폼 값 → 곡 설정(json). 빈 칸은 넣지 않는다. */
+  fromForm(v) {
+    const out = {};
+    for (const k of ["lyrics", "audio", "bg", "cover", "title", "artist"]) if (v[k]) out[k] = v[k];
+    const starts = (v.start || "").split(",").map(s => s.trim()).filter(Boolean);
+    if (starts.length === 1) out.start = starts[0];
+    if (starts.length > 1) out.start = starts;
+    if (v.duration) out.duration = isNaN(Number(v.duration)) ? v.duration : Number(v.duration);
+    const style = {};
+    if (v.font_size) style.font_size = Math.round(Number(v.font_size));
+    if (v.center_y !== "" && v.center_y !== undefined) style.center_y = Number(v.center_y);
+    if (v.use_color) style.text_color = v.text_color.toUpperCase();
+    if (v.transition) style.transition = v.transition;
+    if (v.reveal) style.reveal = v.reveal;
+    if (v.visualizer) style.visualizer = true;
+    if (v.hide_next) style.show_next = false;
+    const preset = v.preset || "default";
+    if (Object.keys(style).length) out.style = { extends: preset, ...style };
+    else if (preset !== "default") out.style = preset;
+    return out;
+  },
+  /** 곡 설정(json) → 폼 값(모르는 항목은 무시) */
+  toForm(p) {
+    const v = { lyrics: p.lyrics || "", audio: p.audio || "", bg: p.bg || "", cover: p.cover || "",
+                title: p.title || "", artist: p.artist || "",
+                start: Array.isArray(p.start) ? p.start.join(", ") : (p.start ?? "") + "",
+                duration: p.duration ?? "", preset: "default", font_size: "", center_y: "",
+                use_color: false, text_color: "#ffffff", transition: "", reveal: "",
+                visualizer: false, hide_next: false };
+    const st = p.style;
+    if (typeof st === "string") v.preset = PRESETS.includes(st) ? st : "default";
+    else if (st && typeof st === "object") {
+      if (PRESETS.includes(st.extends)) v.preset = st.extends;
+      if (st.font_size) v.font_size = st.font_size;
+      if (st.center_y !== undefined) v.center_y = st.center_y;
+      if (typeof st.text_color === "string") { v.use_color = true; v.text_color = st.text_color.slice(0, 7).toLowerCase(); }
+      if (st.transition) v.transition = st.transition;
+      if (st.reveal) v.reveal = st.reveal;
+      if (st.visualizer) v.visualizer = true;
+      if (st.show_next === false) v.hide_next = true;
+    }
+    return v;
+  },
+};
+
+const $ = id => document.getElementById(id);
+const FIELDS = ["lyrics", "audio", "bg", "cover", "title", "artist", "start", "duration", "preset",
+                "font_size", "center_y", "text_color", "transition", "reveal"];
+const CHECKS = ["use_color", "visualizer", "hide_next"];
+
+function readForm() {
+  const v = {};
+  for (const k of FIELDS) v[k] = $(k).value.trim();
+  for (const k of CHECKS) v[k] = $(k).checked;
+  return v;
+}
+function writeForm(v) {
+  for (const k of FIELDS) $(k).value = v[k] ?? "";
+  for (const k of CHECKS) $(k).checked = !!v[k];
+  update();
+}
+
+function update() {
+  const v = readForm();
+  const startOk = !v.start || Project.validTimes(v.start);
+  const durOk = !v.duration || Project.validTimes(v.duration);
+  $("start").classList.toggle("bad", !startOk);
+  $("duration").classList.toggle("bad", !durOk);
+  $("timeErr").textContent = startOk && durOk ? "" : "시간은 45, 0:45, 1:02.5 같은 형식이에요(초는 60 미만)";
+  $("lyrics").classList.toggle("bad", !v.lyrics);
+  $("out").value = JSON.stringify(Project.fromForm(v), null, 2) + "\n";
+  const ok = startOk && durOk && !!v.lyrics;
+  $("download").disabled = !ok;
+  try { localStorage.setItem("project-editor", JSON.stringify(v)); } catch (e) {}
+  return ok;
+}
+
+for (const p of PRESETS) {
+  const o = document.createElement("option");
+  o.value = o.textContent = p;
+  $("preset").append(o);
+}
+document.querySelectorAll("input, select").forEach(el => el.addEventListener("input", update));
+$("text_color").addEventListener("input", () => { $("use_color").checked = true; update(); });
+
+$("load").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    writeForm(Project.toForm(JSON.parse(await f.text())));
+    $("filename").value = f.name.replace(/\.json$/i, "");
+    $("loadErr").textContent = "";
+  } catch (err) {
+    $("loadErr").textContent = "JSON 파일을 읽지 못했어요: " + err.message;
+  }
+});
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("out").value); $("copy").textContent = "복사됨"; }
+  catch (e) { $("out").select(); }
+  setTimeout(() => { $("copy").textContent = "복사"; }, 1500);
+});
+$("download").addEventListener("click", async () => {
+  const name = ($("filename").value.trim() || "노래") + ".json";
+  const downloads = window.claude?.use ? await window.claude.use("downloads") : null;
+  if (downloads) {
+    try { await downloads.save({ filename: name, data: $("out").value }); } catch (e) {}
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([$("out").value], { type: "application/json" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem("project-editor") || "null"); } catch (e) {}
+writeForm(saved || Project.toForm({}));
+window.Project = Project;
+window.editor = { readForm, writeForm, update };
+</script>
+</body>
+</html>
