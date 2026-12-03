@@ -237,6 +237,7 @@ mark.focus { background: transparent; color: var(--amber); border-bottom: 2px do
       <button class="ghost" id="levelBtn" type="button">상황 선택</button>
       <button class="ghost" id="journalBtn" type="button">단어 도감</button>
       <button class="ghost" id="newsBtn" type="button">새 소식</button>
+      <button class="ghost" id="soundBtn" type="button" aria-pressed="true">소리 켜짐</button>
     </div>
   </header>
 
@@ -729,6 +730,35 @@ function newLoop() {
   }
 }
 
+// ---------- sound ----------
+// Tiny square-wave blips made on the fly (no audio files). The browser only allows sound after the first tap or key.
+let soundOn = store.get('ag520.sound', true), actx = null;
+function tone(freq, dur, type = 'square', vol = 0.03, delay = 0) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch {}
+}
+const VOICE = { guard: 300, janitor: 520, grandma: 660, barista: 760, visitor: 600, locker: 1000 };
+const SFX = {
+  step: () => tone(140, 0.03, 'triangle', 0.025),
+  talk: id => tone((VOICE[id] || 500) * (0.95 + Math.random() * 0.1), 0.025, 'square', 0.012),
+  sign: () => { tone(988, 0.06, 'square', 0.02); tone(1319, 0.08, 'square', 0.02, 0.06); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.14, 'square', 0.03, i * 0.1)),
+  fail: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.2, 'triangle', 0.04, i * 0.16)),
+};
+function setSound(on, quiet) {
+  soundOn = on; store.set('ag520.sound', on);
+  $('soundBtn').textContent = on ? '소리 켜짐' : '소리 꺼짐'; $('soundBtn').setAttribute('aria-pressed', String(on));
+  if (on && !quiet) tone(880, 0.06);
+}
+$('soundBtn').addEventListener('click', () => setSound(!soundOn));
+setSound(soundOn, true);
+
 // ---------- pixel art ----------
 // Every tile is 16x16 pixels; the canvas is drawn at native size and scaled up with crisp pixels.
 const TS = 16;
@@ -954,7 +984,7 @@ function readSigns() {
     if (S.read.has(s) || Math.abs(dx - S.x) + Math.abs(dy - S.y) > 1) continue;
     S.read.add(s);
     const room = ROOMS[S.roomAt[s]];
-    place(room.name, `${room.ko} 간판`);
+    place(room.name, `${room.ko} 간판`); SFX.sign();
   }
 }
 function renderLabels() {
@@ -1002,7 +1032,7 @@ function npcSay(id, en, ko) {
   if (reduceMotion) span.innerHTML = highlight(en);
   else {
     let i = 0;
-    typing = { el: span, text: en, timer: setInterval(() => { i += 2; span.textContent = en.slice(0, i); if (i >= en.length) finishTyping(); }, 18) };
+    typing = { el: span, text: en, timer: setInterval(() => { i += 2; span.textContent = en.slice(0, i); if (i % 8 === 0) SFX.talk(id); if (i >= en.length) finishTyping(); }, 18) };
   }
   S.lastNpc = { en, ko, el };
 }
@@ -1065,6 +1095,7 @@ function move(dx, dy) {
   readSigns();
   if (z !== S.zone) { S.zone = z; if (z !== 'hall') enterRoom(z); }
   closePointer();
+  SFX.step();
   spend(COST.move);
   const n = nearNpc();
   if (n && !S.greeted.has(n) && !S.done) { S.greeted.add(n); greet(n); if (n === 'grandma') return; }
@@ -1826,7 +1857,7 @@ function intro() {
 }
 
 function fail() {
-  if (S.done || S.won) return; S.done = true;
+  if (S.done || S.won) return; S.done = true; SFX.fail();
   const items = S.mistakes.slice();
   if (S.level === 5 && !items.some(m => m.words.includes(FIXES[S.fix].en))) {
     const F = FIXES[S.fix];
@@ -1876,7 +1907,7 @@ function fail() {
 }
 
 function win() {
-  if (S.done) return; S.done = true;
+  if (S.done) return; S.done = true; SFX.win();
   if (!cleared.includes(S.level)) { cleared.push(S.level); store.set('ag520.cleared', cleared); }
   const mins = Math.round((S.t - START) / 60), prev = best[S.level];
   const newBest = !prev || S.loop < prev.loops || (S.loop === prev.loops && mins < prev.minutes);
@@ -1946,6 +1977,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-03', '효과음이 생겼어요(걸음, 대사, 간판, 성공, 실패). 위의 "소리" 버튼으로 끌 수 있어요.'],
   ['2026-12-02', '같은 상황에서 계속 실패하면 3회차부터 힌트, 5회차부터 따라 말할 문장 틀이 나와요.'],
   ['2026-11-30', '도감 아래에 "게임이 못 알아들은 내 말" 목록이 생겼어요. 복사해서 보내주시면 알아듣는 표현을 늘릴게요.'],
   ['2026-11-29', '"chai latte", "driver\'s license", "won\'t flush" 같은 표현도 알아들어요.'],
