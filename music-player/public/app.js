@@ -4,7 +4,7 @@ import { parseLyrics, currentLineIndex } from './lyrics.js';
 import { groupTracks, UNKNOWN_ARTIST } from './groups.js';
 import { planUploads, mergeResults } from './upload-plan.js';
 import { clickSelection, pruneSelection } from './selection.js';
-import { planPlaylistAdd } from './playlist-add.js';
+import { planPlaylistAdd, moveTarget } from './playlist-add.js';
 import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo } from './listening.js';
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume } from './shortcuts.js';
@@ -379,6 +379,17 @@ function highlightPlaying() {
   });
 }
 
+// 플레이리스트에서 순서 옮기기 메뉴 (휴대폰에서는 끌어다 놓기가 안 되므로). 검색 중에는 순서가 달라 보여 뺀다.
+function moveMenuItems(i) {
+  if (state.view.type !== 'playlist' || state.query) return [];
+  const labels = { top: '맨 위로', up: '위로', down: '아래로', bottom: '맨 아래로' };
+  const items = Object.entries(labels).flatMap(([where, label]) => {
+    const to = moveTarget(i, state.rows.length, where);
+    return to === null ? [] : [[label, () => reorderPlaylist(i, to)]];
+  });
+  return items.length ? [null, ...items] : [];
+}
+
 function openTrackMenu(anchor, i) {
   const t = state.shown[i];
   showMenu(anchor, [
@@ -388,6 +399,7 @@ function openTrackMenu(anchor, i) {
     ['곡 정보 수정…', safe(() => editTrack(t))],
     [state.selected.has(rowKey(t)) ? '선택 해제' : '선택', () => selectRow(i, false)],
     [t.hasLyrics ? '가사 편집…' : '가사 추가…', safe(() => editLyrics(t))],
+    ...moveMenuItems(i),
     null,
     state.view.type === 'playlist'
       ? ['플레이리스트에서 제거', safe(() => removeFromPlaylist(t.entryId)), 'danger']
