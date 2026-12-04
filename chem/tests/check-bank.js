@@ -18,6 +18,14 @@ for (const l of L) {
     if ((q.q + q.e + q.a.join() + q.w.join() + q.s.join()).split('$').length % 2 === 0) bad.push(q.id + ' unbalanced $');
   }
 }
+// Answer-length giveaway: the correct option should not stand out as far longer than every wrong one.
+const tooLong = [];
+for (const l of L) for (const q of l.qs) {
+  if (q.type !== 'mc') continue;
+  const a = q.a[0].length, mw = Math.max(...q.w.map(w => w.length));
+  if (a >= mw * 1.6 && a - mw >= 12) tooLong.push(q.id);
+}
+if (tooLong.length) bad.push('answer much longer than every wrong option: ' + tooLong.join(' '));
 console.log(L.length + ' lessons, ' + n + ' questions');
 console.log(L.map(l => l.id + ':' + l.qs.length).join(' '));
 if (bad.length) { console.log('PROBLEMS', bad); process.exit(1); } else console.log('OK');
