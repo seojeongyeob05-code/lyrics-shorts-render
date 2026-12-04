@@ -99,10 +99,14 @@ def _convert(key: str, value, base_dir: str):
     if hint is int:
         if isinstance(value, bool) or not isinstance(value, int):
             raise ValueError(f"{key}: 정수여야 합니다 (받은 값: {value!r})")
+        if key == "max_rows" and value < 0:
+            raise ValueError(f"{key}: 0(끔) 이상이어야 합니다 (받은 값: {value!r})")
         return value
     if hint is float:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(f"{key}: 숫자여야 합니다 (받은 값: {value!r})")
+        if key == "min_font_scale" and not 0 < value <= 1:
+            raise ValueError(f"{key}: 0보다 크고 1 이하여야 합니다 (받은 값: {value!r})")
         return float(value)
     return value
 

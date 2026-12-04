@@ -62,6 +62,8 @@ class Style:
     sub_colors: tuple[Color, ...] = ((205, 205, 220),)  # 보조 줄 색(여러 개면 줄마다 차례로)
     line_gap: int = 48  # 현재 줄과 다음 줄 사이 간격(px)
     line_spacing: float = 1.25  # 한 가사가 여러 줄로 나뉠 때 줄 높이(글자 크기 배수)
+    max_rows: int = 0  # 한 가사가 이 줄 수보다 길게 나뉘면 글자를 줄여 맞춘다(0이면 끔)
+    min_font_scale: float = 0.7  # max_rows에 맞출 때 글자를 줄이는 한계(원래 크기 대비)
     max_text_width: float = 0.68  # 화면 폭 대비 최대 글줄 폭. 가운데 정렬이라 오른쪽 끝이 0.84 — 쇼츠 오른쪽 버튼 줄(0.85~)에 안 걸리게
     center_y: float = 0.5  # 현재 줄의 세로 위치(0=위, 1=아래)
     fade: float = 0.24  # 화면이 바뀔 때 전환 시간(초). 0이면 끔
@@ -298,6 +300,7 @@ class FrameRenderer:
         sub_path = s.sub_font_path or s.font_path
         info_path = s.info_font_path or sub_path
         self._sub_font = load_font_chain(sub_path, s.sub_font_size, fb)
+        self._fit_cache: dict = {}  # (글자, 크기) → (글줄들, 폰트, 크기)
         self._title_font = load_font_chain(info_path, s.title_size, fb)
         self._artist_font = load_font_chain(info_path, s.artist_size, fb)
         # 앨범 아트 + 곡 정보 레이어(RGBA). 가사와 따로, 페이드 없이 얹는다
@@ -534,8 +537,7 @@ class FrameRenderer:
             shown = self.revealed_chars(lyrics.lines[i], t)
             if shown < len(lyrics.lines[i].text):
                 # 아직 안 나온 글자를 가린다: 현재 줄 없는 레이어 위에 나온 글자만 덮어쓴다
-                rows = self._current_rows(lyrics.lines[i])
-                band, mask = self._chars_mask(rows, shown, soft=True)
+                band, mask = self._chars_mask(lyrics.lines[i], shown, soft=True)
                 base = self._layer(lyrics, key, color=_HIDDEN)
                 out = base.copy()
                 out._shorts_bbox = _bbox(img)
@@ -564,20 +566,21 @@ class FrameRenderer:
         done = line.sung_chars(t)
         if done >= len(line.text):
             return sung
-        band, mask = self._chars_mask(self._current_rows(line), done, soft=False)
+        band, mask = self._chars_mask(line, done, soft=False)
         img = unsung.copy()
         img._shorts_bbox = _bbox(unsung)  # 노래방 합성은 글자 자리가 안 부른 레이어와 같다
         img.paste(sung.crop(band), band[:2], mask)
         return img
 
-    def _chars_mask(self, rows, chars: float, soft: bool) -> tuple[tuple, Image.Image]:
+    def _chars_mask(self, line, chars: float, soft: bool) -> tuple[tuple, Image.Image]:
         """현재 줄 앞에서부터 chars 글자까지를 덮는 마스크와, 그 마스크가 놓일 띠 영역.
 
         글자가 있는 띠만 만든다(전체 화면 크기로 섞으면 느리다). soft=False면 걸친 글자를
         진행만큼 잘라 채우고(노래방), True면 걸친 글자 전체를 진행만큼 반투명하게(타자기).
         """
         s = self.style
-        h = s.font_size * 0.75 + s.stroke_width
+        rows, _, _, font, size = self._block(line)
+        h = size * 0.75 + s.stroke_width
         band = (0, max(0, int(rows[0][3] - h)), s.width, min(s.height, int(rows[-1][3] + h) + 1))
         mask = Image.new("L", (band[2], band[3] - band[1]), 0)
         draw = ImageDraw.Draw(mask)
@@ -586,9 +589,9 @@ class FrameRenderer:
             if n <= 0:
                 break
             whole = int(n)
-            px = x0 + self._font.getlength(row[:whole])
+            px = x0 + font.getlength(row[:whole])
             top, bottom = y - h - band[1], y + h - band[1]
-            char_w = self._font.getlength(row[whole]) if whole < len(row) else 0.0
+            char_w = font.getlength(row[whole]) if whole < len(row) else 0.0
             if soft:
                 if whole:
                     draw.rectangle((0, top, px, bottom), fill=255)
@@ -623,8 +626,32 @@ class FrameRenderer:
         """
         return self._block(line)[0]
 
+    def _fit(self, text: str, font, size: int, path) -> tuple[list[str], object, int]:
+        """text를 줄바꿈한다. max_rows보다 많이 나뉘면 글자를 5%씩(min_font_scale까지) 줄여
+        다시 나눈다. 돌려주는 값: (글줄들, 쓴 폰트, 쓴 크기). 끝까지 안 맞으면 가장 작은 크기."""
+        s = self.style
+        key = (text, size)
+        if key in self._fit_cache:
+            return self._fit_cache[key]
+        max_w = s.width * s.max_text_width
+        rows = wrap(text, font, max_w)
+        out = (rows, font, size)
+        if s.max_rows > 0 and len(rows) > s.max_rows:
+            floor = max(1, round(size * min(1.0, s.min_font_scale)))
+            k = 0.95
+            while True:
+                smaller = max(floor, round(size * k))
+                f = load_font_chain(path, smaller, s.fallback_font_paths)
+                out = (wrap(text, f, max_w), f, smaller)
+                if len(out[0]) <= s.max_rows or smaller <= floor:
+                    break
+                k -= 0.05
+        self._fit_cache[key] = out
+        return out
+
     def _block(self, line):
-        """현재 줄 블록 배치: (본문 글줄들, 보조 글줄들 [(글자, 색, 가운데 y)], 블록 아래 끝 y).
+        """현재 줄 블록 배치: (본문 글줄들, 보조 글줄들 [(글자, 색, 가운데 y)], 블록 아래 끝 y,
+        본문 폰트, 본문 글자 크기). 긴 줄은 max_rows에 맞춰 글자가 작아질 수 있다.
         줄바꿈 계산이 가볍지 않아(균형 맞추기) 줄마다 한 번만 한다."""
         if line not in self._blocks:
             self._blocks[line] = self._layout_block(line)
@@ -633,22 +660,22 @@ class FrameRenderer:
     def _layout_block(self, line):
         s = self.style
         max_w = s.width * s.max_text_width
-        rows = wrap(line.text, self._font, max_w)
-        step = s.font_size * s.line_spacing
-        main_h = step * (len(rows) - 1) + s.font_size
+        rows, font, size = self._fit(line.text, self._font, s.font_size, s.font_path)
+        step = size * s.line_spacing
+        main_h = step * (len(rows) - 1) + size
         sub_step = s.sub_font_size * s.line_spacing
         sub_blocks = [wrap(sub, self._sub_font, max_w) for sub in line.subs]
         sub_blocks = [b for b in sub_blocks if b]
         total = main_h + sum(s.sub_gap + sub_step * (len(b) - 1) + s.sub_font_size
                              for b in sub_blocks)
-        top = s.height * s.center_y - total / 2 + s.font_size / 2
+        top = s.height * s.center_y - total / 2 + size / 2
         out = []
         offset = 0
         for k, row in enumerate(rows):
             offset = line.text.index(row, offset)
-            out.append((row, offset, self._row_x(row, self._font), top + step * k))
+            out.append((row, offset, self._row_x(row, font), top + step * k))
             offset += len(row)
-        bottom = top - s.font_size / 2 + main_h
+        bottom = top - size / 2 + main_h
         subs = []
         for n, block in enumerate(sub_blocks):
             color = s.sub_colors[n % len(s.sub_colors)] if s.sub_colors else s.next_color
@@ -656,7 +683,7 @@ class FrameRenderer:
             for k, row in enumerate(block):
                 subs.append((row, color, y + sub_step * k))
             bottom = y + sub_step * (len(block) - 1) + s.sub_font_size / 2
-        return out, subs, bottom
+        return out, subs, bottom, font, size
 
     def _row_x(self, row: str, font) -> float:
         """글줄 왼쪽 끝 x."""
@@ -706,18 +733,19 @@ class FrameRenderer:
 
         # 현재 줄 블록은 center_y에 가운데 맞춤, 다음 줄 블록은 그 아래에 붙인다.
         if i is not None:
-            rows, subs, _ = self._block(lyrics.lines[i])
+            rows, subs, _, font, _ = self._block(lyrics.lines[i])
             if color != _HIDDEN:  # 타자기 효과의 "현재 줄 숨김" 레이어에도 보조 줄은 그린다
                 for row, _, _, y in rows:
-                    self._put(draw, row, y, self._font, color, stroke)
+                    self._put(draw, row, y, font, color, stroke)
             for row, sub_color, y in subs:
                 self._put(draw, row, y, self._sub_font, sub_color, stroke)
         if nxt is not None:
-            rows = wrap(lyrics.lines[nxt].text, self._next_font, s.width * s.max_text_width)
-            step = s.next_font_size * s.line_spacing
+            rows, font, size = self._fit(lyrics.lines[nxt].text, self._next_font,
+                                         s.next_font_size, s.font_path)
+            step = size * s.line_spacing
             top = self._next_top(lyrics, i)
             for k, row in enumerate(rows):
-                self._put(draw, row, top + step * k, self._next_font, s.next_color, stroke)
+                self._put(draw, row, top + step * k, font, s.next_color, stroke)
         return img
 
     def _progress_geometry(self, progress: float) -> tuple[int, int, int, int, int]:

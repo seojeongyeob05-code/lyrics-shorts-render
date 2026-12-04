@@ -8,6 +8,8 @@
   "text_align": "left",
   "margin_x": 0.08,
   "max_text_width": 0.74,
+  "max_rows": 3,
+  "min_font_scale": 0.75,
   "center_y": 0.6,
   "font_size": 64,
   "line_spacing": 1.18,
