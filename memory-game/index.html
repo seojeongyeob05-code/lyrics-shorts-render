@@ -222,6 +222,9 @@ mark.focus { background: transparent; color: var(--amber); border-bottom: 2px do
 .news li.fresh span { color: var(--amber); }
 .msg.hint { align-self: stretch; max-width: 100%; border: 2px dashed var(--amber); padding: 6px 10px; font-size: 13px; color: var(--ink); }
 .msg.hint .name { display: block; color: var(--amber); font-size: 12px; }
+.goal .daily { color: var(--ink); }
+.goal .daily .dw { color: var(--muted); border-bottom: 2px dotted var(--line); }
+.goal .daily .dw.got { color: var(--ok); border-bottom-color: var(--ok); }
 .how { display: grid; gap: 6px; margin: 0; padding-left: 18px; font-size: 14px; }
 </style>
 
@@ -245,6 +248,7 @@ mark.focus { background: transparent; color: var(--amber); border-bottom: 2px do
     <strong id="goalTitle">목표: 경비실로 가서 지갑을 무사히 되찾기</strong>
     <span class="meta wallet" id="walletDesc">당신의 지갑: <b>갈색</b> · 안에 <b>학생증</b></span>
     <span class="meta focusline" id="focusLine" hidden></span>
+    <span class="meta daily" id="dailyLine"></span>
     <span class="meta" id="goalMeta">경비실은 오후 6시에 문을 닫습니다. 걷기·말하기·몸짓·번역기 모두 시간이 흘러요.</span>
   </section>
 
@@ -641,6 +645,34 @@ function highlight(text) {
   for (const w of focusWords()) html = html.replace(new RegExp('\\b(' + w + ')\\b', 'gi'), '<mark class="focus" title="다시 볼 단어">$1</mark>');
   return html;
 }
+// Daily speaking goal: three words to say successfully today, preferring ones whose meaning is known but never used.
+const STARTER = ['wallet', 'help', 'left', 'right', 'color', 'inside', 'small', 'to go', 'next to', 'broken', 'restroom', 'package'];
+const today = () => new Date().toISOString().slice(0, 10);
+let daily = store.get('ag520.daily', {});
+function ensureDaily() {
+  if (daily.date === today()) return;
+  const known = VOCAB.map(([w]) => w).filter(w => journal[w] && journal[w].known && !journal[w].used);
+  const pool = [...shuffle(known), ...shuffle(STARTER.filter(w => !(journal[w] && journal[w].used))), ...shuffle(STARTER)];
+  const words = [...new Set(pool)].slice(0, 3);
+  daily = { date: today(), words, done: [], streak: daily.streak || 0, lastFull: daily.lastFull || '' };
+  store.set('ag520.daily', daily);
+}
+function showDaily() {
+  ensureDaily();
+  const full = daily.done.length === daily.words.length;
+  $('dailyLine').innerHTML = `오늘의 말하기 도전 (${daily.done.length}/${daily.words.length}): ${daily.words.map(w => `<span class="dw${daily.done.includes(w) ? ' got' : ''}">${esc(w)}</span>`).join(' ')}${daily.streak ? ` · 연속 ${daily.streak}일` : ''}${full ? ' · 오늘 완료!' : ''}`;
+}
+function dailyUse(w) {
+  ensureDaily();
+  if (!daily.words.includes(w) || daily.done.includes(w)) return;
+  daily.done.push(w);
+  if (daily.done.length === daily.words.length) {
+    const y = new Date(Date.now() - DAY).toISOString().slice(0, 10);
+    daily.streak = daily.lastFull === y ? daily.streak + 1 : 1; daily.lastFull = daily.date;
+    sys(`🎯 오늘의 말하기 도전 완료! 연속 ${daily.streak}일째예요.`); SFX.win();
+  } else sys(`🎯 오늘의 단어 "${w}"를 직접 써서 통했어요! (${daily.done.length}/${daily.words.length})`);
+  store.set('ag520.daily', daily); showDaily();
+}
 function showFocus() {
   const f = focusWords();
   $('focusLine').hidden = !f.length;
@@ -714,7 +746,7 @@ function newLoop() {
     $('walletDesc').innerHTML = '할머니가 무엇을 원하는지는 <b>직접 알아들어야</b> 해요.';
     $('goalMeta').textContent = '할머니는 오후 5시 50분에 집으로 들어갑니다. 그 전에 전해드려야 해요.';
   }
-  showFocus();
+  showFocus(); showDaily();
   if (S.loop === 1 && pendingBridge) { sys(pendingBridge); pendingBridge = null; }
   else sys(S.loop === 1 ? { 1: '오후 5시 20분. 방금 전까지 있던 건물 로비로 돌아왔다.', 2: '오후 5시 20분. 벤치에 앉은 옆집 할머니가 이쪽을 보며 손짓한다.', 3: '오후 5시 20분. 집 문에 쪽지가 붙어 있다.', 4: '오후 5시 20분. 로비에서 지도를 든 관광객이 두리번거리고 있다.', 5: '오후 5시 20분. 화장실에서 막 나왔다. 청소부 아주머니께 알려야겠다.' }[S.level] : '…눈을 떠보니 다시 오후 5시 20분, 건물 입구였다. 그런데 어딘가 배치가 달라 보인다.');
   const hint = hintFor(S.level, S.loop);
@@ -1621,6 +1653,7 @@ function act(I, raw, cost, meText, meKind) {
     for (const [w] of VOCAB) if (new RegExp('\\b' + w + '\\b').test(t)) {
       mark(w, 'seen'); mark(w, 'used');
       if (focusWords().includes(w)) { grade(w, true); sys(`✨ 다시 볼 단어 "${w}"를 직접 써서 통했어요! 복습한 것으로 기록했어요.`); showFocus(); }
+      dailyUse(w);
     }
   }
   spend(cost);
@@ -1977,6 +2010,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-04', '매일 바뀌는 "오늘의 말하기 도전" 단어 3개가 목표 칸에 나와요. 다 쓰면 연속 일수가 쌓여요.'],
   ['2026-12-03', '효과음이 생겼어요(걸음, 대사, 간판, 성공, 실패). 위의 "소리" 버튼으로 끌 수 있어요.'],
   ['2026-12-02', '같은 상황에서 계속 실패하면 3회차부터 힌트, 5회차부터 따라 말할 문장 틀이 나와요.'],
   ['2026-11-30', '도감 아래에 "게임이 못 알아들은 내 말" 목록이 생겼어요. 복사해서 보내주시면 알아듣는 표현을 늘릴게요.'],
