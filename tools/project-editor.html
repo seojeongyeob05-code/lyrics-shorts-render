@@ -80,6 +80,7 @@
       <label>글자 색<input id="text_color" type="color" value="#ffffff"></label>
       <label>가사 높이(0 위 ~ 1 아래)<input id="center_y" type="number" min="0" max="1" step="0.02" placeholder="스타일 그대로"></label>
       <label>줄 바뀜 효과<select id="transition"><option value="">스타일 그대로</option><option value="fade">사라졌다 나타남</option><option value="slide">위로 밀려 올라감</option></select></label>
+      <label>긴 가사 최대 줄 수<select id="max_rows"><option value="">스타일 그대로</option><option value="0">제한 없음</option><option value="1">1줄</option><option value="2">2줄</option><option value="3">3줄</option></select></label>
       <label>글자 나타남<select id="reveal"><option value="">스타일 그대로</option><option value="none">한 번에</option><option value="typewriter">한 글자씩</option></select></label>
     </div>
     <div class="controls">
@@ -132,6 +133,7 @@ const Project = {
     if (v.use_color) style.text_color = v.text_color.toUpperCase();
     if (v.transition) style.transition = v.transition;
     if (v.reveal) style.reveal = v.reveal;
+    if (v.max_rows !== "" && v.max_rows !== undefined) style.max_rows = Number(v.max_rows);
     if (v.visualizer) style.visualizer = true;
     if (v.hide_next) style.show_next = false;
     const preset = v.preset || "default";
@@ -145,7 +147,7 @@ const Project = {
                 title: p.title || "", artist: p.artist || "",
                 start: Array.isArray(p.start) ? p.start.join(", ") : (p.start ?? "") + "",
                 duration: p.duration ?? "", preset: "default", font_size: "", center_y: "",
-                use_color: false, text_color: "#ffffff", transition: "", reveal: "",
+                use_color: false, text_color: "#ffffff", transition: "", reveal: "", max_rows: "",
                 visualizer: false, hide_next: false };
     const st = p.style;
     if (typeof st === "string") v.preset = PRESETS.includes(st) ? st : "default";
@@ -156,6 +158,7 @@ const Project = {
       if (typeof st.text_color === "string") { v.use_color = true; v.text_color = st.text_color.slice(0, 7).toLowerCase(); }
       if (st.transition) v.transition = st.transition;
       if (st.reveal) v.reveal = st.reveal;
+      if (Number.isInteger(st.max_rows) && st.max_rows >= 0 && st.max_rows <= 3) v.max_rows = String(st.max_rows);
       if (st.visualizer) v.visualizer = true;
       if (st.show_next === false) v.hide_next = true;
     }
@@ -165,7 +168,7 @@ const Project = {
 
 const $ = id => document.getElementById(id);
 const FIELDS = ["lyrics", "audio", "bg", "cover", "title", "artist", "start", "duration", "preset",
-                "font_size", "center_y", "text_color", "transition", "reveal"];
+                "font_size", "center_y", "text_color", "transition", "reveal", "max_rows"];
 const CHECKS = ["use_color", "visualizer", "hide_next"];
 
 function readForm() {

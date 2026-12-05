@@ -40,6 +40,12 @@ const path = require("path");
   await page.setInputFiles("#load", tmp);
   out.loaded = JSON.parse(await page.inputValue("#out"));
   out.loadedName = await page.inputValue("#filename");
+  // 긴 가사 줄 수 제한: 폼 → json → 폼이 그대로
+  out.maxRows = await page.evaluate(() => {
+    const p = Project.fromForm({ lyrics: "a.lrc", preset: "modern", max_rows: "2" });
+    const off = Project.fromForm({ lyrics: "a.lrc", max_rows: "0" });
+    return { p, off, back: Project.toForm(p).max_rows, ignored: Project.toForm({ style: { max_rows: 9 } }).max_rows };
+  });
   out.overflowX = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   out.errors = errors;
   require("fs").writeFileSync(process.argv[3], JSON.stringify(out));

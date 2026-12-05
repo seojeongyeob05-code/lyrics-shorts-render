@@ -69,6 +69,13 @@ class ProjectEditorTest(unittest.TestCase):
                                                       "reveal": "typewriter"}})
         self.assertEqual(self.r["loadedName"], "load")
 
+    def test_max_rows(self):
+        m = self.r["maxRows"]
+        self.assertEqual(m["p"], {"lyrics": "a.lrc", "style": {"extends": "modern", "max_rows": 2}})
+        self.assertEqual(m["off"]["style"], {"extends": "default", "max_rows": 0})
+        self.assertEqual(styles.style_from_dict(m["p"]["style"], ".").max_rows, 2)
+        self.assertEqual((m["back"], m["ignored"]), ("2", ""))
+
 
 if __name__ == "__main__":
     unittest.main()
