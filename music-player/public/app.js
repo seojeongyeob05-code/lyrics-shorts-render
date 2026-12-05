@@ -840,6 +840,17 @@ function removeFromQueue(i) {
   queueChanged();
 }
 
+// 다음 곡 목록 안에서 옮기기 (휴대폰에서는 끌어다 놓기가 안 되므로 메뉴로). 지금 곡은 움직이지 않는다.
+function openQueueMenu(anchor, i) {
+  const first = player.index + 1;
+  const labels = { top: '바로 다음으로', up: '위로', down: '아래로', bottom: '맨 뒤로' };
+  const items = Object.entries(labels).flatMap(([where, label]) => {
+    const to = moveTarget(i - first, player.queue.length - first, where);
+    return to === null ? [] : [[label, () => moveInQueue(i, first + to)]];
+  });
+  showMenu(anchor, [...items, ...(items.length ? [null] : []), ['대기열에서 빼기', () => removeFromQueue(i), 'danger']]);
+}
+
 function moveInQueue(from, to) {
   const cur = currentItem();
   player.queue.splice(to, 0, player.queue.splice(from, 1)[0]);
@@ -967,6 +978,10 @@ function renderQueue() {
     h('div', { class: 't-text', onclick: () => { player.index = i; load(true); } },
       h('div', { class: 'q-title' }, t.title),
       h('div', { class: 'q-artist' }, artistLink(t))),
+    isCurrent ? null : h('button', {
+      class: 'icon-btn', title: '순서 옮기기',
+      onclick: (e) => { e.stopPropagation(); openQueueMenu(e.currentTarget, i); },
+    }, moreIcon.cloneNode(true)),
     h('button', { class: 'icon-btn', title: '대기열에서 빼기', html: ICON.close, onclick: () => removeFromQueue(i) }));
   };
   const upcoming = player.queue.slice(player.index + 1);
@@ -1469,6 +1484,7 @@ addEventListener('drop', (e) => {
 
 document.addEventListener('click', (e) => { if (!e.target.closest('#menu')) hideMenu(); }, true);
 $('#main').addEventListener('scroll', hideMenu);
+$('#queue-list').addEventListener('scroll', hideMenu);
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     hideMenu();

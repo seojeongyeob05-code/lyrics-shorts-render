@@ -203,6 +203,10 @@ kbd {
 .q-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .q-artist { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .q-item .icon-btn { opacity: 0; width: 28px; height: 28px; }
+/* 마우스가 없는 기기(휴대폰·태블릿)는 올려 볼 수 없으니 버튼을 늘 보이게 */
+@media (hover: none) {
+  .track-row .icon-btn, .q-item .icon-btn { opacity: 1; }
+}
 .q-item:hover .icon-btn { opacity: 1; }
 
 /* 플레이어 바 */
