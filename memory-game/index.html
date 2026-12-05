@@ -99,13 +99,18 @@ main.play { display: grid; gap: 22px; grid-template-columns: minmax(0, 1.1fr) mi
   main.play { gap: 10px; }
   .mapwrap { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-bottom: 6px; display: block; }
   /* While typing, the on-screen keyboard takes half the screen: let the map scroll away so the dialogue has room. */
+  /* Header: short labels so the buttons fit one row; the focus line drops its instruction. */
+  .hud { gap: 6px; flex-wrap: nowrap; }
+  .hud .full, .goal .fhelp, .loop { display: none; }
+  .hud .ghost .short { display: inline; }
+  .ghost { padding: 4px 8px; }
   /* Situation cards: drop the story paragraph and tighten spacing so all five fit with little scrolling. */
   #sheet .lvl { padding: 6px 10px; gap: 0; }
   #sheet .lvl small { display: none; }
   #sheet .lvl b { font-size: 16px; }
   #sheet .lvl .skills { margin: 1px 0; }
   #sheet .levels { gap: 6px; }
-  body.typing .mapwrap { position: static; }
+  body.typing .mapwrap { position: relative; }
   body.typing .talk { height: max(260px, calc(var(--vvh, 100dvh) - 20px)); }
   .pad { position: absolute; right: 6px; bottom: 12px; grid-template-columns: repeat(3, 30px); grid-template-rows: repeat(2, 28px); gap: 3px; z-index: 2; }
   .pad button { font-size: 14px; padding: 0; opacity: 0.92; }
@@ -225,6 +230,7 @@ mark.focus { background: transparent; color: var(--amber); border-bottom: 2px do
 .goal .daily { color: var(--ink); }
 .goal .daily .dw { color: var(--muted); border-bottom: 2px dotted var(--line); }
 .goal .daily .dw.got { color: var(--ok); border-bottom-color: var(--ok); }
+.hud .short { display: none; }
 .how { display: grid; gap: 6px; margin: 0; padding-left: 18px; font-size: 14px; }
 </style>
 
@@ -237,9 +243,9 @@ mark.focus { background: transparent; color: var(--amber); border-bottom: 2px do
     <div class="hud">
       <span class="loop" id="loopLabel">1회차</span>
       <span class="clock" id="clock">5:20 PM</span>
-      <button class="ghost" id="levelBtn" type="button">상황 선택</button>
-      <button class="ghost" id="journalBtn" type="button">단어 도감</button>
-      <button class="ghost" id="newsBtn" type="button">새 소식</button>
+      <button class="ghost" id="levelBtn" type="button"><span class="full">상황 선택</span><span class="short">상황</span></button>
+      <button class="ghost" id="journalBtn" type="button"><span class="full">단어 도감</span><span class="short">도감</span></button>
+      <button class="ghost" id="newsBtn" type="button"><span class="full">새 소식</span><span class="short">소식</span></button>
       <button class="ghost" id="soundBtn" type="button" aria-pressed="true">소리 켜짐</button>
     </div>
   </header>
@@ -676,7 +682,7 @@ function dailyUse(w) {
 function showFocus() {
   const f = focusWords();
   $('focusLine').hidden = !f.length;
-  $('focusLine').innerHTML = f.length ? `다시 볼 단어: ${f.map(w => `<mark class="focus">${esc(w)}</mark>`).join(' ')} · 대사에서 찾거나 직접 써보세요.` : '';
+  $('focusLine').innerHTML = f.length ? `다시 볼 단어: ${f.map(w => `<mark class="focus">${esc(w)}</mark>`).join(' ')}<span class="fhelp"> · 대사에서 찾거나 직접 써보세요.</span>` : '';
 }
 function scanSeen(text) {
   const t = text.toLowerCase();
@@ -785,7 +791,7 @@ const SFX = {
 };
 function setSound(on, quiet) {
   soundOn = on; store.set('ag520.sound', on);
-  $('soundBtn').textContent = on ? '소리 켜짐' : '소리 꺼짐'; $('soundBtn').setAttribute('aria-pressed', String(on));
+  $('soundBtn').innerHTML = on ? '<span class="full">소리 켜짐</span><span class="short" aria-hidden="true">🔊</span>' : '<span class="full">소리 꺼짐</span><span class="short" aria-hidden="true">🔇</span>'; $('soundBtn').setAttribute('aria-label', on ? '소리 켜짐' : '소리 꺼짐'); $('soundBtn').setAttribute('aria-pressed', String(on));
   if (on && !quiet) tone(880, 0.06);
 }
 $('soundBtn').addEventListener('click', () => setSound(!soundOn));
@@ -1761,7 +1767,10 @@ function levelButtons() {
 // One afternoon in story mode: situations 1 to 5 in a row, each started from the previous win.
 let storyRun = [], storyStart = 0;
 function startLevel(n) {
-  if (n === 1) { storyRun = []; storyStart = Date.now(); } if (!played) { played = true; store.set('ag520.played', true); } LEVEL = n; S = null; hide(); newLoop(); $('sayInput').focus(); }
+  if (n === 1) { storyRun = []; storyStart = Date.now(); } if (!played) { played = true; store.set('ag520.played', true); } LEVEL = n; S = null; hide(); newLoop();
+  // On phones a focused input means the keyboard layout; only focus it automatically on wide screens.
+  if (!matchMedia('(max-width: 880px)').matches) $('sayInput').focus();
+}
 function goLevel(n) { const due = dueWords(); due.length ? review(due, 0, 0, () => startLevel(n)) : startLevel(n); }
 function bindLevels() {
   document.querySelectorAll('.lvl').forEach(b => b.addEventListener('click', () => { storyFrom = null; goLevel(+b.dataset.level); }));
@@ -2010,6 +2019,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-05', '휴대폰에서 상황을 시작하면 이동 버튼이 대화창 위로 밀려나던 문제를 고쳤어요. 위쪽 버튼도 한 줄로 줄였어요.'],
   ['2026-12-04', '매일 바뀌는 "오늘의 말하기 도전" 단어 3개가 목표 칸에 나와요. 다 쓰면 연속 일수가 쌓여요.'],
   ['2026-12-03', '효과음이 생겼어요(걸음, 대사, 간판, 성공, 실패). 위의 "소리" 버튼으로 끌 수 있어요.'],
   ['2026-12-02', '같은 상황에서 계속 실패하면 3회차부터 힌트, 5회차부터 따라 말할 문장 틀이 나와요.'],
