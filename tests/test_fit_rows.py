@@ -56,6 +56,23 @@ class FitRowsTest(unittest.TestCase):
         for t in (1.2, 2.0, 3.5, 6):
             self.assertEqual(r.render_bytes(ly, t, 0), FrameRenderer(style).render(ly, t, 0).tobytes())
 
+    def test_long_sub_lines_shrink_too(self):
+        def subs(**kw):
+            r = FrameRenderer(Style(**{**BASE, "sub_font_size": 30, **kw}))
+            ly = lrc.parse(f"[00:01.00]short\n[00:01.00]{LONG}\n[00:01.00]tiny", duration=8)
+            return r._block(ly.lines[0])[1]
+        plain = subs()
+        fitted = subs(max_rows=2, min_font_scale=0.5)
+        long_rows = [x for x in fitted if x[0] != "tiny"]
+        self.assertGreater(len([x for x in plain if x[0] != "tiny"]), 2)
+        self.assertLessEqual(len(long_rows), 2)
+        self.assertLess(long_rows[0][3].getlength("a"), plain[0][3].getlength("a"))
+        tiny = [x for x in fitted if x[0] == "tiny"][0]
+        self.assertEqual(tiny[3].getlength("tiny"), plain[-1][3].getlength("tiny"))  # 짧은 보조 줄은 그대로
+        # 줄어든 만큼 블록이 덜 내려간다: 보조 줄들이 위아래로 겹치지 않고 차례대로
+        ys = [x[2] for x in fitted]
+        self.assertEqual(ys, sorted(ys))
+
     def test_style_validation(self):
         self.assertEqual(style_from_dict({"max_rows": 2, "min_font_scale": 0.6}, ".").max_rows, 2)
         for bad in ({"max_rows": -1}, {"min_font_scale": 0}, {"min_font_scale": 1.5},

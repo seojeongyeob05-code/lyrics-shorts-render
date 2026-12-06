@@ -300,7 +300,7 @@ class FrameRenderer:
         sub_path = s.sub_font_path or s.font_path
         info_path = s.info_font_path or sub_path
         self._sub_font = load_font_chain(sub_path, s.sub_font_size, fb)
-        self._fit_cache: dict = {}  # (글자, 크기) → (글줄들, 폰트, 크기)
+        self._fit_cache: dict = {}  # (글자, 크기, 폰트 경로) → (글줄들, 폰트, 크기)
         self._title_font = load_font_chain(info_path, s.title_size, fb)
         self._artist_font = load_font_chain(info_path, s.artist_size, fb)
         # 앨범 아트 + 곡 정보 레이어(RGBA). 가사와 따로, 페이드 없이 얹는다
@@ -630,7 +630,7 @@ class FrameRenderer:
         """text를 줄바꿈한다. max_rows보다 많이 나뉘면 글자를 5%씩(min_font_scale까지) 줄여
         다시 나눈다. 돌려주는 값: (글줄들, 쓴 폰트, 쓴 크기). 끝까지 안 맞으면 가장 작은 크기."""
         s = self.style
-        key = (text, size)
+        key = (text, size, path)
         if key in self._fit_cache:
             return self._fit_cache[key]
         max_w = s.width * s.max_text_width
@@ -659,15 +659,16 @@ class FrameRenderer:
 
     def _layout_block(self, line):
         s = self.style
-        max_w = s.width * s.max_text_width
         rows, font, size = self._fit(line.text, self._font, s.font_size, s.font_path)
         step = size * s.line_spacing
         main_h = step * (len(rows) - 1) + size
-        sub_step = s.sub_font_size * s.line_spacing
-        sub_blocks = [wrap(sub, self._sub_font, max_w) for sub in line.subs]
-        sub_blocks = [b for b in sub_blocks if b]
-        total = main_h + sum(s.sub_gap + sub_step * (len(b) - 1) + s.sub_font_size
-                             for b in sub_blocks)
+        # 보조 줄(발음·뜻)도 길면 각자 max_rows에 맞춰 줄인다
+        sub_path = s.sub_font_path or s.font_path
+        sub_blocks = [self._fit(sub, self._sub_font, s.sub_font_size, sub_path)
+                      for sub in line.subs]
+        sub_blocks = [b for b in sub_blocks if b[0]]
+        total = main_h + sum(s.sub_gap + z * s.line_spacing * (len(b) - 1) + z
+                             for b, _, z in sub_blocks)
         top = s.height * s.center_y - total / 2 + size / 2
         out = []
         offset = 0
@@ -677,12 +678,13 @@ class FrameRenderer:
             offset += len(row)
         bottom = top - size / 2 + main_h
         subs = []
-        for n, block in enumerate(sub_blocks):
+        for n, (block, sub_font, z) in enumerate(sub_blocks):
             color = s.sub_colors[n % len(s.sub_colors)] if s.sub_colors else s.next_color
-            y = bottom + s.sub_gap + s.sub_font_size / 2
+            sub_step = z * s.line_spacing
+            y = bottom + s.sub_gap + z / 2
             for k, row in enumerate(block):
-                subs.append((row, color, y + sub_step * k))
-            bottom = y + sub_step * (len(block) - 1) + s.sub_font_size / 2
+                subs.append((row, color, y + sub_step * k, sub_font))
+            bottom = y + sub_step * (len(block) - 1) + z / 2
         return out, subs, bottom, font, size
 
     def _row_x(self, row: str, font) -> float:
@@ -737,8 +739,8 @@ class FrameRenderer:
             if color != _HIDDEN:  # 타자기 효과의 "현재 줄 숨김" 레이어에도 보조 줄은 그린다
                 for row, _, _, y in rows:
                     self._put(draw, row, y, font, color, stroke)
-            for row, sub_color, y in subs:
-                self._put(draw, row, y, self._sub_font, sub_color, stroke)
+            for row, sub_color, y, sub_font in subs:
+                self._put(draw, row, y, sub_font, sub_color, stroke)
         if nxt is not None:
             rows, font, size = self._fit(lyrics.lines[nxt].text, self._next_font,
                                          s.next_font_size, s.font_path)
