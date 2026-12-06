@@ -72,7 +72,10 @@
     <aside class="queue" id="queue" hidden>
       <div class="queue-head">
         <h3>재생 대기열</h3>
-        <button class="link" id="queue-clear">다음 곡 비우기</button>
+        <span class="panel-actions">
+          <button class="link" id="queue-clear">다음 곡 비우기</button>
+          <button class="icon-btn small panel-close" title="닫기" aria-label="대기열 닫기">✕</button>
+        </span>
       </div>
       <div id="queue-list" class="queue-list"></div>
     </aside>
@@ -83,6 +86,7 @@
         <span class="panel-actions">
           <button class="link" id="lyrics-sync" hidden>싱크 맞추기</button>
           <button class="link" id="lyrics-edit">가사 편집</button>
+          <button class="icon-btn small panel-close" title="닫기" aria-label="가사 닫기">✕</button>
         </span>
       </div>
       <div id="lyrics-body" class="lyrics-body"></div>

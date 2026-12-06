@@ -1369,6 +1369,7 @@ $('#lyrics-edit').addEventListener('click', safe(() => currentTrack() && editLyr
 $('#lyrics-sync').addEventListener('click', safe(openLyricSync));
 setPanel(store.get('mp_panel', store.get('mp_queue_open', false) ? 'queue' : null));
 $('#queue-clear').addEventListener('click', clearUpcoming);
+document.querySelectorAll('.panel-close').forEach((btn) => btn.addEventListener('click', () => setPanel(null)));
 
 $('#btn-mute').addEventListener('click', () => {
   if (audio.volume === 0) { audio.volume = 0.5; audio.muted = false; } else audio.muted = !audio.muted;

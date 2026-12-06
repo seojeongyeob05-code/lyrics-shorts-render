@@ -266,7 +266,7 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; bord
 .dialog input { width: 100%; }
 .field-list { display: grid; gap: 12px; }
 .dialog:has(textarea), .dialog:has(.sync-list) { width: min(560px, calc(100% - 32px)); }
-.panel-actions { display: flex; gap: 12px; }
+.panel-actions { display: flex; align-items: center; gap: 12px; }
 .sync-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .sync-controls .spacer { flex: 1; }
 .sync-controls .btn { padding: 6px 12px; font-size: 13px; }
@@ -314,6 +314,9 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; bord
   .track-list.selecting .track-row { grid-template-columns: 24px minmax(0, 1fr) 48px 36px; }
   .selection-bar { top: -16px; }
   .side-foot .link { white-space: nowrap; }
+  /* 위쪽 한 줄 메뉴 안에서는 아이디·백업·단축키·로그아웃도 한 줄로 (여러 줄로 쌓이면 메뉴가 116px까지 커졌음) */
+  .side-foot { flex-wrap: nowrap; }
+  .side-foot #username { flex: none; white-space: nowrap; }
   .track-list.selecting .track-row .t-num { display: block; }
   .track-row .icon-btn { opacity: 1; }
   .group-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
