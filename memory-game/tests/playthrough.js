@@ -72,6 +72,8 @@ const lastNpc = p => p.evaluate(() => [...document.querySelectorAll('.msg.npc .e
     const apt = await p.evaluate(() => ag520.state().apt);
     console.log('L3big note:', await p.evaluate(() => [...document.querySelectorAll('.msg.place')].pop().textContent.slice(0, 90)));
     await goNear(p, 'locker'); await say(p, '13'); console.log('L3big locker:', await lastNpc(p));
+    // Rewind the clock so a long random route does not run into the guard's 5:35 patrol.
+    await p.evaluate(() => { ag520.state().t = 17 * 3600 + 21 * 60; });
     await goNear(p, 'guard'); await say(p, 'package'); console.log('L3big guard:', await lastNpc(p));
     await say(p, '999'); console.log('L3big wrong apt:', await lastNpc(p));
     const ONES = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen'];
@@ -123,6 +125,13 @@ const lastNpc = p => p.evaluate(() => [...document.querySelectorAll('.msg.npc .e
       }
     }
     console.log('L5rooms mistakes: ' + (await p.evaluate(() => ag520.state().mistakes.length)), errs);
+    await p.close(); }
+  // Level 3 big parcel: the patrolling guard points to his office
+  { const { p, errs } = await setup(b, 3);
+    for (let i = 0; i < 20 && !(await p.evaluate(() => ag520.state().bigParcel)); i++) { await p.click('#levelBtn'); await p.click('.lvl[data-level="3"]'); }
+    await p.evaluate(() => { const S = ag520.state(); S.t = 17 * 3600 + 36 * 60; S.guardOnPatrol = true; S.npcs.guard = [S.x, S.y - 1]; });
+    await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowLeft');
+    await say(p, 'where is my package'); console.log('L3patrol:', await lastNpc(p), errs);
     await p.close(); }
   // Phone layout + start screen
   { const { p, errs } = await setup(b, 1, { width: 390, height: 844 });

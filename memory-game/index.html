@@ -1272,6 +1272,7 @@ const R = {
       S.sawPatrol = true;
       if (I.has('confused')) return say('(He taps his watch, then points toward his office.) Office. Five... forty-five. Back soon!', '(시계를 톡톡 치고 사무실 쪽을 가리키며) 사무실. 5시… 45분. 곧 돌아가요!');
       if (I.has('wallet') || I.has('lost')) return say("A lost wallet? It's locked in my office. Come back at a quarter to six, okay?", '잃어버린 지갑이요? 제 사무실에 잠겨 있어요. 6시 15분 전(5시 45분)에 다시 오세요, 알겠죠?');
+      if (S.level === 3 && S.bigParcel && I.has('mail')) return say("A big package? Yes, it's in my office, but it's locked while I'm on my rounds. Come back at a quarter to six.", '큰 택배요? 네, 제 사무실에 있는데 순찰 도는 동안은 잠겨 있어요. 6시 15분 전(5시 45분)에 다시 오세요.');
       return say("I'm on my rounds right now. See you at the office at a quarter to six.", '지금 순찰 중이에요. 6시 15분 전(5시 45분)에 사무실에서 봬요.');
     }
     if (S.level === 3 && S.bigParcel) {
@@ -2019,6 +2020,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-07', '순찰 중인 경비원에게 큰 택배를 물으면, 사무실에 있으니 5시 45분에 오라고 알려줘요.'],
   ['2026-12-05', '휴대폰에서 상황을 시작하면 이동 버튼이 대화창 위로 밀려나던 문제를 고쳤어요. 위쪽 버튼도 한 줄로 줄였어요.'],
   ['2026-12-04', '매일 바뀌는 "오늘의 말하기 도전" 단어 3개가 목표 칸에 나와요. 다 쓰면 연속 일수가 쌓여요.'],
   ['2026-12-03', '효과음이 생겼어요(걸음, 대사, 간판, 성공, 실패). 위의 "소리" 버튼으로 끌 수 있어요.'],
