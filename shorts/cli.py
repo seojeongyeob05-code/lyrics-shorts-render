@@ -142,6 +142,7 @@ def _render_segments(args, lyrics, segments, paths, opts, renderer) -> None:
         drawn_before = renderer.layers_drawn  # 아래 겹침 검사도 가사를 미리 그려 캐시한다
         # 줄마다 한 번씩(페이드가 끝난 뒤) 가림 영역에 걸리는지 확인
         warn_overlaps(renderer, clip, [0.0] + [ln.start + 0.3 for ln in clip.lines], offset=start)
+        warn_long_lines(renderer, clip, offset=start)
         t0 = time.perf_counter()
         progress = ProgressPrinter(sys.stderr) if sys.stderr.isatty() else None
         levels = None
@@ -163,6 +164,17 @@ def warn_overlaps(renderer, lyrics, times, offset: float = 0.0) -> None:
               f"({format_time(t + offset)}) — frame --guide로 확인", file=sys.stderr)
 
 
+def warn_long_lines(renderer, lyrics, offset: float = 0.0) -> None:
+    """max_rows에 맞춰 글자를 줄여도 넘치는 가사가 있으면 stderr에 알린다."""
+    s = renderer.style
+    for i, n in renderer.too_long_lines(lyrics):
+        line = lyrics.lines[i]
+        preview = line.text if len(line.text) <= 20 else line.text[:19] + "…"
+        print(f"주의: '{preview}'({format_time(line.start + offset)})은(는) 글자를 "
+              f"{s.min_font_scale:.0%}까지 줄여도 {n}줄이에요(max_rows {s.max_rows}) — "
+              f"LRC에서 두 줄로 나누거나 min_font_scale을 낮추세요", file=sys.stderr)
+
+
 def format_time(sec: float) -> str:
     return f"{int(sec // 60)}:{sec % 60:04.1f}"
 
@@ -178,6 +190,7 @@ def cmd_frame(args) -> None:
         img.save(out)
         print(out)
         warn_overlaps(renderer, lyrics, [args.at])
+        warn_long_lines(renderer, lyrics)
 
 
 def cmd_export(args) -> None:

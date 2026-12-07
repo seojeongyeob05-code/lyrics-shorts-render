@@ -73,6 +73,29 @@ class FitRowsTest(unittest.TestCase):
         ys = [x[2] for x in fitted]
         self.assertEqual(ys, sorted(ys))
 
+    def test_too_long_lines_reports_only_overflow(self):
+        ly = lrc.parse(f"[00:01.00]{LONG}\n[00:01.00]{LONG}\n[00:03.00]short\n[00:05.00]{LONG} {LONG}",
+                       duration=8)
+        self.assertEqual(FrameRenderer(Style(**BASE)).too_long_lines(ly), [])  # 꺼져 있으면 없음
+        r = FrameRenderer(Style(**{**BASE, "max_rows": 2, "min_font_scale": 0.5}))
+        found = r.too_long_lines(ly)
+        self.assertEqual([i for i, _ in found], [2])  # 첫 줄은 줄이면 맞고, 둘째는 짧다
+        self.assertGreater(found[0][1], 2)
+
+    def test_render_warns_about_overflow(self):
+        import contextlib, io
+        from shorts import cli
+        r = FrameRenderer(Style(**{**BASE, "max_rows": 1, "min_font_scale": 0.9}))
+        ly = lrc.parse(f"[00:01.00]{LONG}\n[00:05.00]ok", duration=8)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            cli.warn_long_lines(r, ly, offset=60)
+        msg = err.getvalue()
+        self.assertIn("1:01.0", msg)
+        self.assertIn("90%", msg)
+        self.assertIn("one two three", msg)
+        self.assertEqual(msg.count("주의"), 1)
+
     def test_style_validation(self):
         self.assertEqual(style_from_dict({"max_rows": 2, "min_font_scale": 0.6}, ".").max_rows, 2)
         for bad in ({"max_rows": -1}, {"min_font_scale": 0}, {"min_font_scale": 1.5},

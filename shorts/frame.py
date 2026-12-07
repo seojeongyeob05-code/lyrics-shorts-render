@@ -403,6 +403,25 @@ class FrameRenderer:
         self._zoomed = (t, bg)
         return bg
 
+    def too_long_lines(self, lyrics: Lyrics) -> list[tuple[int, int]]:
+        """max_rows가 켜져 있을 때, 글자를 최소(min_font_scale)까지 줄여도 넘치는 현재 줄:
+        [(줄 번호, 나뉜 줄 수)]. 보조 줄이 넘쳐도 그 줄의 가장 많은 줄 수로 알린다."""
+        s = self.style
+        if s.max_rows <= 0:
+            return []
+        out = []
+        for i, line in enumerate(lyrics.lines):
+            if not line.text.strip():
+                continue
+            rows = self._block(line)[0]
+            counts = [len(rows)]
+            sub_path = s.sub_font_path or s.font_path
+            counts += [len(self._fit(sub, self._sub_font, s.sub_font_size, sub_path)[0])
+                       for sub in line.subs if sub.strip()]
+            if max(counts) > s.max_rows:
+                out.append((i, max(counts)))
+        return out
+
     def content_boxes(self, lyrics: Lyrics, t: float) -> list[tuple[str, tuple[int, int, int, int]]]:
         """시각 t에 그려지는 것들의 영역: [(이름, (x0, y0, x1, y1)), ...]."""
         boxes = []
