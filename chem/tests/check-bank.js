@@ -26,6 +26,9 @@ for (const l of L) for (const q of l.qs) {
   if (a >= mw * 1.6 && a - mw >= 12) tooLong.push(q.id);
 }
 if (tooLong.length) bad.push('answer much longer than every wrong option: ' + tooLong.join(' '));
+let longest = 0, mcCount = 0;
+for (const l of L) for (const q of l.qs) if (q.type === 'mc') { mcCount++; if (q.a[0].length > Math.max(...q.w.map(w => w.length))) longest++; }
+console.log('answer is the longest option in ' + longest + '/' + mcCount + ' (' + Math.round(100 * longest / mcCount) + '%, keep at or below ~40%)');
 console.log(L.length + ' lessons, ' + n + ' questions');
 console.log(L.map(l => l.id + ':' + l.qs.length).join(' '));
 if (bad.length) { console.log('PROBLEMS', bad); process.exit(1); } else console.log('OK');
