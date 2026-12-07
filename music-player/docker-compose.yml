@@ -9,8 +9,7 @@ services:
       MAX_UPLOAD_MB: "200"
       # 자동 백업 보관 일수 (0이면 끔). 백업은 ./data/backups 에 쌓입니다.
       AUTO_BACKUP_KEEP: "7"
-      # HTTPS 리버스 프록시(Caddy, Nginx 등) 뒤에서 쓸 때 켜세요.
-      # COOKIE_SECURE: "true"
+      # 터널·리버스 프록시(cloudflared, Caddy 등)가 이 컨테이너 밖에 있으면 켜세요 (실제 접속 IP·HTTPS 여부를 믿음).
       # TRUST_PROXY: "true"
     volumes:
       - ./data:/data

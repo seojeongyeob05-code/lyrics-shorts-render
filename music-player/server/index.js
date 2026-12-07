@@ -22,7 +22,9 @@ export function loadConfig(env = process.env) {
     maxUploadMb: Number(env.MAX_UPLOAD_MB) || 200,
     maxUploadFiles: 100, // 요청 하나에 담을 수 있는 파일 수. 브라우저는 더 작게 나눠 보낸다.
     secureCookie: env.COOKIE_SECURE === 'true',
-    trustProxy: env.TRUST_PROXY === 'true',
+    // 같은 PC의 터널·프록시(cloudflared, Caddy 등)가 넘겨주는 실제 접속 IP·HTTPS 여부는 기본으로 믿는다.
+    // TRUST_PROXY=true면 다른 PC의 프록시 한 단계도 믿는다.
+    trustProxy: env.TRUST_PROXY === 'true' ? 1 : 'loopback',
     sessionDays: 30,
     backupDir: path.join(dataDir, 'backups'),
     autoBackupKeep: env.AUTO_BACKUP_KEEP === undefined ? 7 : Math.max(0, Number(env.AUTO_BACKUP_KEEP) || 0),
@@ -44,7 +46,24 @@ export function createApp(config) {
 
   const app = express();
   app.disable('x-powered-by');
-  if (config.trustProxy) app.set('trust proxy', 1);
+  app.set('trust proxy', config.trustProxy);
+
+  // 인터넷에 공개해도 안전하도록 기본 보안 헤더를 붙인다.
+  // CSP: 이 서버의 파일만 쓰고(외부 스크립트 금지), 다른 사이트 안에 끼워 넣지 못하게 한다.
+  app.use((_req, res, next) => {
+    res.set({
+      'Content-Security-Policy': [
+        "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:",
+        "media-src 'self' blob:", "connect-src 'self'", "manifest-src 'self'",
+        "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
+      ].join('; '),
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'same-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    });
+    next();
+  });
 
   // 백업 복원은 내용이 커서 자기 라우터에서 더 큰 한도로 읽는다.
   const json = express.json({ limit: '1mb' });

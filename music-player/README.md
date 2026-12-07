@@ -85,8 +85,8 @@ Docker로 실행 중이면 `docker compose exec music npm run reset-password`를
 | `MAX_UPLOAD_MB` | `200` | 파일 하나의 최대 크기 |
 | `AUTO_BACKUP_KEEP` | `7` | 자동 백업 보관 일수. 서버가 하루 한 번 `DATA_DIR/backups/`에 백업 파일을 저장합니다 (`0`이면 끔) |
 | `LOG_KEEP_DAYS` | `14` | 서버 기록 보관 일수. 서버 창에 나오는 내용을 `DATA_DIR/logs/server-YYYY-MM-DD.log`에도 남깁니다 (`0`이면 끔) |
-| `COOKIE_SECURE` | `false` | HTTPS로만 접속할 때 `true` |
-| `TRUST_PROXY` | `false` | 리버스 프록시 뒤에서 실제 접속 IP를 쓰려면 `true` |
+| `COOKIE_SECURE` | `false` | 늘 Secure 쿠키를 쓰려면 `true`. HTTPS로 들어온 요청에는 설정이 없어도 자동으로 Secure가 붙습니다 |
+| `TRUST_PROXY` | `false` | 같은 PC의 터널·프록시(cloudflared, Caddy 등)는 설정 없이도 믿습니다. Docker처럼 프록시가 다른 기계(컨테이너 밖)에 있으면 `true` |
 
 ## 휴대폰 홈 화면에 앱처럼 추가하기
 
@@ -106,8 +106,15 @@ music.example.com {
 }
 ```
 
-이렇게 둘 때는 `COOKIE_SECURE=true`, `TRUST_PROXY=true`를 켜 주세요.
-집 회선이라면 공유기 포트포워딩 대신 Tailscale이나 Cloudflare Tunnel을 쓰는 게 더 안전합니다.
+집 회선이라면 공유기 포트포워딩 대신 Cloudflare Tunnel이나 Tailscale을 쓰는 게 더 안전합니다. 가장 빨리 시험해 보는 방법은 서버를 켠 PC에서 다음을 실행하는 것입니다 (나오는 `https://….trycloudflare.com` 주소로 접속, 끄면 주소가 바뀜).
+
+```bash
+cloudflared tunnel --url http://localhost:3000
+```
+
+같은 PC에서 터널·프록시를 돌리면 따로 설정할 것은 없습니다. 서버가 HTTPS 접속을 알아보고 로그인 쿠키를 Secure로 주고, 로그인 실패도 접속한 사람의 실제 IP별로 셉니다. 서버를 Docker로 돌리고 프록시가 컨테이너 밖에 있을 때만 `TRUST_PROXY=true`를 켜세요.
+
+인터넷에 공개해도 되도록 서버가 기본 보안 헤더(외부 스크립트 금지 CSP, 다른 사이트에 끼워 넣기 금지 등)를 붙입니다. 그래도 비밀번호는 길게 정하고, 주소와 계정은 혼자만 쓰세요.
 
 ## 구조
 

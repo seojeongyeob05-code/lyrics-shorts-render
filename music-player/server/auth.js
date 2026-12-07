@@ -53,21 +53,22 @@ export function createAuth(db, config, { onUserCreated } = {}) {
 
   const maxAge = config.sessionDays * DAY;
 
-  function setCookie(res, token) {
+  // HTTPS로 들어온 요청(터널·리버스 프록시 포함)이면 설정과 상관없이 Secure 쿠키로 준다.
+  function setCookie(req, res, token) {
     res.cookie(COOKIE, token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: config.secureCookie,
+      secure: config.secureCookie || req.secure,
       maxAge,
       path: '/',
     });
   }
 
-  function startSession(res, userId) {
+  function startSession(req, res, userId) {
     const token = crypto.randomBytes(32).toString('hex');
     db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
       .run(sha256(token), userId, Date.now() + maxAge);
-    setCookie(res, token);
+    setCookie(req, res, token);
   }
 
   // 모든 요청에서 세션 쿠키를 확인해 req.user를 채운다.
@@ -84,7 +85,7 @@ export function createAuth(db, config, { onUserCreated } = {}) {
         req.user = { id: row.id, username: row.username };
         if (row.expires_at - now < maxAge / 2) {
           db.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?').run(now + maxAge, row.token_hash);
-          setCookie(res, token);
+          setCookie(req, res, token);
         }
       }
     }
@@ -123,7 +124,7 @@ export function createAuth(db, config, { onUserCreated } = {}) {
     if (v.error) return res.status(400).json({ error: v.error });
     const { lastInsertRowid } = db.prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)')
       .run(v.username, hashPassword(v.password), Date.now());
-    startSession(res, Number(lastInsertRowid));
+    startSession(req, res, Number(lastInsertRowid));
     try {
       await onUserCreated?.(Number(lastInsertRowid));
     } catch (err) {
@@ -142,7 +143,7 @@ export function createAuth(db, config, { onUserCreated } = {}) {
       return res.status(401).json({ error: '아이디 또는 비밀번호가 올바르지 않습니다' });
     }
     limiter.reset(req.ip);
-    startSession(res, user.id);
+    startSession(req, res, user.id);
     res.json({ user: { id: user.id, username: user.username } });
   });
 
