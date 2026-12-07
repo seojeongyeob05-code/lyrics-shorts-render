@@ -2554,19 +2554,19 @@ q: $\mathcal{L}\{t^2\,\delta(t - 3)\} = ke^{-3s}$ 일 때 $k$ 는?
 a: 9
 e: Q&A 공식 $\mathcal{L}\{f(t)\delta(t - a)\} = f(a)e^{-as}$ 에 $f(3) = 9$. $\mathcal{L}\{t^2\} = \frac{2}{s^3}$ 과 곱하면 안 돼요 (곱의 변환은 변환의 곱이 아님).
 Q mc
-q: $\mathcal{L}\{\sinh t\;\delta(t - 1)\}$ 은?
-a: $\sinh 1\cdot e^{-s}$
-w: $\dfrac{e^{-s}}{s^2 - 1}$
-w: $\sinh 1$
-w: $e^{-s}$
-e: 델타가 $t = 1$ 의 값만 골라내니 $\sinh 1$ 이 상수로 남고 $e^{-s}$ 가 붙어요 (강의 Q&A). $\sinh t$ 의 변환을 곱한 $\frac{e^{-s}}{s^2 - 1}$ 은 틀려요.
-Q mc
 q: $y' + 3y = \delta(t),\; y(0) = 0$ 의 해는?
 a: $e^{-3t}$
 w: $3e^{-3t}$
 w: $u(t)$
 w: $1 - e^{-3t}$
 e: $\mathcal{L}\{\delta(t)\} = 1$ 이라 $(s + 3)Y = 1$, $Y = \frac{1}{s + 3}$. 우변을 $\frac1s$ 로 착각하면 계단 입력의 답 $\frac13(1 - e^{-3t})$ 쪽으로 가요.
+Q ord
+q: $y'' + 4y = \delta(t - \pi),\; y(0) = y'(0) = 0$ 을 라플라스 변환으로 푸는 순서대로 쌓아보세요.
+s: 양변 변환: $(s^2 + 4)Y = e^{-\pi s}$
+s: $Y = e^{-\pi s}\cdot\dfrac{1}{s^2 + 4}$ 로 정리한다
+s: $\dfrac{1}{s^2 + 4} \to \dfrac12\sin 2t$ 를 찾는다
+s: t-shift: $\dfrac12\sin 2(t - \pi)\,u(t - \pi) = \dfrac12\sin 2t\;u(t - \pi)$
+e: 델타의 변환 $e^{-\pi s}$ 는 마지막에 t-shift로 처리해요. $\sin 2t$ 는 주기가 $\pi$ 라 $\pi$ 만큼 밀어도 부호가 그대로예요 ($\sin t$ 를 $\pi$ 만큼 밀 때와 다른 점). $\frac{1}{s^2+4}$ 의 $\frac12$ 를 빼먹지 마세요.
 Q mc
 q: $y'' + y = \delta(t - \pi),\; y(0) = y'(0) = 0$ 의 해는?
 a: $-\sin t\;u(t - \pi)$
