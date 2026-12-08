@@ -39,6 +39,8 @@ node phonestart.js > out/phonestart.log 2>&1
 if [ "$(grep -c "typing=false padOnMap=true labels=상황,도감,소식" out/phonestart.log)" = "2" ]; then echo "ok    휴대폰: 상황 시작 시 지도·이동 버튼 정상"; else echo "FAIL  휴대폰 시작 화면 (out/phonestart.log)"; status=1; fi
 node small.js > out/small.log 2>&1
 if [ "$(grep -c '"over":\[\],"hs":false' out/small.log)" = "7" ] && grep -q "nextStory visible: true" out/small.log && grep -q "errors \[\]" out/small.log; then echo "ok    작은 휴대폰(360×640): 화면 7곳 넘침 없음"; else echo "FAIL  작은 휴대폰 화면 (out/small.log)"; status=1; fi
+node word.js > out/word.log 2>&1
+if grep -q "word: 📱 color = 색깔 cost 60" out/word.log && grep -q "known color: true" out/word.log; then echo "ok    단어 하나 번역(모르는 단어만, 1분)"; else echo "FAIL  단어 하나 번역 (out/word.log)"; status=1; fi
 if [ "${1:-}" = "--monkey" ]; then
   node monkey.js "${2:-8}" > out/monkey.log 2>&1
   if sed -n '/UNIQUE ERRORS:/,$p' out/monkey.log | grep -q "x "; then echo "FAIL  몽키 테스트 오류 (out/monkey.log)"; status=1; else echo "ok    몽키 테스트 ${2:-8}판 오류 없음"; fi
