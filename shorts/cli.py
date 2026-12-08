@@ -157,22 +157,58 @@ def _render_segments(args, lyrics, segments, paths, opts, renderer) -> None:
         print(f"{out}  ({duration:.1f}s, 그린 프레임 {drawn}장, {time.perf_counter() - t0:.1f}s 소요)")
 
 
-def warn_overlaps(renderer, lyrics, times, offset: float = 0.0) -> None:
-    """쇼츠 앱 UI에 가려질 내용이 있으면 stderr에 알린다."""
-    for content, zone, t in guide.find_overlaps(renderer, lyrics, times):
+def warn_overlaps(renderer, lyrics, times, offset: float = 0.0) -> int:
+    """쇼츠 앱 UI에 가려질 내용이 있으면 stderr에 알린다. 알린 개수를 돌려준다."""
+    found = guide.find_overlaps(renderer, lyrics, times)
+    for content, zone, t in found:
         print(f"주의: {content}이(가) 쇼츠 앱의 '{zone}' 자리에 걸려요 "
               f"({format_time(t + offset)}) — frame --guide로 확인", file=sys.stderr)
+    return len(found)
 
 
-def warn_long_lines(renderer, lyrics, offset: float = 0.0) -> None:
-    """max_rows에 맞춰 글자를 줄여도 넘치는 가사가 있으면 stderr에 알린다."""
+def warn_long_lines(renderer, lyrics, offset: float = 0.0) -> int:
+    """max_rows에 맞춰 글자를 줄여도 넘치는 가사가 있으면 stderr에 알린다. 알린 개수를 돌려준다."""
     s = renderer.style
-    for i, n in renderer.too_long_lines(lyrics):
+    found = renderer.too_long_lines(lyrics)
+    for i, n in found:
         line = lyrics.lines[i]
         preview = line.text if len(line.text) <= 20 else line.text[:19] + "…"
         print(f"주의: '{preview}'({format_time(line.start + offset)})은(는) 글자를 "
               f"{s.min_font_scale:.0%}까지 줄여도 {n}줄이에요(max_rows {s.max_rows}) — "
               f"LRC에서 두 줄로 나누거나 min_font_scale을 낮추세요", file=sys.stderr)
+    return len(found)
+
+
+FAST_CPS = 12  # 초당 이보다 많은 글자를 읽어야 하면 너무 빨리 지나가는 줄
+
+
+def warn_fast_lines(lyrics, offset: float = 0.0) -> int:
+    """화면에 머무는 시간에 비해 글자가 많아 읽기 힘든 줄을 stderr에 알린다."""
+    n = 0
+    for line in lyrics.lines:
+        chars = len(line.text.replace(" ", ""))
+        shown = line.end - line.start
+        if chars and shown > 0 and chars / shown > FAST_CPS:
+            preview = line.text if len(line.text) <= 20 else line.text[:19] + "…"
+            print(f"주의: '{preview}'({format_time(line.start + offset)})은(는) {shown:.1f}초 동안 "
+                  f"{chars}글자라 읽기 전에 넘어가요 — LRC 시각을 확인하세요", file=sys.stderr)
+            n += 1
+    return n
+
+
+def cmd_check(args) -> None:
+    """렌더하지 않고 구간마다 문제(가림 영역, 넘치는 줄, 빨리 지나가는 줄)만 점검한다."""
+    lyrics, segments = _load_segments(args)
+    total = 0
+    with _renderer(args) as renderer:
+        for start, duration in segments:
+            clip = lyrics.clip(start, start + duration)
+            total += warn_overlaps(renderer, clip, [0.0] + [ln.start + 0.3 for ln in clip.lines],
+                                   offset=start)
+            total += warn_long_lines(renderer, clip, offset=start)
+            total += warn_fast_lines(clip, offset=start)
+    where = f"구간 {len(segments)}개" if len(segments) > 1 else "구간"
+    print(f"점검 끝: {where}에서 주의 {total}개" if total else f"점검 끝: {where}에 문제 없음")
 
 
 def format_time(sec: float) -> str:
@@ -361,6 +397,13 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--start", type=parse_times, help="구간 시작(렌더한 쇼츠와 시각을 맞출 때)")
     e.add_argument("--duration", type=parse_times, help="구간 길이")
     e.set_defaults(func=cmd_export)
+
+    c = sub.add_parser("check", parents=[common],
+                       help="렌더 없이 점검: 앱 UI에 가리는 가사, 줄여도 넘치는 줄, 너무 빨리 지나가는 줄")
+    c.add_argument("--audio", help="음원 파일(곡 길이 확인용)")
+    c.add_argument("--start", type=parse_times, help="구간 시작(쉼표로 여러 개)")
+    c.add_argument("--duration", type=parse_times, help="구간 길이")
+    c.set_defaults(func=cmd_check)
 
     m = sub.add_parser("make", help="음원 + 가사 텍스트로 한 번에: 자동 싱크 → 곡 설정 파일 → 렌더")
     m.add_argument("audio", help="음원 파일")

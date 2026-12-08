@@ -1,0 +1,64 @@
+"""python -m shorts check: 렌더 없이 문제만 점검(로드맵 41)."""
+import contextlib
+import io
+import json
+import os
+import shutil
+import tempfile
+import unittest
+
+from shorts import cli, lrc
+
+LONG = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen"
+
+
+class CheckTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+
+    def run_check(self, lrc_text, *extra, style=None):
+        path = os.path.join(self.dir, "song.lrc")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(lrc_text)
+        argv = ["check", path, *extra]
+        if style is not None:
+            sp = os.path.join(self.dir, "s.json")
+            with open(sp, "w") as f:
+                json.dump(style, f)
+            argv += ["--style", sp]
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            cli.main(argv)
+        return out.getvalue(), err.getvalue()
+
+    def test_clean_song(self):
+        out, err = self.run_check("[00:01.00]하나\n[00:04.00]둘\n[00:08.00]셋\n")
+        self.assertIn("문제 없음", out)
+        self.assertEqual(err, "")
+
+    def test_fast_line(self):
+        out, err = self.run_check(f"[00:01.00]{LONG}\n[00:02.00]next\n[00:06.00]end\n")
+        self.assertIn("1.0초 동안", err)
+        self.assertIn("0:01.0", err)
+        self.assertIn("주의 1개", out)
+
+    def test_overflow_with_style_and_segments(self):
+        style = {"max_rows": 1, "min_font_scale": 0.9}
+        text = f"[00:01.00]{LONG}\n[00:10.00]ok\n[00:17.00]{LONG}\n[00:30.00]end\n"
+        out, err = self.run_check(text, "--start", "0:00,0:15", "--duration", "10", style=style)
+        self.assertEqual(err.count("줄여도"), 2)
+        self.assertIn("0:17.0", err)  # 구간 시작을 더한 곡 시각
+        self.assertIn("구간 2개에서 주의 2개", out)
+
+    def test_fast_lines_helper_ignores_spaces_and_empty(self):
+        ly = lrc.parse("[00:01.00]a b c d e f g h i j k l m\n[00:02.00]\n[00:02.10]x\n[00:05.00]y",
+                       duration=8)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            n = cli.warn_fast_lines(ly)
+        self.assertEqual(n, 1)  # 공백 빼면 13글자/1초 → 경고, 빈 줄·짧은 줄은 무시
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -38,6 +38,8 @@ const path = require("path");
   require("fs").writeFileSync(tmp, JSON.stringify({ lyrics: "x.lrc", start: "0:10",
     style: { extends: "warm", text_color: "#FFE066", reveal: "typewriter" } }));
   await page.setInputFiles("#load", tmp);
+  // 파일 읽기는 비동기라 결과 칸이 바뀔 때까지 기다린다(바로 읽으면 가끔 이전 값)
+  await page.waitForFunction(() => document.getElementById("out").value.includes("x.lrc"));
   out.loaded = JSON.parse(await page.inputValue("#out"));
   out.loadedName = await page.inputValue("#filename");
   // 긴 가사 줄 수 제한: 폼 → json → 폼이 그대로
