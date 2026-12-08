@@ -28,7 +28,7 @@ function readCookie(req, name) {
 }
 
 // 로그인 실패를 IP별로 세어 무차별 대입을 늦춘다 (15분에 10회).
-function createLoginLimiter({ max = 10, windowMs = 15 * 60 * 1000 } = {}) {
+export function createLoginLimiter({ max = 10, windowMs = 15 * 60 * 1000 } = {}) {
   const hits = new Map();
   return {
     blocked(ip) {
@@ -36,11 +36,20 @@ function createLoginLimiter({ max = 10, windowMs = 15 * 60 * 1000 } = {}) {
       if (!h || h.resetAt < Date.now()) return false;
       return h.count >= max;
     },
+    // 실패 한 번을 센다. 이번 실패로 막히기 시작했으면 true (기록을 한 번만 남기려고).
     fail(ip) {
+      const now = Date.now();
+      // 여러 IP에서 공격받아도 메모리가 끝없이 늘지 않게, 커지면 만료된 기록을 정리한다
+      if (hits.size > 1000) for (const [key, value] of hits) if (value.resetAt < now) hits.delete(key);
       const h = hits.get(ip);
-      if (!h || h.resetAt < Date.now()) hits.set(ip, { count: 1, resetAt: Date.now() + windowMs });
-      else h.count++;
+      if (!h || h.resetAt < now) {
+        hits.set(ip, { count: 1, resetAt: now + windowMs });
+        return max === 1;
+      }
+      h.count++;
+      return h.count === max;
     },
+    size: () => hits.size,
     reset(ip) {
       hits.delete(ip);
     },
@@ -48,6 +57,12 @@ function createLoginLimiter({ max = 10, windowMs = 15 * 60 * 1000 } = {}) {
 }
 
 // onUserCreated: 첫 계정을 만든 직후 부르는 함수 (첫 자동 백업 등). 실패해도 계정 만들기는 성공으로 둔다.
+// 기록에 남길 때 줄바꿈·제어 문자를 없애 가짜 기록 줄을 끼워 넣지 못하게 하고 길이를 자른다.
+export function forLog(value, max = 64) {
+  const text = String(value ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, '?');
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
 export function createAuth(db, config, { onUserCreated } = {}) {
   const limiter = createLoginLimiter();
 
@@ -139,10 +154,12 @@ export function createAuth(db, config, { onUserCreated } = {}) {
     const password = String(req.body?.password ?? '');
     const user = db.prepare('SELECT id, username, password_hash FROM users WHERE username = ?').get(username);
     if (!user || !verifyPassword(password, user.password_hash)) {
-      limiter.fail(req.ip);
+      console.warn(`로그인 실패: 아이디 '${forLog(username)}' (IP ${forLog(req.ip)})`);
+      if (limiter.fail(req.ip)) console.warn(`로그인 실패가 너무 많아 IP ${forLog(req.ip)}를 15분 동안 막습니다`);
       return res.status(401).json({ error: '아이디 또는 비밀번호가 올바르지 않습니다' });
     }
     limiter.reset(req.ip);
+    console.log(`로그인: ${forLog(user.username)} (IP ${forLog(req.ip)})`);
     startSession(req, res, user.id);
     res.json({ user: { id: user.id, username: user.username } });
   });
@@ -155,7 +172,8 @@ export function createAuth(db, config, { onUserCreated } = {}) {
     const next = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
     const { password_hash: stored } = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
     if (!verifyPassword(current, stored)) {
-      limiter.fail(req.ip);
+      console.warn(`비밀번호 바꾸기 실패(지금 비밀번호 틀림): ${forLog(req.user.username)} (IP ${forLog(req.ip)})`);
+      if (limiter.fail(req.ip)) console.warn(`실패가 너무 많아 IP ${forLog(req.ip)}를 15분 동안 막습니다`);
       return res.status(400).json({ error: '지금 비밀번호가 올바르지 않습니다' });
     }
     limiter.reset(req.ip);
@@ -164,6 +182,7 @@ export function createAuth(db, config, { onUserCreated } = {}) {
     db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(next), req.user.id);
     const { changes } = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
       .run(req.user.id, sha256(readCookie(req, COOKIE)));
+    console.log(`비밀번호를 바꿨습니다: ${forLog(req.user.username)} (IP ${forLog(req.ip)}, 다른 로그인 ${changes}곳 끊음)`);
     res.json({ signedOutSessions: changes });
   });
 

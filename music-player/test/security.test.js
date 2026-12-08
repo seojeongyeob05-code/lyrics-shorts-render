@@ -44,3 +44,43 @@ test('터널 뒤에서도 접속한 사람마다 따로 로그인 실패를 센�
   const owner = await post('/api/auth/login', { username: 'me', password: 'password123' }, { 'X-Forwarded-For': '198.51.100.20' });
   assert.equal(owner.status, 200); // 주인은 계속 로그인할 수 있다
 });
+
+// console.log/warn으로 남는 기록을 잠깐 모은다
+async function captureLogs(fn) {
+  const saved = { log: console.log, warn: console.warn };
+  const lines = [];
+  console.log = (...a) => lines.push(['INFO', a.join(' ')]);
+  console.warn = (...a) => lines.push(['WARN', a.join(' ')]);
+  try { await fn(); } finally { Object.assign(console, saved); }
+  return lines;
+}
+
+test('로그인 성공·실패와 차단을 기록하고, 차단 기록은 한 번만 남긴다', async () => {
+  const ip = { 'X-Forwarded-For': '192.0.2.44' };
+  const lines = await captureLogs(async () => {
+    await post('/api/auth/login', { username: 'me', password: 'password123' }, ip);
+    for (let i = 0; i < 12; i++) await post('/api/auth/login', { username: 'admin', password: `x${i}` }, ip);
+  });
+  assert.deepEqual(lines[0], ['INFO', '로그인: me (IP 192.0.2.44)']);
+  assert.equal(lines.filter(([, t]) => t === "로그인 실패: 아이디 'admin' (IP 192.0.2.44)").length, 10); // 막힌 뒤 2번은 기록 없이 거절
+  assert.equal(lines.filter(([, t]) => t.includes('15분 동안 막습니다')).length, 1);
+  assert.ok(!lines.some(([, t]) => /x\d/.test(t))); // 비밀번호는 남기지 않음
+});
+
+test('기록에 가짜 줄을 끼워 넣지 못하고, 아주 긴 아이디는 자른다', async () => {
+  const lines = await captureLogs(async () => {
+    await post('/api/auth/login', { username: 'a\n2026-12-08 05:00:00 INFO 로그인: me', password: 'x' }, { 'X-Forwarded-For': '192.0.2.45' });
+    await post('/api/auth/login', { username: 'b'.repeat(500), password: 'x' }, { 'X-Forwarded-For': '192.0.2.45' });
+  });
+  assert.equal(lines.length, 2);
+  assert.ok(lines.every(([, t]) => !/[\n\r]/.test(t)));
+  assert.match(lines[0][1], /'a\?2026-12-08 05:00:00 INFO 로그인: me'/);
+  assert.ok(lines[1][1].length < 120 && lines[1][1].includes('…'));
+});
+
+test('로그인 제한 표는 여러 IP에서 공격받아도 만료된 기록을 치워 끝없이 커지지 않는다', async () => {
+  const { createLoginLimiter } = await import('../server/auth.js');
+  const limiter = createLoginLimiter({ windowMs: -1 }); // 기록이 바로 만료되도록
+  for (let i = 0; i < 1500; i++) limiter.fail(`10.0.${i >> 8}.${i & 255}`);
+  assert.ok(limiter.size() <= 1001, `size ${limiter.size()}`);
+});
