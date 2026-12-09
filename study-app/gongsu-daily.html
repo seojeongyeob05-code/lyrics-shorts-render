@@ -1241,6 +1241,7 @@ c: 대입하면 $y_1u'' + (2y_1' + py_1)u' = 0$ 이 되어 $U = u'$ 에 대한 1
 c: 공식: $y_2 = y_1\displaystyle\int \frac{e^{-\int p\,dx}}{y_1^2}\,dx$. 주의 세 가지: $y''$ 계수 1로 맞추기, 지수 앞 $-$ 부호, $\int p$ 와 $\int U$ 의 적분상수는 0 (상수 차이는 $C_1y_1$ 과 $C_2$ 에 흡수돼요).
 c: $y_1$ 이 $\cos$ 꼴이면 공식 안의 적분이 $\int \sec^2 u\,du = \tan u$ 로 나와요. $y_1$ 과 곱하면 $\cos u \tan u = \sin u$ 로 깔끔해져요. 상수배는 버려도 같은 해예요.
 c: 마지막에 일반해 $y = C_1y_1 + C_2y_2$ 로 정리해요.
+c: $y_1$ 이 **상수 1** 이어도 공식이 그대로 돼요: $U = e^{-\int p\,dx}$ 를 적분만 하면 $y_2$ 예요 (해설 237번). $U$ 가 $\dfrac{(x - 1)e^x}{x^2}$ 처럼 복잡하면 **몫의 미분** $\left(\dfrac{e^x}{x}\right)' = \dfrac{(x - 1)e^x}{x^2}$ 꼴인지 먼저 의심해요 (해설 241번).
 Q mc
 q: 다음 중 **제차** 2계 선형 ODE는?
 a: $y'' + xy' - y = 0$
@@ -1288,13 +1289,6 @@ w: $e^{2x}$
 w: $x^2e^{x}$
 e: $e^{-\int(-2)dx} = e^{2x}$, $\dfrac{e^{2x}}{e^{2x}} = 1$, $\int 1\,dx = x$. 지수의 $-$ 를 빼먹으면 $e^{-2x}$ 가 되어 엉뚱한 답이 나와요 (강의 ★ '공식에서 $-$ 부호 조심'). $e^{-x}$ 나 $e^{2x}$ 는 이 식의 해가 아니에요.
 Q mc
-q: $x^2y'' - 3xy' + 4y = 0$, $y_1 = x^2$ 일 때 $y_2$는?
-a: $x^2\ln x$
-w: $x^3$
-w: $x^{-2}$
-w: $x\ln x$
-e: 표준형으로 $p = -\dfrac3x$, $e^{\int 3/x\,dx} = x^3$, $\dfrac{x^3}{x^4} = \dfrac1x$ 를 적분하면 $\ln x$. 그래서 $y_2 = x^2\ln x$ (12강에서 배울 오일러-코시 중근 꼴이에요). $p$ 를 $-3x$ 로 잘못 쓰면 지수함수가 나와서 틀려요.
-Q mc
 q: $x^2y'' + xy' - y = 0$, $y_1 = x$ 일 때 공식으로 구한 $y_2$는? (상수배는 무시)
 a: $\dfrac{1}{x}$
 w: $x\ln x$
@@ -1302,12 +1296,12 @@ w: $x^2$
 w: $\ln x$
 e: 표준형 $p = \dfrac1x$, $e^{-\int p\,dx} = \dfrac1x$, $\displaystyle\int \frac{1/x}{x^2}dx = -\frac{1}{2x^2}$ 에 $y_1 = x$를 곱하면 $-\dfrac{1}{2x}$. 상수배 $-\dfrac12$ 은 버려도 돼요. $C_2$ 가 어차피 곱해지니까요 (강의 ★ '적분상수를 0으로 봐도 되는 이유'와 같은 이유).
 Q mc
-q: $y'' + y = 0$, $y_1 = \cos x$ 일 때 공식으로 구한 $y_2$는?
-a: $\sin x$
-w: $x\cos x$
-w: $\tan x$
-w: $\cos x\ln|\cos x|$
-e: $p = 0$ 이라 $e^{-\int p\,dx} = 1$. $\displaystyle\int \frac{dx}{\cos^2 x} = \tan x$, $y_2 = \cos x\tan x = \sin x$
+q: $(1 - x^2)y'' + 2xy' = 0$, $y_1 = 1$ 일 때 공식으로 구한 $y_2$는? (상수배는 무시)
+a: $x^3 - 3x$
+w: $x^3 + 3x$
+w: $x^2 - 1$
+w: $\ln\left|\dfrac{x - 1}{x + 1}\right|$
+e: 표준형 $p = \dfrac{2x}{1 - x^2}$, $-\int p\,dx = \ln|x^2 - 1|$ 라서 $U = x^2 - 1$ ($y_1 = 1$ 이라 나눌 게 없어요). $u = \frac{x^3}{3} - x$, 3배 하면 $x^3 - 3x$ (해설 237번). $U$ 에서 멈추면 $x^2 - 1$, 지수 앞 $-$ 를 빼먹으면 $U = \frac{1}{x^2 - 1}$ 이 되어 $\ln$ 오답이 나와요.
 Q mc
 q: $x^2y'' + xy' + y = 0$, $y_1 = \cos(\ln x)$ 일 때 $y_2$는?
 a: $\sin(\ln x)$
@@ -1315,6 +1309,13 @@ w: $\ln x\cos(\ln x)$
 w: $x\cos(\ln x)$
 w: $\sin x$
 e: 표준형 $p = \dfrac1x$, $e^{-\int p\,dx} = \dfrac1x$. $u = \ln x$ 로 치환하면 $\displaystyle\int \frac{dx}{x\cos^2(\ln x)} = \tan(\ln x)$, 곱하면 $\sin(\ln x)$. 오일러-코시 보조방정식 $m^2 + 1 = 0$ 의 답과도 같아요.
+Q mc
+q: $(x - 1)y'' - xy' + y = 0$, $y_1 = x$ 일 때 $y_2$는?
+a: $e^{x}$
+w: $xe^{x}$
+w: $(x - 1)e^{x}$
+w: $e^{-x}$
+e: 표준형 $p = -\dfrac{x}{x - 1} = -1 - \dfrac{1}{x - 1}$, $e^{-\int p\,dx} = (x - 1)e^{x}$, $U = \dfrac{(x - 1)e^{x}}{x^2}$. 이건 $\left(\dfrac{e^x}{x}\right)'$ 이라 $u = \dfrac{e^x}{x}$, $y_2 = x\cdot\dfrac{e^x}{x} = e^{x}$ (해설 241번, Level 2). $y_1$ 을 곱하지 않거나 $U$ 의 $(x - 1)$ 을 그대로 붙이면 나머지 오답이 나오는데, 넣어 보면 모두 $(x - 2)e^x$ 등이 남아 해가 아니에요.
 Q mc
 q: $y'' - 2y' + y = 0$ 의 일반해는?
 a: $y = (C_1 + C_2x)\,e^{x}$
