@@ -196,8 +196,42 @@ def warn_fast_lines(lyrics, offset: float = 0.0) -> int:
     return n
 
 
+FIRST_LYRIC_MAX = 3.0  # 쇼츠는 첫 몇 초에 넘겨지기 쉬워서 첫 가사가 이보다 늦으면 알린다
+GAP_MAX = 6.0  # 구간 중간에 가사 없는 화면이 이보다 길면 알린다
+
+
+def find_gaps(lyrics, duration: float) -> list[tuple[float, float]]:
+    """가사(빈 줄 제외)가 안 보이는 시간대 [(시작, 끝)]. 시각은 구간 기준(0초부터)."""
+    gaps, t = [], 0.0
+    for line in lyrics.lines:
+        if not line.text.strip():
+            continue
+        if line.start > t:
+            gaps.append((t, line.start))
+        t = max(t, line.end)
+    if duration > t:
+        gaps.append((t, duration))
+    return gaps
+
+
+def warn_gaps(lyrics, duration: float, offset: float = 0.0) -> int:
+    """첫 가사가 늦게 나오거나 중간에 가사 없는 화면이 길면 stderr에 알린다. 끝부분 여운은 넘어간다."""
+    n = 0
+    for a, b in find_gaps(lyrics, duration):
+        if a == 0 and b > FIRST_LYRIC_MAX:
+            print(f"주의: 첫 가사가 {b:.1f}초 뒤에 나와요({format_time(offset)}부터) — "
+                  f"쇼츠는 처음 몇 초에 넘겨지기 쉬우니 --start를 {format_time(offset + b - 1)} 근처로 "
+                  f"당겨 보세요", file=sys.stderr)
+            n += 1
+        elif 0 < a and b < duration and b - a > GAP_MAX:
+            print(f"주의: {format_time(offset + a)}~{format_time(offset + b)} {b - a:.1f}초 동안 "
+                  f"가사가 없어요(간주) — 구간을 나누거나 줄이는 걸 고려하세요", file=sys.stderr)
+            n += 1
+    return n
+
+
 def cmd_check(args) -> None:
-    """렌더하지 않고 구간마다 문제(가림 영역, 넘치는 줄, 빨리 지나가는 줄)만 점검한다."""
+    """렌더하지 않고 구간마다 문제(가림 영역, 넘치는 줄, 빨리 지나가는 줄, 가사 없는 화면)만 점검한다."""
     lyrics, segments = _load_segments(args)
     total = 0
     with _renderer(args) as renderer:
@@ -207,6 +241,7 @@ def cmd_check(args) -> None:
                                    offset=start)
             total += warn_long_lines(renderer, clip, offset=start)
             total += warn_fast_lines(clip, offset=start)
+            total += warn_gaps(clip, duration, offset=start)
     where = f"구간 {len(segments)}개" if len(segments) > 1 else "구간"
     print(f"점검 끝: {where}에서 주의 {total}개" if total else f"점검 끝: {where}에 문제 없음")
 
@@ -399,7 +434,7 @@ def build_parser() -> argparse.ArgumentParser:
     e.set_defaults(func=cmd_export)
 
     c = sub.add_parser("check", parents=[common],
-                       help="렌더 없이 점검: 앱 UI에 가리는 가사, 줄여도 넘치는 줄, 너무 빨리 지나가는 줄")
+                       help="렌더 없이 점검: 앱 UI에 가리는 가사, 줄여도 넘치는 줄, 너무 빨리 지나가는 줄, 긴 간주")
     c.add_argument("--audio", help="음원 파일(곡 길이 확인용)")
     c.add_argument("--start", type=parse_times, help="구간 시작(쉼표로 여러 개)")
     c.add_argument("--duration", type=parse_times, help="구간 길이")

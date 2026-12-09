@@ -59,6 +59,26 @@ class CheckTest(unittest.TestCase):
             n = cli.warn_fast_lines(ly)
         self.assertEqual(n, 1)  # 공백 빼면 13글자/1초 → 경고, 빈 줄·짧은 줄은 무시
 
+    def test_find_gaps(self):
+        ly = lrc.parse("[00:04.00]a\n[00:06.00]\n[00:14.00]b\n[00:16.00]c", duration=20)
+        self.assertEqual(cli.find_gaps(ly, 20), [(0.0, 4.0), (6.0, 14.0)])
+        self.assertEqual(cli.find_gaps(lrc.Lyrics([], {}), 5), [(0.0, 5)])
+
+    def test_late_first_lyric_and_long_break(self):
+        text = "[00:04.00]하나\n[00:06.00]\n[00:14.00]둘\n[00:16.00]셋\n[00:30.00]끝\n"
+        out, err = self.run_check(text)
+        self.assertIn("첫 가사가 4.0초 뒤", err)
+        self.assertIn("0:03.0 근처", err)  # 첫 가사 1초 전부터 시작하라고 제안
+        self.assertIn("0:06.0~0:14.0 8.0초 동안", err)
+        self.assertIn("주의 2개", out)
+
+    def test_gap_offsets_follow_segment_start(self):
+        text = "[00:10.00]a\n[00:20.00]b\n[00:22.00]c\n[00:40.00]d\n"
+        out, err = self.run_check(text, "--start", "0:05", "--duration", "20")
+        self.assertIn("첫 가사가 5.0초 뒤에 나와요(0:05.0부터)", err)
+        self.assertIn("0:09.0 근처", err)
+        self.assertNotIn("가사가 없어요", err)  # a는 b 직전까지 화면에 남는다
+
 
 if __name__ == "__main__":
     unittest.main()
