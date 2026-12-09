@@ -9,6 +9,7 @@ import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo }
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume } from './shortcuts.js';
 import { parseM3u, matchEntries, decodeText } from './m3u.js';
+import { NARROW_QUERY, tapZone, shouldDismissPanel } from './panel-dismiss.js';
 
 // ───────────── 유틸 ─────────────
 const $ = (sel) => document.querySelector(sel);
@@ -1483,6 +1484,18 @@ addEventListener('drop', (e) => {
   if (!$('#app').hidden) uploadFiles(e.dataTransfer.files).catch((err) => toast(err.message));
 });
 
+// 휴대폰: 패널 바깥을 누르면 패널을 닫는다 (그 탭으로 곡이 재생되지는 않게 막음).
+// 메뉴 닫기보다 먼저 등록해서, 메뉴가 열려 있을 때의 탭은 메뉴만 닫게 한다.
+const narrowScreen = matchMedia(NARROW_QUERY);
+document.addEventListener('click', (e) => {
+  if (!shouldDismissPanel({
+    narrow: narrowScreen.matches, panelOpen: currentPanel() !== null,
+    menuOpen: !$('#menu').hidden, zone: tapZone(e.target),
+  })) return;
+  e.preventDefault();
+  e.stopPropagation();
+  setPanel(null);
+}, true);
 document.addEventListener('click', (e) => { if (!e.target.closest('#menu')) hideMenu(); }, true);
 $('#main').addEventListener('scroll', hideMenu);
 $('#queue-list').addEventListener('scroll', hideMenu);
