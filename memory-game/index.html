@@ -724,7 +724,7 @@ function newLoop() {
     bOrder: { drink: null, size: null, milk: null, here: null }, bAsk: null, bSaid: [], carrying: null, heardRequest: false,
     bigParcel: LEVEL === 3 && Math.random() < 0.5, apt: (2 + Math.floor(Math.random() * 14)) * 100 + 1 + Math.floor(Math.random() * 8), aptStage: 0,
     locker: pick(LOCKERS), code: Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)).join(''), lockerStage: 0, lockerTried: null,
-    exUsed: new Set(), facing: 1, mistakes: [], read: new Set(), visited: new Set(), greeted: new Set(), phrases: [], done: false, lastNpc: null,
+    exUsed: new Set(), trFull: 0, trWord: 0, facing: 1, mistakes: [], read: new Set(), visited: new Set(), greeted: new Set(), phrases: [], done: false, lastNpc: null,
   };
   S.npcs = {
     janitor: [5, 8], grandma: [9, 10],
@@ -1707,6 +1707,7 @@ tr.addEventListener('click', () => {
   L.translated = true; scanKnown(L.en);
   const k = document.createElement('span'); k.className = 'ko'; k.textContent = '📱 ' + L.ko; (L.el.querySelector('.bubble') || L.el).appendChild(k);
   $('log').scrollTop = $('log').scrollHeight;
+  S.trFull++;
   spend(COST.translate);
 });
 gBox.appendChild(tr);
@@ -1724,6 +1725,7 @@ tr1.addEventListener('click', () => {
   mark(hit[0], 'seen'); mark(hit[0], 'known');
   const k = document.createElement('span'); k.className = 'ko'; k.textContent = `📱 ${hit[0]} = ${hit[1]}`; (L.el.querySelector('.bubble') || L.el).appendChild(k);
   $('log').scrollTop = $('log').scrollHeight;
+  S.trWord++;
   spend(COST.word);
 });
 gBox.appendChild(tr1);
@@ -1960,12 +1962,19 @@ function fail() {
   const list = items.map(m => `<li><span class="tag ${m.cat.split(' ')[0]}">${m.cat}</span><span class="act">${m.at} · ${esc(m.act)}</span><span>${esc(m.explain)}</span></li>`).join('');
   show(`
     <h2>${S.failTitle || { 1: '6:00 PM. 경비실 불이 꺼졌다.', 2: '5:50 PM. 할머니가 집으로 들어갔다.', 3: '6:00 PM. 우편물실 문이 잠겼다.', 4: '5:50 PM. 방문객이 버스를 타러 떠났다.', 5: '6:00 PM. 청소부가 퇴근했다.' }[S.level]}</h2>
-    <p class="lead">…눈앞에 오늘 오후가 주마등처럼 스친다.</p>
+    <p class="lead">…눈앞에 오늘 오후가 주마등처럼 스친다. ${S.trFull || S.trWord ? `(번역기: 전체 ${S.trFull}번 · 단어 하나 ${S.trWord}번)` : ''}</p>
     <ul class="miss">${list || '<li>이번 판에는 기록된 실수가 없어요. 조금만 더 빨랐으면!</li>'}</ul>
     <p class="lead">주마등에서 뜻을 알게 된 단어는 도감에 💡로 기록돼요. 다음 회차에서는 방 배치와 ${{ 1: '지갑 생김새', 2: '할머니의 주문', 3: '보관함 번호와 비밀번호', 4: '방문객이 묻는 곳', 5: '고장 난 곳' }[S.level]}가 바뀌어요.</p>
     <button class="primary" id="again" type="button">다시, 5시 20분</button>`, () => $('again').addEventListener('click', () => { hide(); newLoop(); }));
 }
 
+// How much the player leaned on the translator this loop, with a word of praise when one-word lookups were enough.
+function trLine() {
+  const { trFull: f, trWord: w } = S;
+  if (!f && !w) return '번역기 없이 해냈어요!';
+  const base = `번역기: 전체 ${f}번 · 단어 하나 ${w}번`;
+  return !f ? `${base} · 전체 번역 없이 단어만 찾아서 해냈어요!` : base;
+}
 function win() {
   if (S.done) return; S.done = true; SFX.win();
   if (!cleared.includes(S.level)) { cleared.push(S.level); store.set('ag520.cleared', cleared); }
@@ -1994,6 +2003,7 @@ function win() {
   show(`
     <h2>${{ 1: '지갑을 되찾았다!', 2: '할머니가 활짝 웃었다!', 3: '택배를 찾았다!', 4: '방문객이 무사히 길을 찾았다!', 5: '청소부가 바로 고치러 갔다!' }[S.level]}</h2>
     <p class="lead">${S.loop}회차 · ${used}분 사용 · 실수 ${S.mistakes.length}번${newBest ? ' · <b class="newbest">새 최고 기록!</b>' : ''}</p>
+    <p class="lead trline">${trLine()}</p>
     <p>${S.level === 3 ? '쪽지의 숫자를 제대로 읽었어요.' : '당신의 말은 통했어요. 다음엔 이렇게 말해보세요.'}</p>
     <ul class="phr">${phr || '<li>몸짓만으로 해냈어요! 다음엔 한 단어라도 영어로 말해보세요.</li>'}</ul>
     ${summary}
@@ -2037,6 +2047,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-09', '성공 화면에 번역기를 몇 번 썼는지 나와요. 전체 번역 없이 해내면 칭찬해줘요.'],
   ['2026-12-08', '"📱 단어 하나" 버튼: 대사에서 모르는 단어 하나만 1분에 알려줘요. 나머지는 추측해보세요.'],
   ['2026-12-07', '순찰 중인 경비원에게 큰 택배를 물으면, 사무실에 있으니 5시 45분에 오라고 알려줘요.'],
   ['2026-12-05', '휴대폰에서 상황을 시작하면 이동 버튼이 대화창 위로 밀려나던 문제를 고쳤어요. 위쪽 버튼도 한 줄로 줄였어요.'],
