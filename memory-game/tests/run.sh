@@ -43,6 +43,8 @@ node word.js > out/word.log 2>&1
 if grep -q "word: 📱 color = 색깔 cost 60" out/word.log && grep -q "known color: true" out/word.log; then echo "ok    단어 하나 번역(모르는 단어만, 1분)"; else echo "FAIL  단어 하나 번역 (out/word.log)"; status=1; fi
 node trcount.js > out/trcount.log 2>&1
 if grep -q "none: 번역기 없이 해냈어요" out/trcount.log && grep -q "word: .*단어만 찾아서 해냈어요" out/trcount.log && grep -q "full: 번역기: 전체 1번 · 단어 하나 1번$" out/trcount.log; then echo "ok    성공 화면의 번역기 사용 횟수"; else echo "FAIL  번역기 사용 횟수 (out/trcount.log)"; status=1; fi
+node notr.js > out/notr.log 2>&1
+if grep -q "with translator: .*실수 0번$" out/notr.log && grep -q "without translator: .*번역기 없이 해결 ✓" out/notr.log && grep -q "kept after later use: .*번역기 없이 해결 ✓" out/notr.log; then echo "ok    번역기 없이 해결 기록"; else echo "FAIL  번역기 없이 해결 기록 (out/notr.log)"; status=1; fi
 if [ "${1:-}" = "--monkey" ]; then
   node monkey.js "${2:-8}" > out/monkey.log 2>&1
   if sed -n '/UNIQUE ERRORS:/,$p' out/monkey.log | grep -q "x "; then echo "FAIL  몽키 테스트 오류 (out/monkey.log)"; status=1; else echo "ok    몽키 테스트 ${2:-8}판 오류 없음"; fi
