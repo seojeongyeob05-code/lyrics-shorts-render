@@ -1331,6 +1331,7 @@ c: **복소근** $\alpha \pm \beta i$ ($a^2 - 4b < 0$): $e^{\alpha x}(A\cos\beta
 c: $\alpha = 0$ 일 수 있어요: $y'' + \omega^2y = 0$ 이면 $A\cos\omega x + B\sin\omega x$. 반대로 $y'' - \omega^2y = 0$ 이면 $C_1e^{\omega x} + C_2e^{-\omega x}$ 이고, $A\cosh\omega x + B\sinh\omega x$ 로도 써요 (해설 260번).
 c: **함정**: $y'' + 4y' = 0$ 을 $y'' + 4y = 0$ 으로 헷갈리기 쉬워요. 항과 계수를 꼭 다시 보세요 (강의 ★).
 c: 복소근이 나와도 해는 지수·삼각함수라 현실에서 흔해요. 진동하는 스프링(17강), 단진자가 그 예예요 (Q&A 3번).
+c: 식에 **문자 상수**가 있으면 특성방정식 근의 부호가 그 값에 따라 바뀌어서 경우를 나눠 답해요. 예: $f - \frac{1}{a^2}f'' = kf$ 는 $\lambda^2 = a^2(1 - k)$ 라서 $0 < k < 1$ 실근(지수), $k = 1$ 중근 $\lambda = 0$ ($c_1 + c_2x$), $k > 1$ 복소근(삼각) (해설 259번).
 Q ord
 q: 상수계수 제차 ODE를 푸는 순서대로 쌓아보세요.
 s: $y = e^{\lambda x}$ 를 대입한다
@@ -1385,12 +1386,12 @@ w: $C_1e^{4x} + C_2$
 w: $(C_1 + C_2x)e^{-4x}$
 e: 특성방정식 $\lambda^2 + 4\lambda = \lambda(\lambda + 4) = 0$ 이라 $\lambda = 0, -4$. $e^{0} = 1$ 이라 상수가 돼요. $A\cos 2x + B\sin 2x$ 는 $y'' + 4y = 0$ 과 헷갈린 오답이에요 (강의 ★).
 Q mc
-q: $y'' = ky$ 에서 $k = 0$ 이면 일반해는?
-a: $y = C_1 + C_2x$
-w: $y = C_1e^{x} + C_2e^{-x}$
-w: $y = A\cos x + B\sin x$
-w: $y = C$
-e: $\lambda^2 = 0$ 은 $\lambda = 0$ 중근이라 $(C_1 + C_2x)e^{0}$. $y'' = 0$ 을 두 번 적분해도 같아요. $k > 0$ 이면 지수함수, $k < 0$ 이면 삼각함수로 바뀌어요 (해설 259번).
+q: $f(x) - \dfrac{1}{a^2}f''(x) = kf(x)$ ($a > 0$) 에서 $k > 1$ 일 때 일반해는? ($\beta = \sqrt{k - 1}$ 로 쓰기)
+a: $c_1\cos a\beta x + c_2\sin a\beta x$
+w: $c_1e^{a\beta x} + c_2e^{-a\beta x}$
+w: $c_1\cos\beta x + c_2\sin\beta x$
+w: $c_1 + c_2x$
+e: 정리하면 $f'' + a^2(k - 1)f = 0$, $\lambda^2 = a^2(1 - k)$. $k > 1$ 이면 음수라 $\lambda = \pm a\beta i$ ($\alpha = 0$) 로 삼각함수예요 (해설 259번). $1 - k$ 의 부호를 놓치면 지수 오답, 양변에 $a^2$ 을 곱하는 걸 잊으면 $a$ 가 빠진 오답이에요. $c_1 + c_2x$ 는 $k = 1$ (중근 $\lambda = 0$) 일 때의 답이에요.
 Q mc
 q: $2y'' - 3y' + y = 0$ 의 일반해는?
 a: $C_1e^{x} + C_2e^{x/2}$
