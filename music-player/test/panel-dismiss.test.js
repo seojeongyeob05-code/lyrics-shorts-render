@@ -30,3 +30,12 @@ test('shouldDismissPanel: 좁은 화면에서 패널이 열려 있고 본문을 
     assert.equal(shouldDismissPanel({ ...base, zone }), false, zone);
   }
 });
+
+test('tapOnlyClosesMenu: 메뉴가 열려 있을 때 메뉴 바깥 탭은 메뉴만 닫는다', async () => {
+  const { tapOnlyClosesMenu } = await import('../public/panel-dismiss.js');
+  assert.equal(tapOnlyClosesMenu({ menuOpen: true, target: el('#main') }), true);
+  assert.equal(tapOnlyClosesMenu({ menuOpen: true, target: el('.player') }), true);
+  assert.equal(tapOnlyClosesMenu({ menuOpen: true, target: el('#menu') }), false, '메뉴 항목은 그대로 동작');
+  assert.equal(tapOnlyClosesMenu({ menuOpen: false, target: el('#main') }), false, '메뉴가 없으면 평소대로');
+  assert.equal(tapOnlyClosesMenu({ menuOpen: true, target: null }), true);
+});

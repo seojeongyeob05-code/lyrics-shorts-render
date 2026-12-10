@@ -9,7 +9,7 @@ import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo }
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume } from './shortcuts.js';
 import { parseM3u, matchEntries, decodeText } from './m3u.js';
-import { NARROW_QUERY, tapZone, shouldDismissPanel } from './panel-dismiss.js';
+import { NARROW_QUERY, tapZone, shouldDismissPanel, tapOnlyClosesMenu } from './panel-dismiss.js';
 
 // ───────────── 유틸 ─────────────
 const $ = (sel) => document.querySelector(sel);
@@ -1496,7 +1496,12 @@ document.addEventListener('click', (e) => {
   e.stopPropagation();
   setPanel(null);
 }, true);
-document.addEventListener('click', (e) => { if (!e.target.closest('#menu')) hideMenu(); }, true);
+document.addEventListener('click', (e) => {
+  if (!tapOnlyClosesMenu({ menuOpen: !$('#menu').hidden, target: e.target })) return;
+  e.preventDefault();
+  e.stopPropagation();
+  hideMenu();
+}, true);
 $('#main').addEventListener('scroll', hideMenu);
 $('#queue-list').addEventListener('scroll', hideMenu);
 addEventListener('keydown', (e) => {

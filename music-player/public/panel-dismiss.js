@@ -17,3 +17,10 @@ export function tapZone(target) {
 export function shouldDismissPanel({ narrow, panelOpen, menuOpen, zone }) {
   return Boolean(narrow && panelOpen && !menuOpen && zone === 'content');
 }
+
+// 열린 메뉴(… 메뉴) 바깥을 누르면 메뉴만 닫고, 그 탭은 아래에 있던 것(곡 재생 등)에 넘기지 않는다.
+// 같은 … 버튼을 다시 누르면 메뉴가 닫히기만 한다 (예전에는 닫혔다가 바로 다시 열렸음).
+export function tapOnlyClosesMenu({ menuOpen, target }) {
+  if (!menuOpen) return false;
+  return !(target && typeof target.closest === 'function' && target.closest('#menu'));
+}
