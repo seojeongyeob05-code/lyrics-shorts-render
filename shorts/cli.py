@@ -172,7 +172,7 @@ def warn_long_lines(renderer, lyrics, offset: float = 0.0) -> int:
     found = renderer.too_long_lines(lyrics)
     for i, n in found:
         line = lyrics.lines[i]
-        preview = line.text if len(line.text) <= 20 else line.text[:19] + "…"
+        preview = _preview(line.text)
         print(f"주의: '{preview}'({format_time(line.start + offset)})은(는) 글자를 "
               f"{s.min_font_scale:.0%}까지 줄여도 {n}줄이에요(max_rows {s.max_rows}) — "
               f"LRC에서 두 줄로 나누거나 min_font_scale을 낮추세요", file=sys.stderr)
@@ -189,7 +189,7 @@ def warn_fast_lines(lyrics, offset: float = 0.0) -> int:
         chars = len(line.text.replace(" ", ""))
         shown = line.end - line.start
         if chars and shown > 0 and chars / shown > FAST_CPS:
-            preview = line.text if len(line.text) <= 20 else line.text[:19] + "…"
+            preview = _preview(line.text)
             print(f"주의: '{preview}'({format_time(line.start + offset)})은(는) {shown:.1f}초 동안 "
                   f"{chars}글자라 읽기 전에 넘어가요 — LRC 시각을 확인하세요", file=sys.stderr)
             n += 1
@@ -230,6 +230,30 @@ def warn_gaps(lyrics, duration: float, offset: float = 0.0) -> int:
     return n
 
 
+CUT_MIN = 1.5  # 구간 끝에서 새 줄이 이보다 짧게 보였다 잘리면 알린다
+
+
+def warn_cut_end(lyrics, start: float, duration: float) -> int:
+    """구간 끝에서 새 가사 줄이 막 나오자마자 잘리면 알리고 맞는 --duration을 제안한다.
+    lyrics는 자르기 전 곡 전체(곡 시각)."""
+    end = start + duration
+    for line in lyrics.lines:
+        if not line.text.strip() or line.start <= start:
+            continue
+        if line.start < end < line.end and end - line.start < CUT_MIN:
+            shorter = line.start - start
+            longer = line.end - start
+            print(f"주의: 끝에서 '{_preview(line.text)}'({format_time(line.start)})가 "
+                  f"{end - line.start:.1f}초만 보이고 잘려요 — --duration을 {shorter:.1f}(그 줄 전에 끝) "
+                  f"또는 {longer:.1f}(그 줄까지)로 바꿔 보세요", file=sys.stderr)
+            return 1
+    return 0
+
+
+def _preview(text: str) -> str:
+    return text if len(text) <= 20 else text[:19] + "…"
+
+
 def cmd_check(args) -> None:
     """렌더하지 않고 구간마다 문제(가림 영역, 넘치는 줄, 빨리 지나가는 줄, 가사 없는 화면)만 점검한다."""
     lyrics, segments = _load_segments(args)
@@ -242,6 +266,7 @@ def cmd_check(args) -> None:
             total += warn_long_lines(renderer, clip, offset=start)
             total += warn_fast_lines(clip, offset=start)
             total += warn_gaps(clip, duration, offset=start)
+            total += warn_cut_end(lyrics, start, duration)
     where = f"구간 {len(segments)}개" if len(segments) > 1 else "구간"
     print(f"점검 끝: {where}에서 주의 {total}개" if total else f"점검 끝: {where}에 문제 없음")
 

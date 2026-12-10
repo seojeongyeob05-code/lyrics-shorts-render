@@ -79,6 +79,20 @@ class CheckTest(unittest.TestCase):
         self.assertIn("0:09.0 근처", err)
         self.assertNotIn("가사가 없어요", err)  # a는 b 직전까지 화면에 남는다
 
+    def test_cut_at_end_suggests_durations(self):
+        text = "[00:01.00]하나\n[00:04.00]둘\n[00:09.50]셋\n[00:14.00]넷\n[00:20.00]끝\n"
+        out, err = self.run_check(text, "--duration", "10")
+        self.assertIn("'셋'(0:09.5)가 0.5초만 보이고 잘려요", err)
+        self.assertIn("--duration을 9.5(그 줄 전에 끝) 또는 14.0(그 줄까지)", err)
+        out, err = self.run_check(text, "--duration", "9.5")
+        self.assertNotIn("잘려요", err)
+        out, err = self.run_check(text, "--start", "0:03", "--duration", "12")  # 넷이 1초
+        self.assertIn("--duration을 11.0(그 줄 전에 끝) 또는 17.0(그 줄까지)", err)
+
+    def test_whole_song_never_cut(self):
+        out, err = self.run_check("[00:01.00]하나\n[00:02.00]둘\n[00:03.00]셋\n")
+        self.assertNotIn("잘려요", err)
+
 
 if __name__ == "__main__":
     unittest.main()
