@@ -51,6 +51,26 @@ class HighlightTest(unittest.TestCase):
         loud[44:60] = 1.0
         self.assertEqual(suggest(self.ly, 15, 1, loud, 70)[0].start, 45.6)  # 곡이 70초라 끝에 안 걸림
 
+    def test_trim_end_avoids_cut_line(self):
+        from shorts.highlight import trim_end
+        ly = lrc.parse("[00:01.00]a\n[00:05.00]b\n[00:10.50]c\n[00:15.00]d", duration=20)
+        self.assertEqual(trim_end(ly, 0.6, 10.5), 9.9)   # c가 0.6초만 보이고 잘릴 뻔 → c 전에 끝
+        self.assertEqual(trim_end(ly, 0.6, 12.0), 12.0)  # c가 2.1초 보이면 그대로
+        self.assertEqual(trim_end(ly, 0.6, 9.9), 9.9)    # 줄 시작에서 딱 끝나면 그대로
+        self.assertEqual(trim_end(ly, 10, 9.6), 9.6)     # d(끝까지)는 구간 안에서 끝나니 그대로
+
+    def test_suggestions_never_end_on_a_fresh_line(self):
+        from shorts.highlight import CUT_MIN
+        trimmed = [h for h in suggest(self.ly, 9.0, 3) if h.duration < 9.0]
+        self.assertEqual(trimmed[0].duration, 8.4)  # 9초면 다음 줄이 0.6초만 보이고 잘려서 줄임
+        for dur in (9.0, 13.0, 14.5, 15.0, 16.0):
+            for h in suggest(self.ly, dur, 3):
+                end = h.start + h.duration
+                self.assertLessEqual(h.duration, dur)
+                for ln in self.ly.lines:
+                    if ln.text and h.start < ln.start < end < ln.end:
+                        self.assertGreaterEqual(end - ln.start, CUT_MIN - 1e-6)
+
     def test_window_kept_inside_song(self):
         for h in suggest(self.ly, 15, 3, song_end=60):
             self.assertLessEqual(h.start + h.duration, 60 + 1e-6)

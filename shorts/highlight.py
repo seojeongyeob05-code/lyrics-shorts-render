@@ -2,7 +2,7 @@
 
 점수 = 구간 안에서 시작하는 줄마다 (반복 횟수 - 1) 합 → 0~1로 맞춘 뒤 0.7
      + 구간 평균 음량(곡 전체 대비 0~1) 0.3
-구간 시작은 줄 시작 0.4초 전(앞 소리가 살짝 들어가게). 서로 겹치지 않게 점수 높은 순으로 고른다.
+구간 시작은 줄 시작 0.4초 전(앞 소리가 살짝 들어가게), 끝 직전에 새 줄이 나오면 그 줄 전에 끝낸다. 서로 겹치지 않게 점수 높은 순으로 고른다.
 """
 
 from __future__ import annotations
@@ -16,6 +16,16 @@ import numpy as np
 from .lrc import Lyrics
 
 LEAD_IN = 0.4  # 줄 시작보다 이만큼 앞에서 자른다
+CUT_MIN = 1.5  # 구간 끝 이 시간 안에 새 줄이 시작하면 그 줄 전에 끝낸다(나오자마자 잘리지 않게)
+
+
+def trim_end(lyrics: Lyrics, start: float, duration: float) -> float:
+    """구간 끝 직전(CUT_MIN 안)에 시작해 구간 밖까지 이어지는 줄이 있으면 그 줄 시작에서 끝나도록 줄인 길이."""
+    end = start + duration
+    for ln in lyrics.lines:
+        if ln.text.strip() and start < ln.start < end < ln.end and end - ln.start < CUT_MIN:
+            return round(ln.start - start, 2)
+    return duration
 
 
 @dataclass
@@ -86,7 +96,8 @@ def suggest(lyrics: Lyrics, duration: float = 30.0, count: int = 3,
         if loud is not None and len(loud):
             a, b = int(start), max(int(start) + 1, min(len(loud), int(np.ceil(end))))
             score += 0.3 * float(np.mean(loud[a:b])) if a < len(loud) else 0.0
-        cands.append(Highlight(round(start, 2), round(min(duration, end_limit - start), 2),
+        length = trim_end(lyrics, start, min(duration, end_limit - start))
+        cands.append(Highlight(round(start, 2), round(length, 2),
                                round(score, 3), sum(1 for k in ins if reps[k] > 1),
                                lines[ins[0]].text if ins else ""))
     chosen: list[Highlight] = []

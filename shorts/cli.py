@@ -17,6 +17,7 @@ from PIL import Image
 
 from . import audio, bgvideo, guide, lrc, subtitles
 from .frame import FrameRenderer, Style
+from .highlight import CUT_MIN  # 구간 끝에서 새 줄이 이보다 짧게 보였다 잘리면 알린다
 from .project import load_project, parse_time, parse_times
 from .styles import PRESET_DIR, list_presets, load_style, style_from_dict
 from .video import VideoOptions, render_video
@@ -230,7 +231,6 @@ def warn_gaps(lyrics, duration: float, offset: float = 0.0) -> int:
     return n
 
 
-CUT_MIN = 1.5  # 구간 끝에서 새 줄이 이보다 짧게 보였다 잘리면 알린다
 
 
 def warn_cut_end(lyrics, start: float, duration: float) -> int:
@@ -390,9 +390,13 @@ def cmd_suggest(args) -> None:
     for n, h in enumerate(picks, 1):
         print(f"{n}. {format_time(h.start)}부터 {h.duration:g}초  점수 {h.score:.2f}  "
               f"반복 줄 {h.repeated}개  「{h.first_line}」")
-    starts = ",".join(f"{h.start:g}" for h in sorted(picks, key=lambda h: h.start))
+    ordered = sorted(picks, key=lambda h: h.start)
+    starts = ",".join(f"{h.start:g}" for h in ordered)
+    lengths = sorted({h.duration for h in ordered})
+    durations = (f"{lengths[0]:g}" if len(lengths) == 1
+                 else ",".join(f"{h.duration:g}" for h in ordered))
     src = args.project or args.lrc
-    print(f"\n→ python3 -m shorts render {src} --start {starts} --duration {args.duration:g}")
+    print(f"\n→ python3 -m shorts render {src} --start {starts} --duration {durations}")
 
 
 def cmd_fit(args) -> None:
