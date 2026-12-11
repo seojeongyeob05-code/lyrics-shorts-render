@@ -54,3 +54,15 @@ test('볼륨 한 칸 조절: 0~100% 안에서, 5% 단위로 맞춘다', async ()
   for (let i = 0; i < 20; i++) v = stepVolume(v, 1);
   assert.equal(v, 1); // 0.05씩 20번 = 정확히 100%
 });
+
+test('escapeAction: Esc 한 번에 가장 위에 있는 것 하나만 닫는다', async () => {
+  const { escapeAction } = await import('../public/shortcuts.js');
+  const none = { menuOpen: false, inDialog: false, inSearch: false, hasSelection: false, panelOpen: false };
+  const all = { menuOpen: true, inDialog: false, inSearch: true, hasSelection: true, panelOpen: true };
+  assert.equal(escapeAction(none), null);
+  assert.equal(escapeAction(all), 'menu');
+  assert.equal(escapeAction({ ...all, menuOpen: false }), 'search');
+  assert.equal(escapeAction({ ...all, menuOpen: false, inSearch: false }), 'selection');
+  assert.equal(escapeAction({ ...none, panelOpen: true }), 'panel');
+  assert.equal(escapeAction({ ...none, inDialog: true, hasSelection: true, panelOpen: true }), null, '대화상자는 브라우저가 닫는다');
+});

@@ -7,7 +7,7 @@ import { clickSelection, pruneSelection } from './selection.js';
 import { planPlaylistAdd, moveTarget } from './playlist-add.js';
 import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo } from './listening.js';
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
-import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume } from './shortcuts.js';
+import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction } from './shortcuts.js';
 import { parseM3u, matchEntries, decodeText } from './m3u.js';
 import { NARROW_QUERY, tapZone, shouldDismissPanel, tapOnlyClosesMenu } from './panel-dismiss.js';
 
@@ -1505,9 +1505,16 @@ document.addEventListener('click', (e) => {
 $('#main').addEventListener('scroll', hideMenu);
 $('#queue-list').addEventListener('scroll', hideMenu);
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    hideMenu();
-    if (e.target.id === 'search') { clearTimeout(searchTimer); setQuery(''); renderMain(); e.target.blur(); } else if (state.selected.size && !e.target.closest('dialog')) clearSelection();
+  if (e.key === 'Escape' && !$('#app').hidden) {
+    const action = escapeAction({
+      menuOpen: !$('#menu').hidden, inDialog: Boolean(e.target.closest('dialog')), inSearch: e.target.id === 'search',
+      hasSelection: state.selected.size > 0, panelOpen: currentPanel() !== null,
+    });
+    if (action) e.preventDefault(); // 검색 칸이 Esc로 스스로 글자를 지우지 않게 (메뉴만 닫아야 할 때)
+    if (action === 'menu') hideMenu();
+    else if (action === 'search') { clearTimeout(searchTimer); setQuery(''); renderMain(); e.target.blur(); }
+    else if (action === 'selection') clearSelection();
+    else if (action === 'panel') setPanel(null);
   }
   // Ctrl/⌘+A: 보이는 곡 모두 선택 (입력 중이 아닐 때, 곡 목록 화면에서)
   if (e.key.toLowerCase() === 'a' && (e.ctrlKey || e.metaKey) && !e.target.closest('input, textarea, dialog')

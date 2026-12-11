@@ -140,12 +140,15 @@ export function createTracksRouter(db, config) {
   router.post('/', upload.array('files'), async (req, res) => {
     const files = req.files ?? [];
     const isLyrics = (f) => path.extname(f.filename) === LYRICS_EXT;
+    let result;
     try {
-      res.status(201).json(await saveUploads(files.filter((f) => !isLyrics(f)), files.filter(isLyrics), req.rejected ?? []));
+      result = await saveUploads(files.filter((f) => !isLyrics(f)), files.filter(isLyrics), req.rejected ?? []);
     } finally {
       // 가사 파일은 읽어서 DB에 넣었으니 디스크에 남기지 않는다.
+      // 응답보다 먼저 지운다 (응답 뒤에 지우면 응답을 받은 직후엔 파일이 아직 남아 있을 수 있었음).
       await Promise.all(files.filter(isLyrics).map((f) => fs.rm(f.path, { force: true })));
     }
+    res.status(201).json(result);
   });
 
   async function saveUploads(audioFiles, lyricFiles, rejected) {

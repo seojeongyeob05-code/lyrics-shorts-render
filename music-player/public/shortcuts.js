@@ -23,7 +23,7 @@ export const SHORTCUTS = [
 // 다른 곳에서 처리하지만 안내에는 보여 줄 단축키
 export const OTHER_SHORTCUTS = [
   { keys: ['Ctrl/⌘', 'A'], label: '곡 목록에서 모두 선택' },
-  { keys: ['Esc'], label: '선택 해제 · 검색어 지우기 · 창 닫기' },
+  { keys: ['Esc'], label: '메뉴 · 검색어 · 선택 · 대기열/가사 패널 닫기 (한 번에 하나씩)' },
   { keys: ['Enter'], label: '싱크 맞추기 창에서 지금 줄 찍기' },
 ];
 
@@ -35,4 +35,15 @@ export function findShortcut(event) {
 export function stepVolume(volume, direction, step = 0.05) {
   const next = Math.round((volume + direction * step) / step) * step;
   return Math.min(1, Math.max(0, Math.round(next * 100) / 100));
+}
+
+// Esc 한 번에 하나만 닫는다. 가장 위에 떠 있는 것부터:
+// 메뉴 → 검색어 → 곡 선택 → 대기열/가사 패널. 대화상자 안에서는 브라우저가 창을 닫으니 건드리지 않는다.
+export function escapeAction({ menuOpen, inDialog, inSearch, hasSelection, panelOpen }) {
+  if (menuOpen) return 'menu';
+  if (inDialog) return null;
+  if (inSearch) return 'search';
+  if (hasSelection) return 'selection';
+  if (panelOpen) return 'panel';
+  return null;
 }
