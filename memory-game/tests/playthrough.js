@@ -133,6 +133,13 @@ const lastNpc = p => p.evaluate(() => [...document.querySelectorAll('.msg.npc .e
     await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowLeft');
     await say(p, 'where is my package'); console.log('L3patrol:', await lastNpc(p), errs);
     await p.close(); }
+  // Level 3: locker number and code in one line, digits and words
+  { const { p, errs } = await setup(b, 3);
+    for (let i = 0; i < 20 && (await p.evaluate(() => ag520.state().bigParcel)); i++) { await p.click('#levelBtn'); await p.click('.lvl[data-level="3"]'); }
+    const st = await p.evaluate(() => { const S = ag520.state(); S.npcs.locker = [S.x, S.y - 1]; return { l: S.locker, c: S.code }; });
+    await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowLeft');
+    await say(p, `number ${st.l} and the code is ${st.c.split('').join(' ')}`); console.log('L3locker1go:', await lastNpc(p), errs);
+    await p.close(); }
   // Level 3 big parcel: apartment number given together with the package question
   { const { p, errs } = await setup(b, 3);
     for (let i = 0; i < 20 && !(await p.evaluate(() => ag520.state().bigParcel)); i++) { await p.click('#levelBtn'); await p.click('.lvl[data-level="3"]'); }

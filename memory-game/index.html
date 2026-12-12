@@ -423,6 +423,12 @@ const LOCKERS = [13, 14, 15, 16, 30, 40, 50, 60];
 const aptWords = a => `${ONES[Math.floor(a / 100)]} oh ${ONES[a % 100]}`;
 const numWord = n => n < 20 ? ONES[n] : Object.keys(TENS).find(k => TENS[k] === n);
 // Reads "13", "thirteen", "thirty one" or "four seven two nine" as a digit string.
+function splitLockerCode(raw) {
+  const byWord = raw.split(/\b(?:code|password|passcode|pin)\b/i);
+  if (byWord.length === 2 && numberIn(byWord[0]) && numberIn(byWord[1])) return byWord;
+  const groups = raw.match(/\d+/g);
+  return groups && groups.length === 2 ? groups : null;
+}
 function numberIn(text) {
   const t = text.toLowerCase();
   const digits = t.replace(/[^0-9]/g, '');
@@ -1524,6 +1530,9 @@ const R = {
     return ["Hmm? Say the word you don't know, dear.", '응? 모르는 단어를 말해보렴.', false];
   },
   locker(I, raw) {
+    // "Locker 14, code 0860" in one go: handle the locker number, then the code.
+    const parts = S.lockerStage === 0 && !S.bigParcel && splitLockerCode(raw);
+    if (parts) { const first = R.locker(I, parts[0]); return S.lockerStage === 1 ? R.locker(I, parts[1]) : first; }
     const n = numberIn(raw);
     if (I.has('confused')) return ['PARCEL LOCKER. Step 1: type the locker number. Step 2: type the 4-digit code.', '택배 보관함. 1단계: 보관함 번호 입력. 2단계: 4자리 비밀번호 입력.', true];
     if (!n) return [S.lockerStage === 0 ? 'Please enter your locker number.' : 'Please enter the 4-digit code.', S.lockerStage === 0 ? '보관함 번호를 입력하세요.' : '4자리 비밀번호를 입력하세요.', false];
@@ -2051,6 +2060,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-12', '택배 보관함에 "locker 14 code 0860"처럼 번호와 비밀번호를 한 번에 넣어도 돼요.'],
   ['2026-12-11', '"All right, it\'s straight ahead"를 오른쪽으로 잘못 알아듣던 문제와, 택배를 물으며 호수를 같이 말해도 또 묻던 문제를 고쳤어요.'],
   ['2026-12-10', '번역기를 한 번도 안 쓰고 해결한 상황은 상황 카드에 "번역기 없이 해결 ✓"로 남아요.'],
   ['2026-12-09', '성공 화면에 번역기를 몇 번 썼는지 나와요. 전체 번역 없이 해내면 칭찬해줘요.'],
