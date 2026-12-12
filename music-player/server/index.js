@@ -4,7 +4,7 @@ import path from 'node:path';
 import express from 'express';
 import multer from 'multer';
 import { openDb } from './db.js';
-import { createAuth } from './auth.js';
+import { createAuth, forLog } from './auth.js';
 import { backfillHashes, createTracksRouter } from './tracks.js';
 import { createPlaylistsRouter } from './playlists.js';
 import { createBackupRouter, runAutoBackup } from './backup.js';
@@ -67,6 +67,8 @@ export function createApp(config) {
 
   // 백업 복원은 내용이 커서 자기 라우터에서 더 큰 한도로 읽는다.
   const json = express.json({ limit: '1mb' });
+  // 접속 IP를 미리 적어 둔다: 연결이 끊긴 뒤에는 req.ip를 알 수 없어서 기록에 빈칸이 남았다.
+  app.use((req, res, next) => { res.locals.ip = req.ip; next(); });
   app.use((req, res, next) => (req.path === '/api/backup/restore' ? next() : json(req, res, next)));
   app.use(auth.loadUser);
 
@@ -78,7 +80,13 @@ export function createApp(config) {
 
   app.use(express.static(path.join(ROOT, 'public')));
 
-  app.use((err, _req, res, _next) => {
+  app.use((err, req, res, _next) => {
+    // 업로드 중에 탭을 닫거나 와이파이가 끊긴 것: 서버 문제가 아니니 긴 오류 대신 한 줄만 남긴다.
+    // (받다 만 파일은 multer가 지운다.) 연결이 이미 끊겨 답할 곳도 없다.
+    if (isClientAbort(err, req)) {
+      console.log(`요청이 중간에 끊김: ${req.method} ${forLog(req.originalUrl, 100)} (IP ${forLog(res.locals.ip ?? req.ip)})`);
+      return;
+    }
     if (err instanceof multer.MulterError) {
       const messages = {
         LIMIT_FILE_SIZE: `파일 하나는 ${config.maxUploadMb}MB를 넘을 수 없습니다`,
@@ -94,6 +102,11 @@ export function createApp(config) {
   });
 
   return { app, db, purgeExpired: auth.purgeExpired };
+}
+
+// 보내던 쪽이 요청을 끝까지 보내지 않고 연결을 끊었는지
+export function isClientAbort(err, req) {
+  return err?.type === 'request.aborted' || Boolean(req?.destroyed && /aborted|ECONNRESET/i.test(`${err?.message} ${err?.code}`));
 }
 
 // 같은 와이파이(공유기)에 있는 휴대폰 등에서 접속할 주소들

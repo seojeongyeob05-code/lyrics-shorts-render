@@ -319,3 +319,43 @@ test('곡을 삭제하면 파일과 플레이리스트 항목도 사라진다', 
   const lists = await (await call('GET', '/api/playlists')).json();
   assert.equal(lists[0].trackCount, 0);
 });
+
+test('업로드가 중간에 끊기면: 받다 만 파일을 남기지 않고, 기록은 긴 오류 대신 한 줄', async () => {
+  const net = await import('node:net');
+  const musicDir = path.join(dataDir, 'music');
+  const filesBefore = fs.readdirSync(musicDir).sort();
+  const logs = [];
+  const orig = { log: console.log, error: console.error };
+  console.log = (...a) => logs.push(['log', a.join(' ')]);
+  console.error = (...a) => logs.push(['error', a.map(String).join(' ')]);
+  try {
+    const { port } = new URL(base);
+    await new Promise((resolve) => {
+      const sock = net.connect(Number(port), '127.0.0.1', () => {
+        const b = 'XB';
+        sock.write(`POST /api/tracks HTTP/1.1\r\nHost: localhost\r\nCookie: ${cookie}\r\n`
+          + `Content-Type: multipart/form-data; boundary=${b}\r\nContent-Length: 10000000\r\n\r\n`
+          + `--${b}\r\nContent-Disposition: form-data; name="files"; filename="cut.wav"\r\nContent-Type: audio/wav\r\n\r\n`);
+        sock.write(Buffer.alloc(500_000, 1));
+        setTimeout(() => { sock.destroy(); resolve(); }, 150);
+      });
+    });
+    // 서버가 끊김을 알아채고 정리할 때까지 잠깐 기다린다.
+    for (let i = 0; i < 50 && !logs.some(([, m]) => m.includes('끊김')); i++) await new Promise((r) => setTimeout(r, 20));
+  } finally {
+    Object.assign(console, orig);
+  }
+  assert.deepEqual(logs.filter(([kind]) => kind === 'error'), [], '긴 오류(console.error)를 남기지 않는다');
+  assert.ok(logs.some(([, m]) => /요청이 중간에 끊김: POST \/api\/tracks \(IP \S+\)/.test(m)), JSON.stringify(logs));
+  // 받다 만 파일은 남지 않는다.
+  assert.deepEqual(fs.readdirSync(musicDir).sort(), filesBefore);
+});
+
+test('isClientAbort: 끊긴 요청만 골라낸다', async () => {
+  const { isClientAbort } = await import('../server/index.js');
+  assert.equal(isClientAbort({ type: 'request.aborted' }, {}), true);
+  assert.equal(isClientAbort(new Error('Request aborted'), { destroyed: true }), true);
+  assert.equal(isClientAbort(new Error('Request aborted'), { destroyed: false }), false);
+  assert.equal(isClientAbort(new Error('boom'), { destroyed: true }), false);
+  assert.equal(isClientAbort(undefined, undefined), false);
+});
