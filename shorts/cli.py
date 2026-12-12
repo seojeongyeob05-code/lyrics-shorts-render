@@ -140,10 +140,10 @@ def _render_segments(args, lyrics, segments, paths, opts, renderer) -> None:
               file=sys.stderr)
     for (start, duration), out in zip(segments, paths):
         clip = lyrics.clip(start, start + duration)
-        drawn_before = renderer.layers_drawn  # 아래 겹침 검사도 가사를 미리 그려 캐시한다
-        # 줄마다 한 번씩(페이드가 끝난 뒤) 가림 영역에 걸리는지 확인
-        warn_overlaps(renderer, clip, [0.0] + [ln.start + 0.3 for ln in clip.lines], offset=start)
-        warn_long_lines(renderer, clip, offset=start)
+        drawn_before = renderer.layers_drawn  # 아래 점검도 가사를 미리 그려 캐시한다
+        # check 명령과 같은 점검. 곡 전체를 렌더할 때는 쇼츠용 점검(늦은 첫 가사·간주)은 뺀다
+        whole = start == 0 and duration >= lyrics.lines[-1].end - 1e-6
+        check_segment(renderer, lyrics, start, duration, whole=whole)
         t0 = time.perf_counter()
         progress = ProgressPrinter(sys.stderr) if sys.stderr.isatty() else None
         levels = None
@@ -254,19 +254,27 @@ def _preview(text: str) -> str:
     return text if len(text) <= 20 else text[:19] + "…"
 
 
+def check_segment(renderer, lyrics, start: float, duration: float, whole: bool = False) -> int:
+    """한 구간의 모든 점검을 돌려 stderr에 알리고 알린 개수를 돌려준다(render·check 공통).
+    whole=True(곡 전체 렌더)면 쇼츠용 점검(늦은 첫 가사·긴 간주)은 넘어간다."""
+    clip = lyrics.clip(start, start + duration)
+    # 줄마다 한 번씩(페이드가 끝난 뒤) 가림 영역에 걸리는지 확인
+    n = warn_overlaps(renderer, clip, [0.0] + [ln.start + 0.3 for ln in clip.lines], offset=start)
+    n += warn_long_lines(renderer, clip, offset=start)
+    n += warn_fast_lines(clip, offset=start)
+    if not whole:
+        n += warn_gaps(clip, duration, offset=start)
+    n += warn_cut_end(lyrics, start, duration)
+    return n
+
+
 def cmd_check(args) -> None:
     """렌더하지 않고 구간마다 문제(가림 영역, 넘치는 줄, 빨리 지나가는 줄, 가사 없는 화면)만 점검한다."""
     lyrics, segments = _load_segments(args)
     total = 0
     with _renderer(args) as renderer:
         for start, duration in segments:
-            clip = lyrics.clip(start, start + duration)
-            total += warn_overlaps(renderer, clip, [0.0] + [ln.start + 0.3 for ln in clip.lines],
-                                   offset=start)
-            total += warn_long_lines(renderer, clip, offset=start)
-            total += warn_fast_lines(clip, offset=start)
-            total += warn_gaps(clip, duration, offset=start)
-            total += warn_cut_end(lyrics, start, duration)
+            total += check_segment(renderer, lyrics, start, duration)
     where = f"구간 {len(segments)}개" if len(segments) > 1 else "구간"
     print(f"점검 끝: {where}에서 주의 {total}개" if total else f"점검 끝: {where}에 문제 없음")
 

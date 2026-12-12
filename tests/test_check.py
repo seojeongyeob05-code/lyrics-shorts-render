@@ -93,6 +93,27 @@ class CheckTest(unittest.TestCase):
         out, err = self.run_check("[00:01.00]하나\n[00:02.00]둘\n[00:03.00]셋\n")
         self.assertNotIn("잘려요", err)
 
+    def test_check_segment_whole_song_skips_shorts_only_checks(self):
+        from shorts.frame import FrameRenderer, Style
+        ly = lrc.parse("[00:05.00]하나\n[00:07.00]둘\n[00:20.00]셋", duration=25)
+        r = FrameRenderer(Style(progress_bar=False))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(cli.check_segment(r, ly, 0, 25, whole=True), 0)
+            self.assertEqual(cli.check_segment(r, ly, 0, 25), 1)  # 쇼츠로 보면 첫 가사가 늦다
+        self.assertEqual(err.getvalue().count("첫 가사"), 1)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg 없음")
+    def test_render_prints_same_warnings(self):
+        path = os.path.join(self.dir, "song.lrc")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("[00:01.00]하나\n[00:02.50]둘\n[00:03.80]셋\n[00:06.00]넷\n")
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            cli.main(["render", path, "--start", "0:00", "--duration", "4", "--preview",
+                      "-o", os.path.join(self.dir, "o.mp4")])
+        self.assertIn("'셋'(0:03.8)가 0.2초만 보이고 잘려요", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
