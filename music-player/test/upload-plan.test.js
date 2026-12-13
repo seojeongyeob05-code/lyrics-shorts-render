@@ -48,3 +48,17 @@ test('묶음별 결과를 합친다', () => {
     lyrics: { attached: [{ trackId: 1 }], unmatched: [] },
   });
 });
+
+test('retryableFiles: 연결 끊김·서버 오류만 다시 올리고, 크기 초과 같은 실패는 뺀다', async () => {
+  const { retryableFiles, isRetryable } = await import('../public/upload-plan.js');
+  const a = { name: 'a.mp3' }; const b = { name: 'b.mp3' }; const c = { name: 'c.mp3' }; const d = { name: 'd.mp3' };
+  assert.deepEqual(retryableFiles([
+    { files: [a], status: 0 }, // 연결 끊김
+    { files: [b], status: 413 }, // 너무 큼
+    { files: [c], status: 502 }, // 터널·프록시 오류
+    { files: [d], status: 400 },
+  ]), [a, c]);
+  assert.deepEqual(retryableFiles([]), []);
+  assert.equal(isRetryable(408), true);
+  assert.equal(isRetryable(401), false, '로그인 만료는 로그인 화면으로 따로 보낸다');
+});

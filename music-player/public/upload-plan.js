@@ -48,3 +48,12 @@ export function mergeResults(results) {
   }
   return merged;
 }
+
+// 다시 보내면 될 수도 있는 실패: 연결이 끊김(0), 서버 쪽 오류(5xx), 시간 초과(408).
+// 크기 초과(413)나 잘못된 요청(400)은 다시 보내도 똑같이 실패하므로 빼고, 로그인 만료(401)는 따로 처리한다.
+export const isRetryable = (status) => status === 0 || status === 408 || status >= 500;
+
+// 묶음별 결과 [{ files, status }]에서 다시 올릴 파일만 모은다.
+export function retryableFiles(outcomes) {
+  return outcomes.filter((o) => isRetryable(o.status)).flatMap((o) => o.files);
+}

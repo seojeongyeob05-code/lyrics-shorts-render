@@ -2,7 +2,7 @@ import { matchesQuery, splitHighlight } from './search.js';
 import { setupMediaSession } from './media-session.js';
 import { parseLyrics, currentLineIndex } from './lyrics.js';
 import { groupTracks, UNKNOWN_ARTIST } from './groups.js';
-import { planUploads, mergeResults } from './upload-plan.js';
+import { planUploads, mergeResults, retryableFiles } from './upload-plan.js';
 import { clickSelection, pruneSelection } from './selection.js';
 import { planPlaylistAdd, moveTarget } from './playlist-add.js';
 import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo } from './listening.js';
@@ -661,6 +661,7 @@ async function uploadFiles(fileList) {
   const results = [];
   let failedFiles = 0;
   let failReason = '';
+  const failures = []; // [{ files, status }] 다시 올리기 버튼용
   let doneBytes = 0;
 
   uploading = true;
@@ -686,6 +687,7 @@ async function uploadFiles(fileList) {
       else {
         failedFiles += batch.length;
         failReason = res.data?.error || `업로드 실패 (${res.status})`;
+        failures.push({ files: batch, status: res.status });
       }
       doneBytes += bytes;
     }
@@ -700,8 +702,19 @@ async function uploadFiles(fileList) {
   }
   let msg = uploadSummary({ ...mergeResults(results), tooLarge });
   if (failedFiles) msg += ` · 파일 ${failedFiles}개 업로드 실패: ${failReason}`;
-  toast(msg, failedFiles ? 8000 : 5000);
+  // 연결이 끊겨 실패한 파일은 버튼 하나로 다시 올린다. 이미 올라간 곡은 서버가 내용으로 알아보고 건너뛴다.
+  const retry = retryableFiles(failures);
+  if (retry.length) {
+    toast(msg, 0, { label: `실패한 ${retry.length}개 다시 올리기`, run: () => uploadFiles(retry).catch((err) => toast(err.message)) });
+  } else toast(msg, failedFiles ? 8000 : 5000);
 }
+
+// 업로드 중에 탭을 닫거나 새로고침하려 하면 브라우저가 한 번 물어보게 한다.
+addEventListener('beforeunload', (e) => {
+  if (!uploading) return;
+  e.preventDefault();
+  e.returnValue = ''; // 예전 브라우저용
+});
 
 // ───────────── 플레이어 ─────────────
 const audio = new Audio();
@@ -1292,9 +1305,15 @@ function chooseDialog(title, options, message) {
 }
 
 let toastTimer;
-function toast(message, ms = 2600) {
+// action이 있으면 알림 안에 버튼과 닫기(✕)를 함께 보여 준다.
+function toast(message, ms = 2600, action = null) {
   const el = $('#toast');
-  el.textContent = message;
+  el.classList.toggle('has-action', Boolean(action));
+  if (action) {
+    el.replaceChildren(h('span', {}, message),
+      h('button', { class: 'toast-action', onclick: () => { el.hidden = true; action.run(); } }, action.label),
+      h('button', { class: 'toast-close', 'aria-label': '알림 닫기', onclick: () => { el.hidden = true; } }, '✕'));
+  } else el.textContent = message;
   el.hidden = false;
   clearTimeout(toastTimer);
   if (ms) toastTimer = setTimeout(() => { el.hidden = true; }, ms);
