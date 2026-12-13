@@ -1,0 +1,239 @@
+<title>발성 물리 스튜디오</title>
+<meta name="claude:search" content="녹음한 목소리를 올리면 성대 물리 모델로 근육 사용(윤상갑상근·갑상피열근·외측윤상피열근·폐압)을 거꾸로 추정하고, 발성 습관을 진단해 교정된 소리를 다시 합성해 들려주는 웹 도구. 스펙트로그램, 근육 궤적, 스트로보처럼 느리게 보이는 성대 진동 화면이 있고, 근육 슬라이더로 소리를 만들어 보는 실험실 탭도 있다. 보컬 분석기, 발성 시뮬레이터, 성대 모델과 비슷하다.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool with a lab-bench feel; the analysis is the point, visuals back it up
+   IDEA a laryngoscopy bench: one dark instrument screen (strobe view + spectrogram + muscle lanes) under a plain report
+   PICTURE live larynx: top-down glottis, coronal two-mass cut and glottal trace, driven by the physics sim at the playhead
+   COLOUR white ground, ink; mucosa rose for tissue, blue = my voice, green = corrected, red-orange = problems
+   TYPE IBM Plex Sans KR throughout, weights for contrast, tabular numbers in readouts
+   LAYOUT laptop: input strip, then instrument (larynx left 38%, timeline right), then report; phone: stacked, transport sticky */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111214);--ink:light-dark(#15171a,#eceef0);--mute:light-dark(#5b616a,#a2a8b0);--line:light-dark(#e2e4e8,#2a2d32);
+--panel:light-dark(#f4f5f7,#1a1c20);--fold:light-dark(#d34a66,#ef7d93);--me:light-dark(#2563d9,#6e9cff);--fix:light-dark(#0c9662,#3fd08f);
+--warn:light-dark(#dd4b24,#ff7b52);--ok:light-dark(#0c9662,#3fd08f);--screen:#0b0d11;--screen-ink:#e9ecef;--screen-mute:#8b929b;--band:light-dark(#e8f6ef,#163126)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:14px}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
+.tabs{display:flex;gap:4px;margin-left:auto;background:var(--panel);border-radius:10px;padding:4px}
+.tabs button{border:0;background:none;color:var(--mute);font:600 15px/1 inherit;padding:10px 16px;border-radius:7px;cursor:pointer;min-height:40px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px #0002}
+.input{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px/1 inherit;padding:0 16px;min-height:44px;border-radius:10px;cursor:pointer}
+.btn:hover{border-color:var(--mute)}.btn:focus-visible,.tabs button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--me);outline-offset:2px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.rec{color:var(--warn)}.btn.rec.on{background:var(--warn);color:#fff;border-color:var(--warn)}
+.btn:disabled{opacity:.45;cursor:default}
+select,input[type=number]{font:16px inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+input[type=number]{width:5.5em}
+.opts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.field{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}
+.status{flex-basis:100%;font-size:14px;color:var(--mute);display:flex;align-items:center;gap:10px;min-height:22px}
+.status .bar{flex:0 0 140px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.status .bar i{display:block;height:100%;width:0;background:var(--me);transition:width .2s}
+.status.err{color:var(--warn)}
+.source{font-size:14px;color:var(--mute);margin:0 0 10px}
+.source b{color:var(--ink);font-weight:600}
+/* 계기판 */
+.bench{background:var(--screen);color:var(--screen-ink);border-radius:16px;display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:0;overflow:hidden}
+.scope{position:relative;border-right:1px solid #1f232a;min-height:420px}
+.scope canvas,.tl canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tlbox{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.tlhead{display:flex;justify-content:space-between;gap:12px;padding:12px 16px 0;font-size:13px;color:var(--screen-mute);flex-wrap:wrap}
+.tlhead b{color:var(--screen-ink);font-weight:600}
+.legend{display:flex;gap:14px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:currentColor}
+.l-me{color:#6e9cff}.l-fix{color:#3fd08f}.l-bad{color:#ff7b52}
+.tl{position:relative;min-height:400px;cursor:crosshair;touch-action:none}
+.transport{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px 12px;border-top:1px solid #1f232a}
+.transport .btn{background:#171a20;color:var(--screen-ink);border-color:#2b3038;min-height:44px;font-size:14px}
+.transport .btn[aria-pressed=true]{border-color:currentColor}
+.transport .btn.me[aria-pressed=true]{color:#6e9cff}.transport .btn.fixb[aria-pressed=true]{color:#3fd08f}.transport .btn.orig[aria-pressed=true]{color:#fff}
+.transport .time{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--screen-mute);font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:currentColor;display:inline-block}
+/* 보고서 */
+.report{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:clamp(20px,3vw,40px);padding-block:clamp(24px,3vw,40px)}
+.score{display:flex;align-items:baseline;gap:10px}
+.score .n{font-size:clamp(64px,9vw,92px);font-weight:700;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.score .of{color:var(--mute);font-size:18px}
+.headline{font-size:clamp(22px,2.6vw,28px);line-height:1.2;font-weight:700;letter-spacing:-.015em;margin:12px 0 8px}
+.meta{color:var(--mute);font-size:15px;margin:0}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin-top:18px}
+.facts dt{color:var(--mute)}.facts dd{margin:0;font-variant-numeric:tabular-nums}
+h2{font-size:20px;letter-spacing:-.01em;margin:0 0 12px;line-height:1.3}
+.muscles{display:grid;gap:14px}
+.mrow{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.mrow .nm{font-weight:600;line-height:1.25}.mrow .nm small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.track{position:relative;height:28px}
+.track .rail{position:absolute;left:0;right:0;top:13px;height:2px;background:var(--line)}
+.track .good{position:absolute;top:6px;height:16px;background:var(--band);border-radius:3px}
+.track .mk{position:absolute;top:4px;width:4px;height:20px;border-radius:2px;margin-left:-2px}
+.track .mk.me{background:var(--me)}.track .mk.fx{background:var(--fix)}
+.track .arrow{position:absolute;top:13px;height:2px;background:var(--fix);opacity:.6}
+.mrow .val{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap;text-align:right}
+.mrow .val .a{color:var(--me)}.mrow .val .b{color:var(--fix)}
+.scale{font-size:13px;color:var(--mute);margin:0}
+.zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.zone{background:var(--panel);border-radius:12px;padding:12px 14px}
+.zone h3{font-size:15px;margin:0;font-weight:600}.zone .rng{font-size:13px;color:var(--mute);margin:0 0 8px}
+.zone .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px;font-variant-numeric:tabular-nums}
+.zone .kv span:nth-child(odd){color:var(--mute)}
+.zone .warn{color:var(--warn);font-size:13px;margin-top:6px;font-weight:600}
+.issues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;padding-bottom:28px}
+.issue{border:1px solid var(--line);border-left:0;border-radius:12px;padding:16px 18px;background:var(--bg)}
+.issue h3{margin:0 0 4px;font-size:18px;line-height:1.3}
+.issue .ev{color:var(--warn);font-size:14px;margin:0 0 10px;font-weight:600}
+.issue p{margin:0 0 8px;font-size:15px}.issue p b{font-weight:600}
+.issue.good{background:var(--band);border-color:transparent}
+.issue.good h3{color:var(--ok)}
+details{border-top:1px solid var(--line);padding-block:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%;margin-top:10px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:500}
+td.fl{color:var(--warn);text-align:left}
+.note{font-size:13px;color:var(--mute);padding-bottom:28px}
+/* 실험실 */
+.lab{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:0;background:var(--screen);color:var(--screen-ink);border-radius:16px;overflow:hidden;margin-top:16px}
+.labctl{padding:18px;display:grid;gap:14px;align-content:start}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.sl label{font-weight:600;font-size:15px}.sl label small{color:var(--screen-mute);font-weight:400;margin-left:6px;font-size:13px}
+.sl output{font-variant-numeric:tabular-nums;font-size:15px}
+.sl input{grid-column:1/-1;width:100%;accent-color:#ef7d93;height:28px}
+.vowels{display:flex;gap:6px;flex-wrap:wrap}
+.vowels button{flex:1 1 0;min-width:44px;min-height:44px;border-radius:9px;border:1px solid #2b3038;background:#171a20;color:var(--screen-ink);font:600 16px inherit;cursor:pointer}
+.vowels button[aria-pressed=true]{border-color:#ef7d93;color:#ef7d93}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;padding:0 18px 18px}
+.readout div{background:#151820;border-radius:10px;padding:8px 10px}
+.readout span{display:block;font-size:13px;color:var(--screen-mute)}.readout b{font-size:19px;font-variant-numeric:tabular-nums;font-weight:600}
+.labright{display:grid;grid-template-rows:minmax(360px,1fr) 180px auto;border-left:1px solid #1f232a}
+.labright .scope{border:0;min-height:360px}
+.spec{position:relative;border-top:1px solid #1f232a}
+.spec canvas{position:absolute;inset:0;width:100%;height:100%}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button{border:1px solid #2b3038;background:#171a20;color:var(--screen-ink);border-radius:999px;padding:0 12px;min-height:36px;font:500 14px inherit;cursor:pointer}
+.labnote{font-size:13px;color:var(--mute);padding-block:14px 28px}
+@media (max-width:860px){
+ .bench,.lab{grid-template-columns:minmax(0,1fr)}
+ .scope{border-right:0;border-bottom:1px solid #1f232a;min-height:340px}
+ .report{grid-template-columns:minmax(0,1fr)}
+ .labright{border-left:0;border-top:1px solid #1f232a}
+ .transport{position:sticky;bottom:0;background:var(--screen);padding-bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2}
+}
+@media (max-width:560px){
+ .mrow{grid-template-columns:minmax(0,1fr) auto}.mrow .track{grid-column:1/-1;grid-row:2}.scale{grid-column:1/-1}
+ .zones{grid-template-columns:minmax(0,1fr)}
+ .tabs{margin-left:0;width:100%}.tabs button{flex:1}
+ .tl{min-height:380px}
+ table{font-size:13px}th,td{padding:6px 4px}
+}
+@media (prefers-reduced-motion:reduce){.status .bar i{transition:none}}
+</style>
+
+<header class="top"><div class="wrap">
+  <h1>발성 물리 스튜디오</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-studio" aria-selected="true">발성 분석</button>
+    <button role="tab" id="tab-lab" aria-selected="false">물리 실험실</button>
+  </div>
+</div></header>
+
+<main id="studio">
+  <div class="wrap">
+    <div class="input">
+      <button class="btn primary" id="pick">파일 올리기</button>
+      <button class="btn rec" id="rec"><span class="dot"></span><span>녹음하기</span></button>
+      <input type="file" id="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.webm,.mp4,.mov" hidden>
+      <input type="file" id="capture" accept="audio/*" capture hidden>
+      <span class="opts"><label class="field">시작 <input type="number" id="start" value="0" min="0" step="1"> 초</label>
+      <label class="field">길이 <input type="number" id="len" value="20" min="2" max="30" step="1"> 초</label>
+      <label class="field">예시
+        <select id="demo">
+          <option value="pushing">고음을 숨으로 미는 목소리</option>
+          <option value="healthy">균형 잡힌 목소리</option>
+          <option value="breathy">바람 새는 목소리</option>
+          <option value="pressed">꽉 누르는 목소리</option>
+        </select>
+      </label></span>
+      <div class="status" id="status"><span class="bar"><i></i></span><span class="txt">엔진 준비 중…</span></div>
+    </div>
+    <p class="source" id="source"></p>
+  </div>
+
+  <div class="wrap">
+    <section class="bench" aria-label="성대 계기판">
+      <div class="scope"><canvas id="scope"></canvas></div>
+      <div class="tlbox">
+        <div class="tlhead">
+          <span><b>시간에 따른 소리와 근육</b> · 눌러서 위치 이동</span>
+          <span class="legend"><span class="l-me">내 발성 추정</span><span class="l-fix">교정</span><span class="l-bad">문제 구간</span></span>
+        </div>
+        <div class="tl" id="tl"><canvas id="tlc"></canvas></div>
+        <div class="transport">
+          <button class="btn orig" id="p-orig" aria-pressed="false">▶ 원래 녹음</button>
+          <button class="btn me" id="p-fit" aria-pressed="false">▶ 모델이 재현한 내 소리</button>
+          <button class="btn fixb" id="p-fix" aria-pressed="false">▶ 교정된 소리</button>
+          <span class="time" id="time">0.0 / 0.0초</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wrap report" id="report">
+    <div>
+      <div class="score"><span class="n" id="score">–</span><span class="of">/ 100 균형 점수</span></div>
+      <p class="headline" id="headline">분석 결과를 기다리는 중</p>
+      <p class="meta" id="meta"></p>
+      <dl class="facts" id="facts"></dl>
+    </div>
+    <div>
+      <h2>근육 사용 추정과 교정값</h2>
+      <div class="muscles" id="muscles"></div>
+      <div class="zones" id="zones"></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <h2 id="issues-h">무엇을 고치면 좋을까요</h2>
+    <div class="issues" id="issues"></div>
+    <details><summary>음 하나하나 측정값 보기</summary><div class="scroll"><table id="notes"></table></div></details>
+    <p class="note">녹음의 소리 특징을 성대 물리 모델(2질량 성대 + 44구간 성도)로 거꾸로 풀어 근육 사용을 추정한 결과예요. 의학적 진단이 아니고, 녹음 환경·모음·마이크에 따라 달라질 수 있어요. 목의 통증이나 쉰 목소리가 2주 넘게 이어지면 이비인후과 진료를 받아 주세요.</p>
+  </div>
+</main>
+
+<main id="labview" hidden>
+  <div class="wrap">
+    <section class="lab" aria-label="물리 실험실">
+      <div class="labctl">
+        <div class="presets" id="presets"></div>
+        <div class="sl"><label for="s-ct">윤상갑상근<small>성대를 길게 → 음 ↑</small></label><output id="o-ct"></output><input type="range" id="s-ct" min="0" max="1" step="0.01" value="0.3"></div>
+        <div class="sl"><label for="s-ta">갑상피열근<small>성대를 두껍게</small></label><output id="o-ta"></output><input type="range" id="s-ta" min="0" max="1" step="0.01" value="0.3"></div>
+        <div class="sl"><label for="s-lca">외측윤상피열근<small>성대를 붙임</small></label><output id="o-lca"></output><input type="range" id="s-lca" min="0" max="1" step="0.01" value="0.5"></div>
+        <div class="sl"><label for="s-ps">폐압<small>숨이 미는 힘</small></label><output id="o-ps"></output><input type="range" id="s-ps" min="2" max="30" step="0.5" value="9"></div>
+        <div class="sl"><label for="s-base">목소리 기본 높이<small>성대 길이·질량</small></label><output id="o-base"></output><input type="range" id="s-base" min="0.7" max="2.3" step="0.01" value="1.3"></div>
+        <div class="sl"><label for="s-vib">비브라토<small>반음 단위</small></label><output id="o-vib"></output><input type="range" id="s-vib" min="0" max="1" step="0.05" value="0"></div>
+        <div><div class="sl"><label>모음<small>혀·입술 모양</small></label></div>
+          <div class="vowels" id="vowels"></div></div>
+        <button class="btn primary" id="labplay">▶ 소리 켜기</button>
+      </div>
+      <div class="labright">
+        <div class="scope"><canvas id="labscope"></canvas></div>
+        <div class="spec"><canvas id="labspec"></canvas></div>
+        <div class="readout" id="readout"></div>
+      </div>
+    </section>
+    <p class="labnote">슬라이더를 움직이면 물리엔진이 1.2초 소리를 새로 계산해서 반복 재생해요. 계기판의 성대는 실제 진동(초당 100~400번)을 스트로보처럼 느리게 보여 주고, 성대 사이 틈은 길이에 비해 약 4배 키워서 그렸어요.</p>
+  </div>
+</main>
+
+<script src="vs-core.js"></script>
+<script src="app.js"></script>
