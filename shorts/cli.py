@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import subprocess
@@ -150,6 +151,11 @@ def _render_segments(args, lyrics, segments, paths, opts, renderer) -> None:
         if renderer.style.visualizer and args.audio:
             levels = audio.load_levels(args.audio, start, duration, opts.fps,
                                        renderer.style.viz_bands)
+        # 곡 중간에서 자른 쪽만 음원을 부드럽게: 시작이 0초면 페이드 인 없음, 곡 끝까지면 페이드 아웃 없음
+        fade = max(0.0, getattr(args, "audio_fade", 1.0))
+        opts = dataclasses.replace(
+            opts, fade_in=min(fade, 0.3) if start > 0 else 0.0,
+            fade_out=fade if start + duration < lyrics.lines[-1].end - 0.05 else 0.0)
         render_video(clip, out, duration, renderer, opts, audio=args.audio,
                      audio_start=start, on_progress=progress, levels=levels)
         drawn = renderer.layers_drawn - drawn_before
@@ -452,6 +458,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--duration", type=parse_times,
                    help="길이 (기본: 곡 끝까지). 하나면 모든 구간 공통, 여러 개면 구간마다: 20,15")
     r.add_argument("--fps", type=int)
+    r.add_argument("--audio-fade", type=float, default=1.0, metavar="초",
+                   help="곡 중간에서 자를 때 끝 소리를 줄이는 시간(기본 1초, 0이면 끔). 시작은 0.3초 이하로 짧게")
     r.add_argument("--preview", action="store_true",
                    help="빠른 미리보기: 절반 해상도·15fps, 기본 출력 이름 *.preview.mp4")
     r.set_defaults(func=cmd_render)

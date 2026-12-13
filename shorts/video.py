@@ -19,6 +19,19 @@ class VideoOptions:
     preset: str = "veryfast"
     audio_bitrate: str = "192k"
     ffmpeg: str = "ffmpeg"
+    fade_in: float = 0.0  # 음원 페이드 인(초). 곡 중간부터 자를 때 첫 소리가 툭 튀지 않게
+    fade_out: float = 0.0  # 음원 페이드 아웃(초). 곡 끝 전에 자를 때 소리가 뚝 끊기지 않게
+
+
+def audio_filter(duration: float, fade_in: float, fade_out: float) -> str | None:
+    """ffmpeg -af 값. 페이드 길이는 구간 길이의 절반을 넘지 않게 줄인다."""
+    parts = []
+    fade_in, fade_out = min(fade_in, duration / 2), min(fade_out, duration / 2)
+    if fade_in > 0:
+        parts.append(f"afade=t=in:st=0:d={fade_in:.3f}")
+    if fade_out > 0:
+        parts.append(f"afade=t=out:st={duration - fade_out:.3f}:d={fade_out:.3f}")
+    return ",".join(parts) or None
 
 
 def build_ffmpeg_cmd(out_path: str, size: tuple[int, int], duration: float,
@@ -31,6 +44,9 @@ def build_ffmpeg_cmd(out_path: str, size: tuple[int, int], duration: float,
     if audio:
         cmd += ["-ss", f"{audio_start:.3f}", "-t", f"{duration:.3f}", "-i", audio,
                 "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", opts.audio_bitrate]
+        af = audio_filter(duration, opts.fade_in, opts.fade_out)
+        if af:
+            cmd += ["-af", af]
     cmd += ["-c:v", "libx264", "-preset", opts.preset, "-crf", str(opts.crf),
             "-pix_fmt", "yuv420p", "-t", f"{duration:.3f}",
             "-movflags", "+faststart", out_path]

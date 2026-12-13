@@ -127,7 +127,7 @@ python3 -m shorts render 노래.json --preview    # 절반 해상도·15fps, 몇
 python3 -m shorts render 노래.json              # 최종본 (노래-1.mp4 ...)
 ```
 
-렌더 중에는 `렌더 중 42% · 남은 시간 약 3초`가 보입니다. 명령줄 옵션은 설정 파일보다 우선합니다:
+렌더 중에는 `렌더 중 42% · 남은 시간 약 3초`가 보입니다. 곡 중간에서 자른 쇼츠는 끝 소리가 1초 동안 줄어들며 끝나요(`--audio-fade 0`이면 끔). 명령줄 옵션은 설정 파일보다 우선합니다:
 
 ```
 python3 -m shorts render 노래.json --start 1:10 --duration 15 --style neon -o 시험.mp4

@@ -128,6 +128,25 @@ class CliTest(unittest.TestCase):
         self.assertEqual(len(info["streams"]), 2)
 
     @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg 없음")
+    def test_audio_fades_out_when_cut_mid_song(self):
+        from shorts import audio as audio_mod
+        import numpy as np
+        src = os.path.join(self.dir, "a.wav")
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
+                        "sine=frequency=440:duration=9", src], check=True)
+
+        def tail_ratio(*extra):
+            out = os.path.join(self.dir, "f.mp4")
+            self.run_cli("render", self.lrc, "--audio", src, "--start", "2", "--duration", "4",
+                         "--fps", "5", "--preview", "-o", out, *extra)
+            pcm = np.abs(audio_mod.read_pcm(out, 0, 4))
+            sr = audio_mod.SAMPLE_RATE
+            return float(pcm[int(3.7 * sr):int(3.95 * sr)].mean() / pcm[int(1 * sr):int(2 * sr)].mean())
+
+        self.assertLess(tail_ratio(), 0.4)  # 끝 소리가 줄어든다
+        self.assertGreater(tail_ratio("--audio-fade", "0"), 0.8)  # 끄면 그대로
+
+    @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg 없음")
     def test_preview_is_half_size_and_15fps(self):
         msg = self.run_cli("render", self.lrc, "--duration", "2", "--preview")
         out = os.path.join(self.dir, "song.preview.mp4")

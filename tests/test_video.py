@@ -35,6 +35,16 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(cmd[i - 5:i], ["-ss", "45.500", "-t", "30.000", "-i"])
         self.assertIn("1:a", cmd)
 
+    def test_audio_fade_filter(self):
+        from shorts.video import audio_filter
+        self.assertIsNone(audio_filter(30, 0, 0))
+        self.assertEqual(audio_filter(30, 0.3, 1.0),
+                         "afade=t=in:st=0:d=0.300,afade=t=out:st=29.000:d=1.000")
+        self.assertEqual(audio_filter(1.0, 0, 3), "afade=t=out:st=0.500:d=0.500")  # 구간 절반까지만
+        cmd = build_ffmpeg_cmd("o.mp4", (10, 10), 20, VideoOptions(fade_out=1.5), "s.mp3", 10)
+        self.assertEqual(cmd[cmd.index("-af") + 1], "afade=t=out:st=18.500:d=1.500")
+        self.assertNotIn("-af", build_ffmpeg_cmd("o.mp4", (10, 10), 20, VideoOptions(fade_out=2)))
+
 
 class StateKeyTest(unittest.TestCase):
     def test_key_changes_only_when_lines_change(self):
