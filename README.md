@@ -61,3 +61,15 @@ python3 analyze_voice.py 내녹음.m4a --no-video   # 리포트와 소리만
 폐·횡격막과 근육 활성 막대, 스펙트로그램, 자막.
 
 폰트: Pretendard (SIL OFL 1.1, `fonts/LICENSE-Pretendard.txt`)
+
+## 웹 스튜디오 (web/)
+
+브라우저에서 바로 쓰는 발성 분석 화면이에요. 서버 없이 모든 계산이 브라우저 안에서 돌아가요.
+
+- **발성 분석**: 녹음 파일을 올리거나 녹음하면 근육 역추정 → 진단 → 교정 재합성까지 한 번에. 스펙트로그램·음높이·근육 궤적(추정 vs 교정), 스트로보처럼 느리게 보이는 성대 진동, 음역 구간별 요약, 원래 녹음 / 재현음 / 교정음 재생.
+- **물리 실험실**: 근육 슬라이더와 모음 버튼으로 소리를 만들고 측정값(음높이, HNR, H1−H2, 닫힘 비율)을 바로 확인.
+
+`web/vs-core.js` 는 Python `vocalsim/`·`voiceanalysis/` 를 그대로 옮긴 것이라 같은 녹음에 같은 점수와 근육 값이 나와요.
+역추정 표를 다시 만들었다면 `python3 tools/export_web_table.py` 로 `web/inverse.json` 을 갱신하세요.
+
+로컬 실행: `cd web && python3 -m http.server 8000` 후 http://localhost:8000
