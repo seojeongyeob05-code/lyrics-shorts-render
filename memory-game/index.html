@@ -418,6 +418,8 @@ const whereLine = room => { const d = SLOTS[S.slotOf[room]]; return [`The ${ROOM
 // Situation 3: numbers written as words. Teens and tens are easy to mix up, so lockers are drawn from those pairs.
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60 };
+// Spellings learners often write; the number still gets through.
+const MISSPELT = { fourty: 'forty', fiveteen: 'fifteen', fivteen: 'fifteen', fivety: 'fifty', sixtee: 'sixty', tweleve: 'twelve', twelf: 'twelve' };
 const LOCKERS = [13, 14, 15, 16, 30, 40, 50, 60];
 // Apartment numbers are said floor + "oh" + unit, e.g. 1204 is "twelve oh four".
 const aptWords = a => `${ONES[Math.floor(a / 100)]} oh ${ONES[a % 100]}`;
@@ -434,7 +436,8 @@ function numberIn(text) {
   const digits = t.replace(/[^0-9]/g, '');
   if (digits) return digits;
   let out = '', pendingTen = 0;
-  for (const w of t.split(/[^a-z]+/).filter(Boolean)) {
+  for (let w of t.split(/[^a-z]+/).filter(Boolean)) {
+    w = MISSPELT[w] || w;
     if (w in TENS) { if (pendingTen) out += pendingTen; pendingTen = TENS[w]; continue; }
     const i = w === 'oh' ? 0 : ONES.indexOf(w);
     if (i < 0) continue;
@@ -1213,9 +1216,9 @@ function parse(text) {
   if (has(/\b(soy|soya|skim|coconut|lactose)\b/)) out.add('mx:' + t.match(/\b(soy|soya|skim|coconut|lactose)\b/)[1]);
   if (has(/\boat\b/)) out.add('m:oat');
   if (has(/\balmond\b/)) out.add('m:almond');
-  if (has(/\b(regular|whole|normal|plain) ?(milk)?\b/)) out.add('m:regular');
+  if (has(/\b(regular|whole|normal|plain|dairy) ?(milk)?\b|\bcow'?s milk\b/)) out.add('m:regular');
   if (has(/\b(to go|take ?out|takeaway|take away|carry out)\b/)) out.add('h:togo');
-  else if (has(/\b(for )?here\b/)) out.add('h:here');
+  else if (has(/\b(for )?here\b|\b(to stay|dine in|eat in|sit in|stay in)\b/)) out.add('h:here');
   for (const w in GLOSSARY) if (has(new RegExp('\\b' + w + '\\b'))) out.add('g:' + w);
   return out;
 }
@@ -2060,6 +2063,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-13', '카페에서 "to stay", "dine in"(여기서 마실게요), "dairy milk"(일반 우유)도 알아들어요. 보관함 번호는 "fourty"처럼 철자가 틀려도 통해요.'],
   ['2026-12-12', '택배 보관함에 "locker 14 code 0860"처럼 번호와 비밀번호를 한 번에 넣어도 돼요.'],
   ['2026-12-11', '"All right, it\'s straight ahead"를 오른쪽으로 잘못 알아듣던 문제와, 택배를 물으며 호수를 같이 말해도 또 묻던 문제를 고쳤어요.'],
   ['2026-12-10', '번역기를 한 번도 안 쓰고 해결한 상황은 상황 카드에 "번역기 없이 해결 ✓"로 남아요.'],

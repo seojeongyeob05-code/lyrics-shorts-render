@@ -24,6 +24,12 @@ const CASES = [
   ['fixWords', 'the tap is dripping', r => r.obj === 'sink' && r.prob === 'leak', 'dripping tap'],
   ['fixWords', 'the light keeps blinking', r => r.obj === 'light' && r.prob === 'flicker', 'blinking light'],
   ['fixWords', 'water is everywhere in the bathroom', r => r.place && r.prob === 'leak', 'water everywhere'],
+  ['parse', 'to stay, please', r => r.includes('h:here'), 'to stay = for here'],
+  ['parse', "I'll dine in", r => r.includes('h:here'), 'dine in = for here'],
+  ['parse', 'with dairy milk', r => r.includes('m:regular'), 'dairy milk = regular'],
+  ['parse', "cow's milk please", r => r.includes('m:regular'), "cow's milk = regular"],
+  ['numberIn', 'locker fourty', r => r === '40', 'fourty = 40'],
+  ['numberIn', 'fiveteen', r => r === '15', 'fiveteen = 15'],
   ['numberIn', 'one three', r => r === '13', 'one three = 13'],
   ['numberIn', 'twelve oh four', r => r === '1204', 'twelve oh four'],
 ];
