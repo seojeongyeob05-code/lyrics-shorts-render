@@ -81,8 +81,9 @@ export function createAuth(db, config, { onUserCreated } = {}) {
 
   function startSession(req, res, userId) {
     const token = crypto.randomBytes(32).toString('hex');
-    db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-      .run(sha256(token), userId, Date.now() + maxAge);
+    const now = Date.now();
+    db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at, created_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(sha256(token), userId, now + maxAge, now, req.ip ?? null, String(req.get('user-agent') ?? '').slice(0, 300) || null);
     setCookie(req, res, token);
   }
 
@@ -183,6 +184,34 @@ export function createAuth(db, config, { onUserCreated } = {}) {
     const { changes } = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
       .run(req.user.id, sha256(readCookie(req, COOKIE)));
     console.log(`비밀번호를 바꿨습니다: ${forLog(req.user.username)} (IP ${forLog(req.ip)}, 다른 로그인 ${changes}곳 끊음)`);
+    res.json({ signedOutSessions: changes });
+  });
+
+  // 로그인된 기기: 목록 보기, 하나 끊기, 이 브라우저만 남기고 모두 끊기
+  const currentHash = (req) => sha256(readCookie(req, COOKIE) ?? '');
+  router.get('/sessions', requireAuth, (req, res) => {
+    const rows = db.prepare(`
+      SELECT rowid AS id, token_hash, created_at, ip, user_agent FROM sessions
+      WHERE user_id = ? AND expires_at > ? ORDER BY created_at IS NULL, created_at DESC
+    `).all(req.user.id, Date.now());
+    const mine = currentHash(req);
+    res.json(rows.map((r) => ({
+      id: r.id, createdAt: r.created_at, ip: r.ip, userAgent: r.user_agent, current: r.token_hash === mine,
+    })));
+  });
+
+  router.delete('/sessions/:id', requireAuth, (req, res) => {
+    const row = db.prepare('SELECT token_hash FROM sessions WHERE rowid = ? AND user_id = ?').get(Number(req.params.id), req.user.id);
+    if (!row) return res.status(404).json({ error: '이미 로그아웃된 기기입니다' });
+    if (row.token_hash === currentHash(req)) return res.status(400).json({ error: '지금 쓰는 기기는 로그아웃 버튼으로 나가세요' });
+    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(row.token_hash);
+    console.log(`다른 기기 로그아웃: ${forLog(req.user.username)} (IP ${forLog(req.ip)})`);
+    res.status(204).end();
+  });
+
+  router.post('/sessions/sign-out-others', requireAuth, (req, res) => {
+    const { changes } = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(req.user.id, currentHash(req));
+    console.log(`다른 기기 모두 로그아웃: ${forLog(req.user.username)} (IP ${forLog(req.ip)}, ${changes}곳)`);
     res.json({ signedOutSessions: changes });
   });
 

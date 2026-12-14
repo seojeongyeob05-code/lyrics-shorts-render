@@ -57,6 +57,11 @@ function migrate(db) {
   if (!trackColumns.includes('play_count')) db.exec('ALTER TABLE tracks ADD COLUMN play_count INTEGER NOT NULL DEFAULT 0');
   if (!trackColumns.includes('last_played_at')) db.exec('ALTER TABLE tracks ADD COLUMN last_played_at INTEGER');
   db.exec('CREATE INDEX IF NOT EXISTS idx_tracks_hash ON tracks(hash)');
+  // 로그인된 기기 목록용: 언제·어디서·어떤 브라우저로 로그인했는지 (예전 세션은 비어 있음)
+  const sessionColumns = db.prepare('PRAGMA table_info(sessions)').all().map((c) => c.name);
+  if (!sessionColumns.includes('created_at')) db.exec('ALTER TABLE sessions ADD COLUMN created_at INTEGER');
+  if (!sessionColumns.includes('ip')) db.exec('ALTER TABLE sessions ADD COLUMN ip TEXT');
+  if (!sessionColumns.includes('user_agent')) db.exec('ALTER TABLE sessions ADD COLUMN user_agent TEXT');
 }
 
 export function openDb(file) {

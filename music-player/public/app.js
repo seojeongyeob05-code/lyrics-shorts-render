@@ -9,6 +9,7 @@ import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo }
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction } from './shortcuts.js';
 import { parseM3u, matchEntries, decodeText } from './m3u.js';
+import { describeDevice } from './devices.js';
 import { NARROW_QUERY, tapZone, shouldDismissPanel, tapOnlyClosesMenu } from './panel-dismiss.js';
 
 // ───────────── 유틸 ─────────────
@@ -1592,8 +1593,40 @@ function showShortcuts() {
 
 $('#shortcut-help').addEventListener('click', showShortcuts);
 
-// 비밀번호 바꾸기 (사이드바 아래 아이디를 누르면 열림)
-$('#username').addEventListener('click', safe(async () => {
+// 계정 창 (사이드바 아래 아이디를 누르면 열림): 로그인된 기기 보기·끊기, 비밀번호 바꾸기
+// 인터넷에 열어 둔 서버라면 모르는 기기가 있는지 여기서 확인하고 바로 끊을 수 있다.
+async function showAccount() {
+  const dlg = $('#dialog');
+  const list = h('div', { class: 'device-list' });
+  const others = h('button', { type: 'button', class: 'btn', hidden: true }, '다른 기기 모두 로그아웃');
+  const render = async () => {
+    const sessions = await api('GET', '/api/auth/sessions');
+    list.replaceChildren(...sessions.map((s) => h('div', { class: 'device' },
+      h('div', { class: 'device-text' },
+        h('div', { class: 'device-name' }, describeDevice(s.userAgent), s.current ? h('span', { class: 'device-current' }, '지금 이 기기') : null),
+        h('div', { class: 'muted' }, [s.createdAt ? `${timeAgo(s.createdAt)} 로그인` : '예전 로그인 (기록 없음)', s.ip ? `IP ${s.ip}` : null].filter(Boolean).join(' · '))),
+      s.current ? null : h('button', {
+        type: 'button', class: 'link danger', 'aria-label': `${describeDevice(s.userAgent)} 로그아웃`,
+        onclick: safe(async () => { await api('DELETE', `/api/auth/sessions/${s.id}`); await render(); }),
+      }, '로그아웃'))));
+    others.hidden = sessions.filter((s) => !s.current).length === 0;
+  };
+  others.addEventListener('click', safe(async () => {
+    const { signedOutSessions } = await api('POST', '/api/auth/sessions/sign-out-others');
+    toast(`다른 기기 ${signedOutSessions}곳을 로그아웃했습니다`);
+    await render();
+  }));
+  await render();
+  const result = await openDialog(`계정 · ${state.user.username}`, [
+    h('p', { class: 'dialog-hint' }, '이 계정으로 로그인된 기기입니다. 모르는 기기가 있으면 로그아웃하고 비밀번호를 바꾸세요.'),
+    list,
+    h('div', { class: 'account-actions' }, others,
+      h('button', { type: 'button', class: 'btn', onclick: () => dlg.close('password') }, '비밀번호 바꾸기…')),
+  ], { ok: false, cancelLabel: '닫기' });
+  if (result === 'password') await changePassword();
+}
+
+async function changePassword() {
   const field = (label, name, autocomplete) => h('label', {}, label,
     h('input', { type: 'password', name, autocomplete, required: true, minlength: name === 'current' ? null : 8 }));
   const fields = [
@@ -1606,7 +1639,8 @@ $('#username').addEventListener('click', safe(async () => {
   if (value('next') !== value('confirm')) return toast('새 비밀번호와 확인이 서로 다릅니다');
   const { signedOutSessions } = await api('POST', '/api/auth/password', { currentPassword: value('current'), newPassword: value('next') });
   toast(`비밀번호를 바꿨습니다${signedOutSessions ? ` (다른 곳의 로그인 ${signedOutSessions}개를 끊었습니다)` : ''}`, 5000);
-}));
+}
+$('#username').addEventListener('click', safe(showAccount));
 
 // 볼륨 슬라이더나 스피커 아이콘 위에서 마우스 휠을 굴리면 볼륨 조절
 for (const el of [$('#volume'), $('#btn-mute')]) {
