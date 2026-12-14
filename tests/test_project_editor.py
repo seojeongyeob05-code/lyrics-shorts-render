@@ -76,6 +76,11 @@ class ProjectEditorTest(unittest.TestCase):
         self.assertEqual(styles.style_from_dict(m["p"]["style"], ".").max_rows, 2)
         self.assertEqual((m["back"], m["ignored"]), ("2", ""))
 
+    def test_audio_fade(self):
+        f = self.r["fade"]
+        self.assertEqual(f["p"], {"lyrics": "a.lrc", "audio_fade": 0})  # 0(끔)도 저장
+        self.assertEqual((f["big"], f["back"], f["none"]), (10, "2.5", False))
+
 
 if __name__ == "__main__":
     unittest.main()

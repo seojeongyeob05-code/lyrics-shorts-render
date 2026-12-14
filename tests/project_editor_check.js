@@ -48,6 +48,12 @@ const path = require("path");
     const off = Project.fromForm({ lyrics: "a.lrc", max_rows: "0" });
     return { p, off, back: Project.toForm(p).max_rows, ignored: Project.toForm({ style: { max_rows: 9 } }).max_rows };
   });
+  out.fade = await page.evaluate(() => {
+    const p = Project.fromForm({ lyrics: "a.lrc", audio_fade: "0" });
+    return { p, big: Project.fromForm({ lyrics: "a.lrc", audio_fade: "99" }).audio_fade,
+             back: Project.toForm({ lyrics: "a.lrc", audio_fade: 2.5 }).audio_fade,
+             none: "audio_fade" in Project.fromForm({ lyrics: "a.lrc", audio_fade: "" }) };
+  });
   out.overflowX = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   out.errors = errors;
   require("fs").writeFileSync(process.argv[3], JSON.stringify(out));

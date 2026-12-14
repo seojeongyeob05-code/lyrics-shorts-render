@@ -152,7 +152,8 @@ def _render_segments(args, lyrics, segments, paths, opts, renderer) -> None:
             levels = audio.load_levels(args.audio, start, duration, opts.fps,
                                        renderer.style.viz_bands)
         # 곡 중간에서 자른 쪽만 음원을 부드럽게: 시작이 0초면 페이드 인 없음, 곡 끝까지면 페이드 아웃 없음
-        fade = max(0.0, getattr(args, "audio_fade", 1.0))
+        fade = getattr(args, "audio_fade", None)
+        fade = 1.0 if fade is None else max(0.0, fade)
         opts = dataclasses.replace(
             opts, fade_in=min(fade, 0.3) if start > 0 else 0.0,
             fade_out=fade if start + duration < lyrics.lines[-1].end - 0.05 else 0.0)
@@ -458,7 +459,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--duration", type=parse_times,
                    help="길이 (기본: 곡 끝까지). 하나면 모든 구간 공통, 여러 개면 구간마다: 20,15")
     r.add_argument("--fps", type=int)
-    r.add_argument("--audio-fade", type=float, default=1.0, metavar="초",
+    r.add_argument("--audio-fade", type=float, metavar="초",
                    help="곡 중간에서 자를 때 끝 소리를 줄이는 시간(기본 1초, 0이면 끔). 시작은 0.3초 이하로 짧게")
     r.add_argument("--preview", action="store_true",
                    help="빠른 미리보기: 절반 해상도·15fps, 기본 출력 이름 *.preview.mp4")
@@ -518,7 +519,7 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-_DEFAULTS = {"style": "default", "start": [0.0], "fps": 30}
+_DEFAULTS = {"style": "default", "start": [0.0], "fps": 30, "audio_fade": 1.0}
 
 
 def resolve_args(args) -> argparse.Namespace:
@@ -533,7 +534,7 @@ def resolve_args(args) -> argparse.Namespace:
         args.project_dir, args.stem = project.pop("_base"), project.pop("_stem")
         args.lrc = project.pop("lyrics")
         for key, value in project.items():
-            if hasattr(args, key) and getattr(args, key) in (None, False):  # 명령줄 옵션이 우선
+            if hasattr(args, key) and (getattr(args, key) is None or getattr(args, key) is False):  # 명령줄 옵션이 우선(0도 값)
                 setattr(args, key, value)
     else:
         args.stem = os.path.splitext(args.lrc)[0]

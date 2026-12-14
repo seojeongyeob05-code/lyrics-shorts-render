@@ -67,6 +67,7 @@
       <label>시작(여러 개면 쉼표)<input id="start" placeholder="0:45, 1:30"></label>
       <label>길이(초)<input id="duration" placeholder="30"></label>
     </div>
+    <label>끝 소리 줄이기(초)<input id="audio_fade" type="number" min="0" max="10" step="0.5" placeholder="기본 1초, 0이면 끔"></label>
     <div class="err" id="timeErr"></div>
     <p class="hint">시작을 여러 개 쓰면 쇼츠가 여러 개 만들어져요. 비우면 곡 처음부터 끝까지. 어디를 자를지 모르겠으면
       <code>python3 -m shorts suggest 노래.json</code></p>
@@ -127,6 +128,8 @@ const Project = {
     if (starts.length === 1) out.start = starts[0];
     if (starts.length > 1) out.start = starts;
     if (v.duration) out.duration = isNaN(Number(v.duration)) ? v.duration : Number(v.duration);
+    if (v.audio_fade !== "" && v.audio_fade !== undefined && !isNaN(Number(v.audio_fade)))
+      out.audio_fade = Math.min(10, Math.max(0, Number(v.audio_fade)));
     const style = {};
     if (v.font_size) style.font_size = Math.round(Number(v.font_size));
     if (v.center_y !== "" && v.center_y !== undefined) style.center_y = Number(v.center_y);
@@ -146,7 +149,8 @@ const Project = {
     const v = { lyrics: p.lyrics || "", audio: p.audio || "", bg: p.bg || "", cover: p.cover || "",
                 title: p.title || "", artist: p.artist || "",
                 start: Array.isArray(p.start) ? p.start.join(", ") : (p.start ?? "") + "",
-                duration: p.duration ?? "", preset: "default", font_size: "", center_y: "",
+                duration: p.duration ?? "", audio_fade: typeof p.audio_fade === "number" ? String(p.audio_fade) : "",
+                preset: "default", font_size: "", center_y: "",
                 use_color: false, text_color: "#ffffff", transition: "", reveal: "", max_rows: "",
                 visualizer: false, hide_next: false };
     const st = p.style;
@@ -167,7 +171,7 @@ const Project = {
 };
 
 const $ = id => document.getElementById(id);
-const FIELDS = ["lyrics", "audio", "bg", "cover", "title", "artist", "start", "duration", "preset",
+const FIELDS = ["lyrics", "audio", "bg", "cover", "title", "artist", "start", "duration", "audio_fade", "preset",
                 "font_size", "center_y", "text_color", "transition", "reveal", "max_rows"];
 const CHECKS = ["use_color", "visualizer", "hide_next"];
 

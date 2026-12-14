@@ -145,6 +145,16 @@ class CliTest(unittest.TestCase):
 
         self.assertLess(tail_ratio(), 0.4)  # 끝 소리가 줄어든다
         self.assertGreater(tail_ratio("--audio-fade", "0"), 0.8)  # 끄면 그대로
+        # 곡 설정 파일의 audio_fade: 0도 그대로 쓰이고, 명령줄 값이 우선
+        proj = os.path.join(self.dir, "p.json")
+        with open(proj, "w") as f:
+            json.dump({"lyrics": "song.lrc", "audio_fade": 0}, f)
+        args = cli.resolve_args(cli.build_parser().parse_args(["render", proj]))
+        self.assertEqual(args.audio_fade, 0)
+        args = cli.resolve_args(cli.build_parser().parse_args(["render", proj, "--audio-fade", "2"]))
+        self.assertEqual(args.audio_fade, 2)
+        args = cli.resolve_args(cli.build_parser().parse_args(["render", self.lrc]))
+        self.assertEqual(args.audio_fade, 1.0)
 
     @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg 없음")
     def test_preview_is_half_size_and_15fps(self):
