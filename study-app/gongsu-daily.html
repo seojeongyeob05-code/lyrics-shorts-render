@@ -1685,13 +1685,6 @@ c: 유도: $y_p = u_1y_1 + u_2y_2$ 로 두고 $u_1'y_1 + u_2'y_2 = 0$ 을 가정
 c: 미정계수법과 매개변수법의 $y_p$ 는 다를 수 있어요. 차이가 제차해 꼴이라 일반해는 항상 같아요 (강의 예제 1).
 c: $r = r_1 + r_2$ 면 $r_1$ 은 미정계수법, $r_2$ 는 매개변수법으로 따로 구해 더해도 돼요 (Q&A 2번). 고계나 항이 많은 $r$ 은 미정계수법, 대부분의 2계·복잡한 $r$ 은 매개변수법이 편해요 (Q&A 1번).
 Q mc
-q: 미정계수법으로는 풀기 어려워서 매개변수 변환법을 써야 하는 우변은?
-a: $\tan x$
-w: $e^{3x}$
-w: $x^2$
-w: $\sin x$
-e: $\tan x$ 는 미분할수록 새로운 꼴이 계속 나와서 유한한 추측식이 없어요. 강의 연습문제 343번처럼 $y'' + y = \tan x$ 는 매개변수 변환법으로 풀어요. 나머지는 14강 기본규칙 표에 있어요.
-Q mc
 q: 매개변수 변환법의 $y_p$ 공식은?
 a: $-y_1\int\dfrac{y_2r}{W}dx + y_2\int\dfrac{y_1r}{W}dx$
 w: $y_1\int\dfrac{y_2r}{W}dx + y_2\int\dfrac{y_1r}{W}dx$
@@ -1741,6 +1734,13 @@ w: $\sec x\tan x$
 w: $x\sin x$
 e: $y_1 = \cos x,\; y_2 = \sin x,\; W = 1$. $-\cos x\int\tan x\,dx + \sin x\int 1\,dx = \cos x\ln|\cos x| + x\sin x$ (강의 예제 2). $\int\tan x\,dx = -\ln|\cos x|$ 의 부호를 놓치기 쉬워요.
 Q mc
+q: $y'' + y = \tan x$ 의 $y_p$ 는?
+a: $-\cos x\ln|\sec x + \tan x|$
+w: $\cos x\ln|\sec x + \tan x|$
+w: $-\sin x\ln|\sec x + \tan x|$
+w: $-\cos x\ln|\cos x|$
+e: $\tan x$ 는 미분할수록 새 꼴이 나와 미정계수법 틀이 없어서 매개변수법이에요 (해설 343번). $y_1 = \cos x,\; y_2 = \sin x,\; W = 1$. $-\cos x\int\frac{\sin^2 x}{\cos x}dx + \sin x\int\sin x\,dx$ 에서 $\frac{\sin^2 x}{\cos x} = \sec x - \cos x$, $\int\sec x = \ln|\sec x + \tan x|$. $\sin x$ 항들은 서로 지워져서 $-\cos x\ln|\sec x + \tan x|$ 만 남아요. 공식 앞의 $-$ 를 빼먹으면 부호 오답, $\int\sec x$ 를 $\int\tan x$ 와 헷갈리면 $\ln|\cos x|$ 오답이에요.
+Q mc
 q: $y'' + y = \cos x$ 를 미정계수법으로 풀면 $y_p = \dfrac{x}{2}\sin x$, 매개변수법으로 풀면 $y_p = \dfrac{x}{2}\sin x + \dfrac{1}{4}\cos x$ 가 나와요. 어떻게 된 걸까요?
 a: 둘 다 맞다. 차이 $\dfrac14\cos x$ 가 제차해라 일반해는 같다
 w: 매개변수법 계산이 틀렸다
@@ -1752,7 +1752,7 @@ q: $y'' - 2y' + y = \dfrac{e^{x}}{x}$ 에서 $y_1 = e^{x},\; y_2 = xe^{x}$ 의 �
 a: 2
 e: $W = e^{x}(e^{x} + xe^{x}) - e^{x}\cdot xe^{x} = e^{2x}$. 중근이라 두 번째 해가 $xe^{x}$ 예요.
 Q mc
-q: 위 식 $y'' - 2y' + y = \dfrac{e^{x}}{x}$ 의 $y_p$ 는? (제차해와 겹치는 항은 뺀다)
+q: $y'' - 2y' + y = \dfrac{e^{x}}{x}$ 의 $y_p$ 는? (제차해와 겹치는 항은 뺀다)
 a: $xe^{x}\ln x$
 w: $e^{x}\ln x$
 w: $xe^{x}$
