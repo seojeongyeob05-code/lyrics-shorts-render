@@ -163,6 +163,23 @@ def _render_segments(args, lyrics, segments, paths, opts, renderer) -> None:
         if progress:
             progress.done()
         print(f"{out}  ({duration:.1f}s, 그린 프레임 {drawn}장, {time.perf_counter() - t0:.1f}s 소요)")
+        max_mb = getattr(args, "max_mb", None)
+        if max_mb:
+            shrink_for_upload(out, max_mb)
+
+
+def shrink_for_upload(path: str, max_mb: float) -> list[str]:
+    """path가 max_mb보다 크면 fit으로 *.small.mp4(또는 조각)를 만든다. 원본은 그대로 둔다."""
+    from .fit import fit
+
+    size = os.path.getsize(path)
+    if size <= max_mb * 1_000_000:
+        print(f"  → {size / 1e6:.2f}MB, {max_mb:g}MB 안이라 그대로 올릴 수 있어요")
+        return [path]
+    paths = fit(path, int(max_mb * 1_000_000))
+    for p in paths:
+        print(f"  → 올리기용 {p}  ({os.path.getsize(p) / 1e6:.2f}MB)")
+    return paths
 
 
 def warn_overlaps(renderer, lyrics, times, offset: float = 0.0) -> int:
@@ -459,6 +476,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--duration", type=parse_times,
                    help="길이 (기본: 곡 끝까지). 하나면 모든 구간 공통, 여러 개면 구간마다: 20,15")
     r.add_argument("--fps", type=int)
+    r.add_argument("--max-mb", type=float, metavar="MB",
+                   help="렌더 후 이 크기보다 크면 올리기용 *.small.mp4도 만들기(fit과 같음, 예: 2.9)")
     r.add_argument("--audio-fade", type=float, metavar="초",
                    help="곡 중간에서 자를 때 끝 소리를 줄이는 시간(기본 1초, 0이면 끔). 시작은 0.3초 이하로 짧게")
     r.add_argument("--preview", action="store_true",

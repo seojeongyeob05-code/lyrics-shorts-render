@@ -157,6 +157,23 @@ class CliTest(unittest.TestCase):
         self.assertEqual(args.audio_fade, 1.0)
 
     @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg 없음")
+    def test_max_mb_makes_upload_copy_only_when_needed(self):
+        out = os.path.join(self.dir, "m.mp4")
+        msg = self.run_cli("render", self.lrc, "--duration", "3", "--fps", "10", "--preview",
+                           "-o", out, "--max-mb", "5")
+        self.assertIn("그대로 올릴 수 있어요", msg)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "m.small.mp4")))
+        limit = os.path.getsize(out) * 0.6 / 1e6  # 원본보다 작은 한도 → 올리기용을 만든다
+        msg = self.run_cli("render", self.lrc, "--duration", "3", "--fps", "10", "--preview",
+                           "-o", out, "--max-mb", f"{limit:.4f}")
+        made = [l.split()[2] for l in msg.splitlines() if "올리기용" in l]
+        self.assertTrue(made)  # 아주 작은 한도라 조각이 될 수도 있다
+        for path in made:
+            self.assertTrue(os.path.basename(path).startswith("m.small"))
+            self.assertLessEqual(os.path.getsize(path), limit * 1e6)
+        self.assertTrue(os.path.exists(out))  # 원본은 남긴다
+
+    @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg 없음")
     def test_preview_is_half_size_and_15fps(self):
         msg = self.run_cli("render", self.lrc, "--duration", "2", "--preview")
         out = os.path.join(self.dir, "song.preview.mp4")
