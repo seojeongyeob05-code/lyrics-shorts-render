@@ -63,6 +63,8 @@ export function forLog(value, max = 64) {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
+export const SEEN_EVERY = 60 * 60 * 1000; // 마지막 사용 시각을 적는 간격 (1시간)
+
 export function createAuth(db, config, { onUserCreated } = {}) {
   const limiter = createLoginLimiter();
 
@@ -82,8 +84,9 @@ export function createAuth(db, config, { onUserCreated } = {}) {
   function startSession(req, res, userId) {
     const token = crypto.randomBytes(32).toString('hex');
     const now = Date.now();
-    db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at, created_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(sha256(token), userId, now + maxAge, now, req.ip ?? null, String(req.get('user-agent') ?? '').slice(0, 300) || null);
+    db.prepare(`INSERT INTO sessions (token_hash, user_id, expires_at, created_at, ip, user_agent, last_seen_at, last_ip)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(sha256(token), userId, now + maxAge, now, req.ip ?? null, String(req.get('user-agent') ?? '').slice(0, 300) || null, now, req.ip ?? null);
     setCookie(req, res, token);
   }
 
@@ -94,7 +97,7 @@ export function createAuth(db, config, { onUserCreated } = {}) {
     if (token) {
       const now = Date.now();
       const row = db.prepare(`
-        SELECT u.id, u.username, s.token_hash, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id
+        SELECT u.id, u.username, s.token_hash, s.expires_at, s.last_seen_at FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ? AND s.expires_at > ?
       `).get(sha256(token), now);
       if (row) {
@@ -102,6 +105,10 @@ export function createAuth(db, config, { onUserCreated } = {}) {
         if (row.expires_at - now < maxAge / 2) {
           db.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?').run(now + maxAge, row.token_hash);
           setCookie(req, res, token);
+        }
+        // 기기 목록의 "마지막 사용": 요청마다 쓰지 않고 한 시간에 한 번만 적는다.
+        if (!row.last_seen_at || now - row.last_seen_at >= SEEN_EVERY) {
+          db.prepare('UPDATE sessions SET last_seen_at = ?, last_ip = ? WHERE token_hash = ?').run(now, req.ip ?? null, row.token_hash);
         }
       }
     }
@@ -191,12 +198,13 @@ export function createAuth(db, config, { onUserCreated } = {}) {
   const currentHash = (req) => sha256(readCookie(req, COOKIE) ?? '');
   router.get('/sessions', requireAuth, (req, res) => {
     const rows = db.prepare(`
-      SELECT rowid AS id, token_hash, created_at, ip, user_agent FROM sessions
-      WHERE user_id = ? AND expires_at > ? ORDER BY created_at IS NULL, created_at DESC
+      SELECT rowid AS id, token_hash, created_at, ip, user_agent, last_seen_at, last_ip FROM sessions
+      WHERE user_id = ? AND expires_at > ? ORDER BY COALESCE(last_seen_at, created_at) IS NULL, COALESCE(last_seen_at, created_at) DESC, created_at DESC
     `).all(req.user.id, Date.now());
     const mine = currentHash(req);
     res.json(rows.map((r) => ({
       id: r.id, createdAt: r.created_at, ip: r.ip, userAgent: r.user_agent, current: r.token_hash === mine,
+      lastSeenAt: r.last_seen_at, lastIp: r.last_ip,
     })));
   });
 

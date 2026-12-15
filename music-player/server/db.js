@@ -62,6 +62,8 @@ function migrate(db) {
   if (!sessionColumns.includes('created_at')) db.exec('ALTER TABLE sessions ADD COLUMN created_at INTEGER');
   if (!sessionColumns.includes('ip')) db.exec('ALTER TABLE sessions ADD COLUMN ip TEXT');
   if (!sessionColumns.includes('user_agent')) db.exec('ALTER TABLE sessions ADD COLUMN user_agent TEXT');
+  if (!sessionColumns.includes('last_seen_at')) db.exec('ALTER TABLE sessions ADD COLUMN last_seen_at INTEGER');
+  if (!sessionColumns.includes('last_ip')) db.exec('ALTER TABLE sessions ADD COLUMN last_ip TEXT');
 }
 
 export function openDb(file) {

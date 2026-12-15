@@ -9,7 +9,7 @@ import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo }
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction } from './shortcuts.js';
 import { parseM3u, matchEntries, decodeText } from './m3u.js';
-import { describeDevice } from './devices.js';
+import { describeDevice, deviceDetail } from './devices.js';
 import { NARROW_QUERY, tapZone, shouldDismissPanel, tapOnlyClosesMenu } from './panel-dismiss.js';
 
 // ───────────── 유틸 ─────────────
@@ -1604,7 +1604,7 @@ async function showAccount() {
     list.replaceChildren(...sessions.map((s) => h('div', { class: 'device' },
       h('div', { class: 'device-text' },
         h('div', { class: 'device-name' }, describeDevice(s.userAgent), s.current ? h('span', { class: 'device-current' }, '지금 이 기기') : null),
-        h('div', { class: 'muted' }, [s.createdAt ? `${timeAgo(s.createdAt)} 로그인` : '예전 로그인 (기록 없음)', s.ip ? `IP ${s.ip}` : null].filter(Boolean).join(' · '))),
+        h('div', { class: 'muted' }, deviceDetail(s, timeAgo))),
       s.current ? null : h('button', {
         type: 'button', class: 'link danger', 'aria-label': `${describeDevice(s.userAgent)} 로그아웃`,
         onclick: safe(async () => { await api('DELETE', `/api/auth/sessions/${s.id}`); await render(); }),

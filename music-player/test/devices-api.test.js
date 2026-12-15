@@ -7,7 +7,7 @@ import { createApp, loadConfig } from '../server/index.js';
 import { openDb } from '../server/db.js';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'music-player-devices-'));
-const { app } = createApp(loadConfig({ DATA_DIR: dir, AUTO_BACKUP_KEEP: '0' }));
+const { app, db } = createApp(loadConfig({ DATA_DIR: dir, AUTO_BACKUP_KEEP: '0' }));
 const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
 const base = `http://127.0.0.1:${server.address().port}`;
 after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -39,6 +39,23 @@ test('로그인된 기기 목록: 언제·어디서·어떤 브라우저인지�
     assert.match(s.ip, /127\.0\.0\.1/);
     assert.equal(s.token_hash, undefined, '토큰 정보는 내보내지 않는다');
   }
+});
+
+test('마지막 사용: 한 시간에 한 번만 적고, 오래된 기록은 쓰는 순간 지금 시각·IP로 바꾼다', async () => {
+  const seen = () => db.prepare('SELECT rowid AS id, last_seen_at, last_ip FROM sessions ORDER BY rowid').all();
+  const before = seen();
+  for (const r of before) assert.ok(Math.abs(r.last_seen_at - Date.now()) < 60_000, '로그인 때 적어 둔다');
+  await call(phone, 'GET', '/api/auth/status');
+  assert.deepEqual(seen(), before, '한 시간 안이면 다시 쓰지 않는다');
+  const phoneId = (await (await call(phone, 'GET', '/api/auth/sessions')).json()).find((s) => s.current).id;
+  db.prepare('UPDATE sessions SET last_seen_at = ?, last_ip = ? WHERE rowid = ?').run(Date.now() - 3 * 60 * 60 * 1000, '203.0.113.9', phoneId);
+  await call(phone, 'GET', '/api/auth/status');
+  const row = seen().find((r) => r.id === phoneId);
+  assert.ok(Math.abs(row.last_seen_at - Date.now()) < 60_000);
+  assert.match(row.last_ip, /127\.0\.0\.1/);
+  const list = await (await call(pc, 'GET', '/api/auth/sessions')).json();
+  assert.equal(list[0].id, phoneId, '가장 최근에 쓴 기기가 맨 위');
+  assert.ok(list.every((s) => typeof s.lastSeenAt === 'number' && s.lastIp));
 });
 
 test('다른 기기 하나 로그아웃: 그 기기만 끊기고, 지금 기기는 이 방법으로 못 끊는다', async () => {
