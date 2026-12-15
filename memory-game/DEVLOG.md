@@ -2,6 +2,20 @@
 
 배포 링크(비공개): https://claude.ai/artifact/JwYf98yBEL1xhmtUwnTyhv (매일 같은 링크에 재배포)
 
+## 2026-12-15 (46일차)
+
+### 한 일
+- **표현 점검, 상황 4·5(버그 수정)**(어제 적어둔 할 일). 학습자가 쓸 법한 말 26개를 넣어봤더니 못 알아듣는 게 있었다.
+  - 길 안내(상황 4): **"keep going", "go down the hall"이 방향으로 통하지 않았다.** 이제 직진이다. "go down the hall and turn left"는 "앞쪽 왼편"이다.
+  - 고장 신고(상황 5): **"the light is flashing", "the lights keep going off"(깜빡임), "the faucet won't stop running", "there's a puddle"(물 샘)을 몰랐다.** 이제 알아듣는다. "won't stop"은 수도꼭지·물과 함께 쓸 때만 물 샘으로 본다. 그래서 "the light won't stop flickering"은 그대로 깜빡임이다.
+  - 그대로 둔 것: "it's behind you", "turn back". 지도에 뒤쪽 방이 없어서다. "the bulb is dead"는 전등만 알아듣고, 청소부가 어떻게 고장 났는지 되묻는다.
+- 표현 점검 테스트에 8문장을 추가했다(38/38). "새 소식"에 한 줄 추가. `tests/run.sh` 28개 통과.
+
+### 다음 할 일
+- 실제 기기에서 효과음 크기·느낌과 키보드 동작 확인(사용자 피드백 필요)
+- 사용자에게: 플레이 후 도감의 "못 알아들은 내 말" 목록을 복사해서 보내주면 반영하기
+- 상황 1(지갑)에서 학습자가 쓸 법한 다른 표현 찔러보기. 예: "I dropped my wallet", 지갑 모양·브랜드 묘사
+
 ## 2026-12-14 (45일차)
 
 ### 한 일
