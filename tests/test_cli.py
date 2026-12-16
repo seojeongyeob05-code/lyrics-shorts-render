@@ -155,6 +155,11 @@ class CliTest(unittest.TestCase):
         self.assertEqual(args.audio_fade, 2)
         args = cli.resolve_args(cli.build_parser().parse_args(["render", self.lrc]))
         self.assertEqual(args.audio_fade, 1.0)
+        with open(proj, "w") as f:
+            json.dump({"lyrics": "song.lrc", "max_mb": 2.9}, f)
+        self.assertEqual(cli.resolve_args(cli.build_parser().parse_args(["render", proj])).max_mb, 2.9)
+        self.assertEqual(cli.resolve_args(cli.build_parser().parse_args(
+            ["render", proj, "--max-mb", "1.5"])).max_mb, 1.5)
 
     @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg 없음")
     def test_max_mb_makes_upload_copy_only_when_needed(self):

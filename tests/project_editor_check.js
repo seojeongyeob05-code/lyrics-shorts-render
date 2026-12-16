@@ -54,6 +54,11 @@ const path = require("path");
              back: Project.toForm({ lyrics: "a.lrc", audio_fade: 2.5 }).audio_fade,
              none: "audio_fade" in Project.fromForm({ lyrics: "a.lrc", audio_fade: "" }) };
   });
+  out.maxMb = await page.evaluate(() => ({
+    p: Project.fromForm({ lyrics: "a.lrc", max_mb: "2.9" }).max_mb,
+    zero: "max_mb" in Project.fromForm({ lyrics: "a.lrc", max_mb: "0" }),
+    back: Project.toForm({ lyrics: "a.lrc", max_mb: 2.9 }).max_mb,
+  }));
   out.overflowX = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   out.errors = errors;
   require("fs").writeFileSync(process.argv[3], JSON.stringify(out));

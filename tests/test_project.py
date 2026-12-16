@@ -55,6 +55,8 @@ class LoadProjectTest(unittest.TestCase):
             ({"lyrics": "a.lrc", "start": "soon"}, "시간은"),
             ({"lyrics": "a.lrc", "fps": 0}, "fps"),
             ({"lyrics": "a.lrc", "audio_fade": -1}, "audio_fade"),
+            ({"lyrics": "a.lrc", "max_mb": 0}, "max_mb"),
+            ({"lyrics": "a.lrc", "max_mb": "3"}, "max_mb"),
             ({"lyrics": "a.lrc", "audio_fade": "1"}, "audio_fade"),
             ({"lyrics": "a.lrc", "audio_fade": True}, "audio_fade"),
             ({"lyrics": "a.lrc", "style": 3}, "style"),

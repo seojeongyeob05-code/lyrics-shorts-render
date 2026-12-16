@@ -81,6 +81,9 @@ class ProjectEditorTest(unittest.TestCase):
         self.assertEqual(f["p"], {"lyrics": "a.lrc", "audio_fade": 0})  # 0(끔)도 저장
         self.assertEqual((f["big"], f["back"], f["none"]), (10, "2.5", False))
 
+    def test_max_mb(self):
+        self.assertEqual(self.r["maxMb"], {"p": 2.9, "zero": False, "back": "2.9"})
+
 
 if __name__ == "__main__":
     unittest.main()
