@@ -2,6 +2,19 @@
 
 배포 링크(비공개): https://claude.ai/artifact/JwYf98yBEL1xhmtUwnTyhv (매일 같은 링크에 재배포)
 
+## 2026-12-16 (47일차)
+
+### 한 일
+- **표현 점검, 상황 1 지갑(버그 수정)**(어제 적어둔 할 일). 지갑 찾기에서 쓸 법한 말 25개를 넣어봤다.
+  - **"I misplaced my wallet", "I left my wallet somewhere", "Has anyone turned in a wallet?", "Did someone find a wallet?", "my billfold is gone"을 "지갑을 잃어버렸다"로 알아듣지 못했다.** 이제 알아듣는다.
+  - 색깔(dark blue, beige, grey)과 내용물(bus card, cash, movie ticket, a picture of my dog)은 이미 잘 통했다(확인).
+- 표현 점검 테스트에 5문장 추가(43/43). "새 소식"에 한 줄 추가. `tests/run.sh` 28개 통과.
+
+### 다음 할 일
+- 실제 기기에서 효과음 크기·느낌과 키보드 동작 확인(사용자 피드백 필요)
+- 사용자에게: 플레이 후 도감의 "못 알아들은 내 말" 목록을 복사해서 보내주면 반영하기
+- 상황 2(할머니 심부름)에서 할머니에게 쓸 법한 말 찔러보기(예: "What would you like?", "Anything else?")
+
 ## 2026-12-15 (46일차)
 
 ### 한 일

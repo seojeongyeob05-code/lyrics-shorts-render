@@ -1190,8 +1190,8 @@ function parse(text) {
   const out = new Set();
   if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(text)) out.add('korean');
   if (has(/\b(hi|hello|hey|excuse me|good (afternoon|evening))\b/)) out.add('greet');
-  if (has(/\b(lost|lose|losing|missing|cant find|can't find|dropped|forgot)\b/)) out.add('lost');
-  if (has(/\b(wallet|purse)\b/)) out.add('wallet');
+  if (has(/\b(lost|lose|losing|missing|cant find|can't find|dropped|forgot|misplaced|left (my|it|her|his)|turned in|handed in|found|find (a|my|any)|is gone|went missing)\b/)) out.add('lost');
+  if (has(/\b(wallet|purse|billfold)\b/)) out.add('wallet');
   if (has(/\bwhere\b/)) out.add('where');
   if (has(/\bhelp\b/)) out.add('help');
   if (has(/\b(security|guard|office|lost and found)\b/)) out.add('security');
@@ -2072,6 +2072,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-16', '지갑을 찾을 때 "I misplaced my wallet", "Has anyone turned in a wallet?", "Did someone find a wallet?"처럼 말해도 통해요.'],
   ['2026-12-15', '길 안내에서 "keep going", "go down the hall"도 직진으로 통해요. 고장 신고에서 "the light is flashing", "the faucet won\'t stop running", "there\'s a puddle"도 알아들어요.'],
   ['2026-12-14', '번역기 없이 해결한 상황 수가 상황 목록 위에 나와요. 다섯 상황을 모두 번역기 없이 해결하면 🏅 배지를 받아요.'],
   ['2026-12-13', '카페에서 "to stay", "dine in"(여기서 마실게요), "dairy milk"(일반 우유)도 알아들어요. 보관함 번호는 "fourty"처럼 철자가 틀려도 통해요.'],

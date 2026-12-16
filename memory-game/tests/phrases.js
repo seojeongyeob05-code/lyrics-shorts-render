@@ -4,6 +4,11 @@ const CASES = [
   // [function, input, check(result) as string, description]
   ['parse', "I can't find my wallet", r => r.includes('wallet') && r.includes('lost'), 'lost wallet'],
   ['parse', 'My wallet is missing', r => r.includes('wallet') && r.includes('lost'), 'missing wallet'],
+  ['parse', 'I misplaced my wallet', r => r.includes('wallet') && r.includes('lost'), 'misplaced wallet'],
+  ['parse', 'Has anyone turned in a wallet?', r => r.includes('wallet') && r.includes('lost'), 'turned in a wallet'],
+  ['parse', 'Did someone find a wallet?', r => r.includes('lost'), 'someone find a wallet'],
+  ['parse', 'I left my wallet somewhere', r => r.includes('lost'), 'left my wallet'],
+  ['parse', 'my billfold is gone', r => r.includes('wallet') && r.includes('lost'), 'billfold is gone'],
   ['parse', 'my student ID', r => r.includes('c:card'), 'student ID'],
   ['parse', "my driver's license", r => r.includes('c:card'), "driver's license"],
   ['parse', 'a picture of my family', r => r.includes('c:photo'), 'family picture'],
