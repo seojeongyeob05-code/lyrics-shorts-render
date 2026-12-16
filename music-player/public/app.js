@@ -10,6 +10,7 @@ import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChang
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction } from './shortcuts.js';
 import { parseM3u, matchEntries, decodeText } from './m3u.js';
 import { describeDevice, deviceDetail } from './devices.js';
+import { SLEEP_MINUTES, startSleep, fadeFactor, sleepLabel } from './sleep-timer.js';
 import { NARROW_QUERY, tapZone, shouldDismissPanel, tapOnlyClosesMenu } from './panel-dismiss.js';
 
 // ───────────── 유틸 ─────────────
@@ -64,6 +65,7 @@ const ICON = {
   volume: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4M14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6"/></svg>',
   mute: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z"/></svg>',
   lyrics: '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 3h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8l-4 4zm3 5v2h10V8zm0 4v2h7v-2z"/></svg>',
+  sleep: '<svg viewBox="0 0 24 24"><path d="M12.3 3a9 9 0 1 0 8.7 11.2A7 7 0 0 1 12.3 3"/></svg>',
   queue: '<svg viewBox="0 0 24 24"><path d="M3 6h12v2H3zm0 4h12v2H3zm0 4h8v2H3zm14 0V6h4v2h-2v8a3 3 0 1 1-2-2.83"/></svg>',
   more: '<svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg>',
   close: '<svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>',
@@ -719,6 +721,8 @@ addEventListener('beforeunload', (e) => {
 
 // ───────────── 플레이어 ─────────────
 const audio = new Audio();
+let sleepTimer = null; // 잠자기 타이머: null | { until } | { endOfTrack: true }
+let sleepFadeBase = null; // 잠자기 타이머가 소리를 줄이기 시작할 때의 볼륨 (끝나면 되돌림)
 audio.preload = 'metadata';
 let mediaSession = { update() {} }; // 아래 이벤트 연결부에서 설정
 
@@ -929,7 +933,7 @@ function savePlayer() {
     index: player.index,
     shuffle: player.shuffle,
     repeat: player.repeat,
-    volume: audio.volume,
+    volume: sleepFadeBase ?? audio.volume, // 잠자기 타이머로 줄이는 중이면 원래 볼륨을 저장
     muted: audio.muted,
     time: audio.currentTime || 0,
   });
@@ -1441,9 +1445,67 @@ audio.addEventListener('emptied', () => {
 audio.addEventListener('play', renderPlayer);
 audio.addEventListener('pause', renderPlayer);
 audio.addEventListener('volumechange', () => { renderPlayer(); savePlayer(); });
+// ───────────── 잠자기 타이머 ─────────────
+let sleepTick = null;
+
+function setSleep(timer) {
+  if (sleepFadeBase != null) audio.volume = sleepFadeBase; // 줄이던 중에 끄거나 바꾸면 볼륨을 되돌림
+  sleepFadeBase = null;
+  sleepTimer = timer;
+  clearInterval(sleepTick);
+  sleepTick = timer?.until ? setInterval(checkSleep, 1000) : null;
+  renderSleep();
+}
+
+function checkSleep() {
+  if (!sleepTimer?.until) return;
+  const left = sleepTimer.until - Date.now();
+  if (left <= 0) {
+    const wasPlaying = !audio.paused;
+    audio.pause();
+    setSleep(null);
+    if (wasPlaying) toast('잠자기 타이머: 재생을 멈췄습니다', 5000);
+    return;
+  }
+  const factor = fadeFactor(left);
+  if (factor < 1 && !audio.paused) {
+    sleepFadeBase ??= audio.volume;
+    audio.volume = sleepFadeBase * factor;
+  }
+  renderSleep();
+}
+
+function renderSleep() {
+  const btn = $('#btn-sleep');
+  const label = sleepLabel(sleepTimer);
+  btn.classList.toggle('active', Boolean(sleepTimer));
+  btn.title = label ? `잠자기 타이머 · ${label}` : '잠자기 타이머';
+  btn.setAttribute('aria-label', btn.title);
+}
+
+async function chooseSleep() {
+  const choice = await chooseDialog('잠자기 타이머', [
+    ...SLEEP_MINUTES.map((m) => ({ value: String(m), label: `${m}분 뒤` })),
+    { value: 'track', label: '이 곡이 끝나면' },
+    ...(sleepTimer ? [{ value: 'off', label: '타이머 끄기' }] : []),
+  ], sleepTimer ? `지금: ${sleepLabel(sleepTimer)}` : '정한 때가 되면 소리를 천천히 줄이고 재생을 멈춥니다.');
+  if (!choice || choice === 'cancel') return;
+  setSleep(startSleep(choice));
+  toast(sleepTimer ? `잠자기 타이머: ${sleepLabel(sleepTimer)}` : '잠자기 타이머를 껐습니다');
+}
+
+$('#btn-sleep').innerHTML = ICON.sleep;
+$('#btn-sleep').addEventListener('click', safe(chooseSleep));
+renderSleep();
+
 audio.addEventListener('ended', () => {
   listenTracker.reset(); // 한 곡 반복이면 다시 들을 때 또 센다
   if (syncingLyrics) return renderPlayer(); // 싱크 맞추는 중에는 다음 곡으로 넘어가지 않음
+  if (sleepTimer?.endOfTrack) { // 잠자기 타이머 "이 곡이 끝나면"
+    setSleep(null);
+    renderPlayer();
+    return toast('잠자기 타이머: 곡이 끝나 재생을 멈췄습니다', 5000);
+  }
   next(true);
 });
 audio.addEventListener('error', () => {
