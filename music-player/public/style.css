@@ -207,6 +207,11 @@ kbd {
 @media (hover: none) {
   .track-row .icon-btn, .q-item .icon-btn { opacity: 1; }
 }
+/* 터치 휴대폰: 볼륨은 기기 버튼으로 조절하므로(iPhone 사파리는 웹페이지 볼륨 설정을 아예 무시함)
+   스피커 버튼을 숨겨 좁은 재생 바에서 곡 제목 자리를 넓힌다. 키보드 M(음소거)은 그대로 동작. */
+@media (max-width: 860px) and (hover: none) {
+  #btn-mute { display: none; }
+}
 .q-item:hover .icon-btn { opacity: 1; }
 
 /* 플레이어 바 */
