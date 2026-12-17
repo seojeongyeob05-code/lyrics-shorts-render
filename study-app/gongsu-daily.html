@@ -449,6 +449,7 @@ c: **속미분 부호** 주의: $\displaystyle\int \frac{dy}{1 - y} = -\ln|1 - y
 c: 자주 나오는 적분: $\displaystyle\int\frac{dy}{y} = \ln|y|$, $\;\int\frac{dy}{1 + y^2} = \arctan y$, $\;\int\frac{dy}{\sqrt{1 - y^2}} = \arcsin y$, $\;\int\cosh x\,dx = \sinh x$
 c: 답이 $y = \cdots$ 로 정리되면 **양함수**, $F(x, y) = C$ 로 남으면 **음함수**예요. 정리가 어려우면 음함수 그대로 답해도 돼요.
 c: 해설 Level 3의 고급 적분: $\displaystyle\int\sec y\,dy = \ln|\sec y + \tan y|$ (38번), $\dfrac{1}{1 + \cos x}$ 같은 꼴은 $t = \tan\dfrac{x}{2}$ 치환 (39번, 바이어슈트라스 치환). 다항식 × 지수함수는 부분적분 (4번).
+c: 상수 하나의 부호가 적분 모양을 바꿔요: $\displaystyle\int\frac{du}{u^2 + a^2} = \frac1a\arctan\frac{u}{a}$ 이지만 $\displaystyle\int\frac{du}{u^2 - a^2}$ 는 부분분수로 $\ln$ (해설 34번). $\cos^2 y$ 는 반각 $\dfrac{1 + \cos 2y}{2}$ 로 바꿔 적분해요 (9번). 분자·분모에 $xy$ 가 섞인 다항식이면 인수분해부터 해 보세요 (20번).
 c: 꼭 외워둘 결과: $y' = ky \;\Rightarrow\; y = Ce^{kx}$
 Q ord
 q: $y' = xy^2$ 를 푸는 순서대로 쌓아보세요.
@@ -472,13 +473,6 @@ w: 절댓값을 씌워 $C = 3$ 으로 바꿔야 한다
 w: 해가 존재하지 않는다
 e: $\ln|y| = 2x + C$ 에서 절댓값을 풀면 $y = \pm e^{C}e^{2x}$ 예요. 부호까지 포함한 덩어리를 $C$로 덮어씌운 것이라 음수도 됩니다. 강의 Q&A에서 나온 질문이에요.
 Q mc
-q: $y' = y\,e^{x}$ 의 일반해는?
-a: $y = Ce^{e^{x}}$
-w: $y = e^{e^{x}} + C$
-w: $y = Ce^{x}$
-w: $y = e^{x} + C$
-e: $\ln|y| = e^{x} + C$ 이므로 $y = e^{e^x + C} = e^{C}\cdot e^{e^x}$. 지수법칙으로 상수를 앞으로 빼서 곱해요. 덧셈으로 붙이면 틀려요.
-Q mc
 q: $y' = 1 - y$ 의 일반해는?
 a: $y = 1 + Ce^{-x}$
 w: $y = 1 + Ce^{x}$
@@ -490,19 +484,26 @@ q: $y' = y\cosh x,\; y(0) = 3$ 의 해를 $y = Ce^{\sinh x}$ 로 쓸 때 $C$는?
 a: 3
 e: $\dfrac{dy}{y} = \cosh x\,dx \Rightarrow \ln|y| = \sinh x + C$. $\sinh 0 = 0$ 이므로 $y(0) = C = 3$. $\cosh$ 를 적분하면 $\sinh$, 부호 없이 그대로예요 (해설 30번 유형).
 Q mc
-q: $y' = 1 + y^2$ 의 일반해는?
-a: $y = \tan(x + C)$
-w: $y = \tan x + C$
-w: $y = \arctan x + C$
-w: $y = Ce^{x} - 1$
-e: $\dfrac{dy}{1+y^2} = dx \Rightarrow \arctan y = x + C \Rightarrow y = \tan(x+C)$. 상수는 괄호 안에 있어야 해요. $\tan x + C$ 는 대입해보면 성립하지 않아요.
-Q mc
 q: $y' = \sqrt{1 - y^2}$ 의 일반해는?
 a: $y = \sin(x + C)$
 w: $y = \sin x + C$
 w: $y = \arcsin x + C$
 w: $y = \cos x + C$
-e: $\dfrac{dy}{\sqrt{1 - y^2}} = dx \Rightarrow \arcsin y = x + C \Rightarrow y = \sin(x + C)$. 해설 31, 41번 유형이에요. 여기서도 상수는 괄호 안에 들어가요.
+e: $\dfrac{dy}{\sqrt{1 - y^2}} = dx \Rightarrow \arcsin y = x + C \Rightarrow y = \sin(x + C)$. 해설 31, 41번 유형이에요. 상수는 괄호 안에 들어가요. $\sin x + C$ 는 대입해 보면 성립하지 않아요.
+Q mc
+q: $y' = (y - 1)^2 + 0.01$ 의 일반해는?
+a: $y = \frac{1}{10}\tan\frac{x + C}{10} + 1$
+w: $y = 10\tan(10x + C) + 1$
+w: $y = \frac{1}{10}\tan\frac{x}{10} + C$
+w: $y = 1 - \frac{1}{x + C}$
+e: $0.01 = (0.1)^2$ 이라 $\displaystyle\int\frac{dy}{(y-1)^2 + (0.1)^2} = \frac{1}{0.1}\arctan\frac{y - 1}{0.1} = 10\arctan(10(y - 1))$ 예요 (해설 34번). $10\arctan(10(y-1)) = x + C$ 를 풀면 정답. $\frac1a$ 와 $a$ 를 바꾸면 $10\tan(10x + C)$, 상수를 $\tan$ 밖에 붙이면 대입해도 안 맞아요. $0.01$ 을 무시하면 $(y-1)^2$ 만의 답 $1 - \frac{1}{x + C}$ 가 나오는데, 이 작은 상수 하나로 답 모양이 완전히 달라져요. $-0.01$ 이면 부분분수로 $\ln$ 꼴이 돼요.
+Q mc
+q: $y' = \sec^2 y$ 의 일반해(음함수)는?
+a: $2y + \sin 2y = 4x + C$
+w: $\tan y = x + C$
+w: $2y - \sin 2y = 4x + C$
+w: $y + \sin 2y = 2x + C$
+e: 분리하면 $\cos^2 y\,dy = dx$. 반각 $\cos^2 y = \dfrac{1 + \cos 2y}{2}$ 로 바꾸면 $\dfrac{y}{2} + \dfrac{\sin 2y}{4} = x + C$, 4를 곱해 정답이에요 (해설 9번). $\sec^2$ 을 그대로 적분해 $\tan y$ 를 쓰면 $dy$ 쪽이 아니라 $dx$ 쪽을 적분한 셈이에요. $\sin^2$ 반각($1 - \cos 2y$)과 헷갈리면 부호 오답, $\sin 2y$ 의 속미분 $\frac12$ 를 빼먹으면 $y + \sin 2y$ 오답이 나와요.
 Q mc
 q: $y' = \cos y$ 의 일반해(음함수)는?
 a: $\ln|\sec y + \tan y| = x + C$
@@ -511,12 +512,12 @@ w: $\tan y = x + C$
 w: $\sin y = x + C$
 e: $\dfrac{dy}{\cos y} = \sec y\,dy$ 를 적분하면 $\ln|\sec y + \tan y|$ (해설 38번). $\tan y = x + C$ 는 $y' = \cos^2 y$, $\sin y = x + C$ 는 $y' = \sec y$ 의 해예요.
 Q mc
-q: $y' = \dfrac{x}{y}$ 의 일반해는?
-a: $y^2 - x^2 = C$
-w: $y^2 + x^2 = C$
-w: $y = x + C$
-w: $y = Cx$
-e: $y\,dy = x\,dx \Rightarrow \dfrac{y^2}{2} = \dfrac{x^2}{2} + C$. $y = \pm\sqrt{x^2 + C}$ 로 쓰기보다 음함수 $y^2 - x^2 = C$ 로 두는 편이 깔끔해요. $y^2 + x^2 = C$ 는 $y' = -\dfrac{x}{y}$ 의 해예요.
+q: $y' = \dfrac{xy + 3x - y - 3}{xy - 2x + 4y - 8}$ 을 변수분리하려면 우변을 어떻게 바꿀까요?
+a: $\dfrac{(x - 1)(y + 3)}{(x + 4)(y - 2)}$
+w: $\dfrac{(x + 1)(y - 3)}{(x - 4)(y + 2)}$
+w: $\dfrac{(x - 1)(y + 3)}{(x - 2)(y + 4)}$
+w: 분리할 수 없어서 치환이 필요하다
+e: 묶어서 인수분해해요: $x(y + 3) - (y + 3) = (x - 1)(y + 3)$, $x(y - 2) + 4(y - 2) = (x + 4)(y - 2)$ (해설 20번). 그러면 $\dfrac{y - 2}{y + 3}dy = \dfrac{x - 1}{x + 4}dx$ 로 분리되고, $1 - \dfrac{5}{y + 3}$ 꼴로 적분하면 $\left(\dfrac{x + 4}{y + 3}\right)^5 = Ce^{x - y}$ 예요. 분모를 $(x - 2)(y + 4)$ 로 묶으면 전개해서 $xy + 4x - 2y - 8$ 이 되어 원래 식과 달라요. 겉보기로 '분리 안 된다'고 포기하기 전에 인수분해부터 해요.
 Q mc
 q: $y' = x\,e^{x - y}$ 의 일반해는?
 a: $y = \ln\left[(x - 1)e^{x} + C\right]$

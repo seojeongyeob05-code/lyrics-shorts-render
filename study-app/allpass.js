@@ -1,6 +1,6 @@
 const { chromium } = require('playwright');
 (async () => {
-  const dir = '/tmp/claude-0/-home-user-lyrics-shorts-render/aab714b1-76a9-5044-8566-031709b1ccd5/scratchpad/';
+  const dir = process.env.GS_DIR || (__dirname + '/');
   const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>[hidden]{display:none!important}body{margin:0}*{animation:none!important;transition:none!important}</style></head><body>' + require('fs').readFileSync(dir + 'gongsu-daily.html', 'utf8') + '</body></html>';
   require('fs').writeFileSync(dir + '_wrap.html', html);
   const b = await chromium.launch();
