@@ -43,6 +43,13 @@ const CASES = [
   ['fixWords', "there's a puddle in the bathroom", r => r.place && r.prob === 'leak', 'puddle'],
   ['fixWords', "the light won't stop flickering", r => r.prob === 'flicker', "won't stop flickering stays flicker"],
   ['fixWords', 'the toilet is overflowing', r => r.obj === 'toilet' && r.prob === 'clog', 'overflowing toilet stays clog'],
+  ['parse', 'Pardon?', r => r.includes('confused'), 'pardon = ask again'],
+  ['parse', 'Could you say that again?', r => r.includes('confused'), 'say that again'],
+  ['parse', 'Slowly, please', r => r.includes('confused'), 'slowly please'],
+  ['parse', "Sorry, I don't understand", r => r.includes('confused'), "don't understand"],
+  ['parse', 'what?', r => r.includes('confused'), 'what?'],
+  ['parse', 'Sorry, what size was it?', r => !r.includes('confused') && r.includes('s:large') === false, 'question with content is not confusion'],
+  ['parse', 'Sorry about that', r => !r.includes('confused'), 'apology is not confusion'],
   ['numberIn', 'one three', r => r === '13', 'one three = 13'],
   ['numberIn', 'twelve oh four', r => r === '1204', 'twelve oh four'],
 ];

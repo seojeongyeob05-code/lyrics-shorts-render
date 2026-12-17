@@ -1222,6 +1222,9 @@ function parse(text) {
   if (has(/\b(to go|take ?out|takeaway|take away|carry out)\b/)) out.add('h:togo');
   else if (has(/\b(for )?here\b|\b(to stay|dine in|eat in|sit in|stay in)\b/)) out.add('h:here');
   for (const w in GLOSSARY) if (has(new RegExp('\\b' + w + '\\b'))) out.add('g:' + w);
+  // "Pardon?", "Could you say that again?": asking to repeat works like the head-tilt gesture,
+  // but only when nothing else in the sentence was understood.
+  if (![...out].some(i => i !== 'greet') && (has(/\b(pardon|say (that|it) again|repeat|one more time|again please|slow(ly|er)|(don'?t|do not|didn'?t) (understand|get it|catch)|come again|huh|what did you say)\b/) || /^\s*(sorry|what|excuse me)\s*\?+\s*$/i.test(text))) out.add('confused');
   return out;
 }
 const colorsIn = I => [...I].filter(i => i.startsWith('k:')).map(i => i.slice(2));
@@ -2072,6 +2075,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-17', '"Pardon?", "Could you say that again?", "Slowly, please"라고 쳐도 😕 갸웃하기처럼 상대가 더 쉽게 다시 말해줘요.'],
   ['2026-12-16', '지갑을 찾을 때 "I misplaced my wallet", "Has anyone turned in a wallet?", "Did someone find a wallet?"처럼 말해도 통해요.'],
   ['2026-12-15', '길 안내에서 "keep going", "go down the hall"도 직진으로 통해요. 고장 신고에서 "the light is flashing", "the faucet won\'t stop running", "there\'s a puddle"도 알아들어요.'],
   ['2026-12-14', '번역기 없이 해결한 상황 수가 상황 목록 위에 나와요. 다섯 상황을 모두 번역기 없이 해결하면 🏅 배지를 받아요.'],
