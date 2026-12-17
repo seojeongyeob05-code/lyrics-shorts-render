@@ -74,6 +74,14 @@ class MakeCommandTest(unittest.TestCase):
         self.assertTrue(os.path.getsize(stem + ".preview.mp4") > 0)
         self.assertIn("python3 -m shorts render", msg)
 
+    def test_max_mb_and_audio_fade_go_into_project(self):
+        with mock.patch.object(autosync, "transcribe", side_effect=fake_transcribe):
+            msg = self.run_make("--max-mb", "5", "--audio-fade", "0")
+        with open(os.path.join(self.dir, "song.json")) as f:
+            project = json.load(f)
+        self.assertEqual((project["max_mb"], project["audio_fade"]), (5, 0))
+        self.assertIn("그대로 올릴 수 있어요", msg)  # 렌더에도 적용됨
+
 
 if __name__ == "__main__":
     unittest.main()

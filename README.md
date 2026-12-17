@@ -38,7 +38,7 @@ python3 -m shorts render examples/demo/demo.json --preview      # demo-1.preview
 `노래.lrc`와 곡 설정 파일 `노래.json`을 만든 뒤 바로 렌더합니다. 두 번째부터는 만들어 둔 `노래.lrc`를 그대로 씁니다.
 
 ```
-python3 -m shorts make 노래.mp3 가사.txt --pron 발음.txt --sub 뜻.txt --style modern --bg 배경.jpg --cover 앨범.jpg --start 0:45 --duration 30 --preview
+python3 -m shorts make 노래.mp3 가사.txt --pron 발음.txt --sub 뜻.txt --style modern --bg 배경.jpg --cover 앨범.jpg --start 0:45 --duration 30 --preview --max-mb 2.9
 ```
 
 `--pron`을 주면 일본어 가사의 발음 오타 의심 줄도 알려줍니다. 결과를 보고 고칠 곳이 있으면 `노래.lrc`나

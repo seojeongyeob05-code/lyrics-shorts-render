@@ -398,6 +398,9 @@ def cmd_make(args) -> None:
         project["start"] = args.start
     if args.duration:
         project["duration"] = args.duration
+    for key in ("audio_fade", "max_mb"):  # 다음 render에도 그대로 쓰이게 설정 파일에 남긴다
+        if getattr(args, key) is not None:
+            project[key] = getattr(args, key)
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(project, f, ensure_ascii=False, indent=2)
     print(f"{json_path}  (다음부터는 python3 -m shorts render {json_path})")
@@ -519,6 +522,10 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--start", help="쇼츠 구간 시작(예: 0:45 또는 0:45,1:30)")
     m.add_argument("--duration", help="구간 길이(예: 20)")
     m.add_argument("--preview", action="store_true", help="빠른 미리보기로 렌더")
+    m.add_argument("--max-mb", type=float, metavar="MB",
+                   help="렌더 후 이 크기보다 크면 올리기용 *.small.mp4도 만들기(예: 2.9)")
+    m.add_argument("--audio-fade", type=float, metavar="초",
+                   help="곡 중간에서 자를 때 끝 소리를 줄이는 시간(기본 1초, 0이면 끔)")
     m.set_defaults(func=cmd_make)
 
     g = sub.add_parser("suggest", help="쇼츠로 자를 구간 추천(반복 후렴 + 음량)")
