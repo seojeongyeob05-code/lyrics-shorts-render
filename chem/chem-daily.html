@@ -2107,7 +2107,8 @@ e: 한 아미노산의 –COOH 와 다음 아미노산의 –NH₂ 사이에서 
       setTimeout(() => inp.focus({ preventScroll: true }), 50);
       getAnswer = () => { inp.readOnly = true; return checkInput(q, inp.value); };
     } else {
-      const pool = shuffle(q.s.map((t, i) => ({ t, i })));
+      let pool = shuffle(q.s.map((t, i) => ({ t, i })));
+      while (pool.length > 1 && pool.every((p, n) => p.i === n)) pool = shuffle(pool);
       html += '<div class="slots" id="slots"></div><div class="pool" id="pool">' + pool.map((p, k) => '<button type="button" class="chip" data-k="' + k + '"><span class="t">' + mdPlain(p.t) + '</span></button>').join("") + '</div>';
       stage.innerHTML = html;
       const order = [];

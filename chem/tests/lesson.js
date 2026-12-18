@@ -26,6 +26,7 @@ const { chromium } = require('playwright'); const wrap = require('./_wrap');
       const n = await p.$$eval('#pool .chip', x => x.length);
       for (let i = 0; i < n; i++) await p.click('#pool .chip:not(.used) >> nth=0');
       await p.click('#check');
+      log.push(['ord (clicked in shown order)', -1, await p.$eval('.verdict', e => e.textContent)]);
     }
     await p.click('#next');
   }
