@@ -613,6 +613,7 @@ const START = 17 * 3600 + 20 * 60, END = 18 * 3600;
 // Daily routine: who is where, and when. The same every loop, so knowing it is progress.
 const PATROL = [17 * 3600 + 35 * 60, 17 * 3600 + 45 * 60];
 const JANITOR_MOVES = 17 * 3600 + 40 * 60, GRANDMA_LEAVES = 17 * 3600 + 50 * 60;
+const ASK_AGAIN_TIP = '💬 갸웃하기는 말로도 할 수 있어요: "Pardon?" (네?) · "Could you say that again?" (다시 말해 주세요) · "Slowly, please." (천천히요)';
 const COST = { word: 60, move: 30, say: 60, gesture: 90, confused: 60, translate: 150, coffee: 180 };
 const NPC_INFO = {
   guard: { icon: '👮', name: 'Security guard', ko: '경비원' },
@@ -1714,6 +1715,8 @@ for (const g of GESTURES) {
   b.addEventListener('click', () => {
     if (g.id === 'point') return openPointer();
     act(new Set(g.intents), '몸짓: ' + g.label, g.id === 'confused' ? COST.confused : COST.gesture, g.act, 'gesture');
+    // The head tilt teaches its own words: once a loop, show how to ask the same thing in English.
+    if (g.id === 'confused' && S && !S.askTip && !S.done) { S.askTip = true; sys(ASK_AGAIN_TIP); }
   });
   gBox.appendChild(b);
 }
@@ -2075,6 +2078,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-18', '😕 갸웃하기를 누르면 같은 뜻의 영어 표현(Pardon? / Could you say that again? / Slowly, please.)을 한 번 알려줘요.'],
   ['2026-12-17', '"Pardon?", "Could you say that again?", "Slowly, please"라고 쳐도 😕 갸웃하기처럼 상대가 더 쉽게 다시 말해줘요.'],
   ['2026-12-16', '지갑을 찾을 때 "I misplaced my wallet", "Has anyone turned in a wallet?", "Did someone find a wallet?"처럼 말해도 통해요.'],
   ['2026-12-15', '길 안내에서 "keep going", "go down the hall"도 직진으로 통해요. 고장 신고에서 "the light is flashing", "the faucet won\'t stop running", "there\'s a puddle"도 알아들어요.'],
