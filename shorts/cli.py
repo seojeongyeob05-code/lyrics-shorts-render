@@ -278,6 +278,19 @@ def _preview(text: str) -> str:
     return text if len(text) <= 20 else text[:19] + "…"
 
 
+def warn_low_contrast(renderer, lyrics, offset: float = 0.0) -> int:
+    """배경이 밝아 글자가 잘 안 보이는 줄을 stderr에 알린다."""
+    from .contrast import low_contrast_lines
+
+    found = low_contrast_lines(renderer, lyrics)
+    for i, c in found:
+        line = lyrics.lines[i]
+        print(f"주의: '{_preview(line.text)}'({format_time(line.start + offset)}) 뒤 배경이 밝아 글자가 "
+              f"잘 안 보일 수 있어요(명암비 {c:.1f}) — 스타일에 bg_dim을 올리거나 shadow·stroke_width를 "
+              f"넣어 보세요", file=sys.stderr)
+    return len(found)
+
+
 def check_segment(renderer, lyrics, start: float, duration: float, whole: bool = False) -> int:
     """한 구간의 모든 점검을 돌려 stderr에 알리고 알린 개수를 돌려준다(render·check 공통).
     whole=True(곡 전체 렌더)면 쇼츠용 점검(늦은 첫 가사·긴 간주)은 넘어간다."""
@@ -286,6 +299,7 @@ def check_segment(renderer, lyrics, start: float, duration: float, whole: bool =
     n = warn_overlaps(renderer, clip, [0.0] + [ln.start + 0.3 for ln in clip.lines], offset=start)
     n += warn_long_lines(renderer, clip, offset=start)
     n += warn_fast_lines(clip, offset=start)
+    n += warn_low_contrast(renderer, clip, offset=start)
     if not whole:
         n += warn_gaps(clip, duration, offset=start)
     n += warn_cut_end(lyrics, start, duration)

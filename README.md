@@ -214,7 +214,7 @@ python3 -m shorts styles
 | `python3 -m shorts export 노래.json` | 자막(SRT/ASS) |
 | `python3 -m shorts suggest 노래.json` | 쇼츠로 자를 구간 추천(반복되는 후렴 + 소리 큰 곳), 바로 쓸 render 명령까지 |
 | `python3 -m shorts styles` | 내장 스타일 목록 |
-| `python3 -m shorts check 노래.json` | 렌더 없이 점검: 앱 화면에 가리는 가사, 줄여도 넘치는 줄, 너무 빨리 지나가는 줄, 늦게 나오는 첫 가사·긴 간주, 끝에서 잘리는 줄 |
+| `python3 -m shorts check 노래.json` | 렌더 없이 점검: 앱 화면에 가리는 가사, 줄여도 넘치는 줄, 너무 빨리 지나가는 줄, 늦게 나오는 첫 가사·긴 간주, 끝에서 잘리는 줄, 밝은 배경에 묻히는 글자 |
 | `python3 -m shorts render 노래.json --max-mb 2.9` | 렌더하고, 2.9MB보다 크면 올리기용 `노래-1.small.mp4`도 바로 만들기 |
 | `python3 -m shorts fit 노래-1.mp4 --max-mb 2.9` | 업로드 제한 크기 안으로 다시 인코딩(필요하면 해상도를 낮추거나 조각으로 나눔) |
 
@@ -233,6 +233,8 @@ python3 -m shorts styles
   줄여도 넘치는 가사는 `render`·`frame`이 `주의: '…'(0:12.3)은(는) … 줄이에요`로 알려 줘요 — LRC에서 두 줄로 나누세요
 - **영상이 커서 메신저·드라이브에 안 올라가요** → `python3 -m shorts fit 영상.mp4 --max-mb 2.9`. 쇼츠 길이(1분 안팎)면
   원래 해상도 그대로, 긴 영상은 720p로, 그래도 넘치면 `영상.small.part1.mp4`처럼 조각으로 나눕니다
+- **`주의: … 배경이 밝아 글자가 잘 안 보일 수 있어요`** → 사진의 밝은 부분이 가사 뒤에 있어요. 스타일에 `"bg_dim": 0.5`를 올리거나
+  `"shadow": 0.6`·`"stroke_width": 3`을 넣으세요(`photo`·`modern` 프리셋은 이미 들어 있어요)
 - **음악 막대가 안 보여요** → 스타일에 `"visualizer": true`와 함께 음원(`audio`)이 있어야 합니다
 - **노래방 효과가 안 나와요** → LRC 줄에 단어 시각(`<00:15.50>단어`)이 있어야 합니다. 싱크 도구의 "단어마다" 모드로 만드세요
 

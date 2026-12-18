@@ -1,0 +1,62 @@
+"""배경이 밝아 글자가 안 보이는 줄 찾기(로드맵 51)."""
+import contextlib
+import io
+import unittest
+
+import numpy as np
+from PIL import Image
+
+from shorts import cli, lrc
+from shorts.contrast import luminance, ratio, low_contrast_lines, text_contrast
+from shorts.frame import FrameRenderer, Style
+
+LY = lrc.parse("[00:01.00]안녕하세요 노래\n[00:04.00]둘째 줄", duration=8)
+BASE = dict(width=360, height=640, font_size=40, progress_bar=False, show_info=False, fade=0,
+            bg_blur=0, bg_dim=0)
+
+
+def renderer(bg_color, **kw):
+    return FrameRenderer(Style(**{**BASE, **kw}), background=Image.new("RGB", (360, 640), bg_color))
+
+
+class ContrastTest(unittest.TestCase):
+    def test_wcag_values(self):
+        self.assertAlmostEqual(float(ratio(luminance(np.array([255, 255, 255])),
+                                           luminance(np.array([0, 0, 0])))), 21, places=1)
+        self.assertAlmostEqual(float(ratio(luminance(np.array([119, 119, 119])),
+                                           luminance(np.array([255, 255, 255])))), 4.48, places=1)
+
+    def test_white_text_on_bright_photo_is_flagged(self):
+        found = low_contrast_lines(renderer((245, 245, 240)), LY)
+        self.assertEqual([i for i, _ in found], [0, 1])
+        self.assertLess(found[0][1], 1.5)
+
+    def test_dark_background_or_stroke_or_dim_is_fine(self):
+        self.assertEqual(low_contrast_lines(renderer((20, 20, 30)), LY), [])
+        self.assertEqual(low_contrast_lines(renderer((245, 245, 240), stroke_width=3), LY), [])
+        self.assertEqual(low_contrast_lines(renderer((245, 245, 240), bg_dim=0.75), LY), [])
+
+    def test_shadow_lowers_the_bar(self):
+        mid = (150, 150, 150)  # 흰 글자와 명암비 약 2.9
+        self.assertTrue(low_contrast_lines(renderer(mid), LY))
+        self.assertEqual(low_contrast_lines(renderer(mid, shadow=0.6), LY), [])
+
+    def test_only_background_behind_text_counts(self):
+        # 위 절반만 밝은 사진: 가사(가운데 아래)는 어두운 쪽에 있으니 괜찮다
+        bg = Image.new("RGB", (360, 640), (20, 20, 30))
+        bg.paste((250, 250, 250), (0, 0, 360, 200))
+        r = FrameRenderer(Style(**BASE), background=bg)
+        self.assertGreater(text_contrast(r, LY, 1.5), 10)
+        self.assertIsNone(text_contrast(r, LY, 0.2))  # 첫 줄 전에는 현재 줄 없음
+
+    def test_check_command_message(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            n = cli.warn_low_contrast(renderer((245, 245, 240)), LY, offset=30)
+        self.assertEqual(n, 2)
+        self.assertIn("'안녕하세요 노래'(0:31.0)", err.getvalue())
+        self.assertIn("bg_dim", err.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
