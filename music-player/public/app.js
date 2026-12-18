@@ -10,6 +10,7 @@ import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChang
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction } from './shortcuts.js';
 import { parseM3u, matchEntries, decodeText } from './m3u.js';
 import { describeDevice, deviceDetail } from './devices.js';
+import { sortRows, nextSort, parseSort } from './list-sort.js';
 import { SLEEP_MINUTES, startSleep, fadeFactor, sleepLabel } from './sleep-timer.js';
 import { NARROW_QUERY, tapZone, shouldDismissPanel, tapOnlyClosesMenu } from './panel-dismiss.js';
 
@@ -104,6 +105,7 @@ const state = {
   selected: new Set(), // 선택한 행의 키 (rowKey)
   anchor: null, // Shift 범위 선택의 기준 행
   query: '',
+  sort: parseSort(store.get('mp_sort', null)), // 라이브러리 정렬 (null이면 기본: 아티스트·앨범·트랙 순)
 };
 let dragTrackId = null;
 
@@ -234,6 +236,24 @@ function setQuery(value) {
 
 const VIEW_KIND = { library: '라이브러리', playlist: '플레이리스트', artist: '아티스트', album: '앨범', recent: '라이브러리', top: '라이브러리', played: '라이브러리' };
 
+// 라이브러리 머리글: 누를 때마다 오름차순 → 내림차순 → 기본 순서
+function setSort(sort) {
+  state.sort = sort;
+  store.set('mp_sort', sort);
+  renderMain();
+}
+
+function sortHead(key, label, cls = null) {
+  const active = state.sort?.key === key ? state.sort.dir : 0;
+  const order = active === 1 ? 'ascending' : active === -1 ? 'descending' : 'none';
+  return h('div', { class: cls, 'aria-sort': order },
+    h('button', {
+      class: `sort-head${active ? ' active' : ''}`,
+      title: active === 1 ? `${label} 거꾸로 정렬` : active === -1 ? '기본 순서로 (아티스트·앨범·트랙 순)' : `${label} 순으로 정렬`,
+      onclick: () => setSort(nextSort(state.sort, key)),
+    }, label, active ? (active === 1 ? ' ▲' : ' ▼') : ''));
+}
+
 function renderMain() {
   // 선택 막대는 곡 목록을 다 그린 뒤 renderSelection이 다시 보여 준다.
   $('#selection-bar').hidden = true;
@@ -241,7 +261,9 @@ function renderMain() {
   if (GRID_VIEWS[state.view.type]) return renderGroups();
   const { view, rows, query } = state;
   const isPlaylist = view.type === 'playlist';
-  const shown = query ? rows.filter((t) => matchesQuery(t, query)) : rows;
+  const sortable = view.type === 'library'; // 플레이리스트·최근 추가 등은 그 목록만의 순서를 지킨다
+  const ordered = sortable && state.sort ? sortRows(rows, state.sort) : rows;
+  const shown = query ? ordered.filter((t) => matchesQuery(t, query)) : ordered;
   state.shown = shown;
   state.selected = pruneSelection(state.selected, shown.map(rowKey));
   const total = shown.reduce((sum, t) => sum + (t.duration || 0), 0);
@@ -298,8 +320,9 @@ function renderMain() {
     h('div', { class: 't-num' },
       h('span', { class: 'num' }, '#'),
       h('input', { type: 'checkbox', class: 't-check', id: 'select-all', 'aria-label': '모두 선택', onclick: (e) => { e.stopPropagation(); toggleSelectAll(); } })),
-    h('div', {}, '제목'), h('div', { class: 't-album' }, { top: '들은 횟수', played: '들은 때' }[view.type] ?? '앨범'),
-    h('div', { class: 't-dur' }, '길이'), h('div'));
+    sortable ? sortHead('title', '제목') : h('div', {}, '제목'),
+    sortable ? sortHead('album', '앨범', 't-album') : h('div', { class: 't-album' }, { top: '들은 횟수', played: '들은 때' }[view.type] ?? '앨범'),
+    sortable ? sortHead('duration', '길이', 't-dur') : h('div', { class: 't-dur' }, '길이'), h('div'));
   list.replaceChildren(head, ...shown.map((t, i) => h('div', {
     class: 'track-row',
     role: 'listitem',
