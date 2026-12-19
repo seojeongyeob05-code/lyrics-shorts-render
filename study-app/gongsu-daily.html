@@ -629,6 +629,7 @@ c: **조건**: $\dfrac{\partial M}{\partial y} = \dfrac{\partial N}{\partial x}$
 c: **해 구하기**: $u = \displaystyle\int M\,dx + k(y)$ 를 만들고, $u_y = N$ 에서 $k'(y)$ 를 구해요. 이때 $k(y)$ 가 상수가 아닌 함수인 이유는, $x$로 편미분하면 $y$만의 항이 사라지기 때문에 그걸 복원해야 해서예요.
 c: $\displaystyle\int N\,dy + l(x)$ 로 시작해도 돼요. $M$과 $N$ 중 **적분이 쉬운 쪽**을 고르세요 (해설 107번).
 c: 문제가 $y' = -\dfrac{M}{N}$ 꼴로 주어지면 먼저 $M\,dx + N\,dy = 0$ 으로 정리해요 (해설 106번).
+c: 내 답과 답지 모양이 다르면 삼각 항등식으로 맞춰 봐요. $\int\sin x\cos x\,dx$ 는 $\frac12\sin^2 x$ 로도, $-\frac14\cos 2x$ 로도 나오는데 상수만큼 차이라 둘 다 맞아요. $\cos 2x = 1 - 2\sin^2 x$ 로 바꾸면 같은 꼴이 돼요 (해설 92번).
 c: 초기조건이 있으면 $u(x_0, y_0)$ 를 계산해서 $C$를 정해요.
 c: 변수분리가 보이면 그게 더 빨라요. 1계 ODE는 보통 변수분리 → 치환 변수분리 → 완전 순서로 시도해요 (Q&A 4번).
 Q mc
@@ -660,9 +661,9 @@ s: $u_y = N$ 에서 $k'(y)$ 를 구해 적분한다
 s: 해를 $u(x, y) = C$ 로 쓴다
 e: $\int N\,dy + l(x)$ 로 시작해도 같은 결과가 나와요.
 Q in
-q: $(3x^2 + ky)\,dx + (2x + \cos y)\,dy = 0$ 이 완전방정식이 되려면 $k$는?
-a: 2
-e: $M_y = k$, $N_x = 2$ 이므로 $k = 2$. 해설 114, 115번처럼 상수를 정하는 유형이에요.
+q: $(y^3 + axy^4 - 2x)\,dx + (bxy^2 + 20x^2y^3)\,dy = 0$ 이 완전방정식이 되려면 $a$ 는?
+a: 10
+e: $M_y = 3y^2 + 4axy^3$, $N_x = by^2 + 40xy^3$. 항별로 맞추면 $y^2$ 항에서 $b = 3$, $xy^3$ 항에서 $4a = 40$, 즉 $a = 10$ (해설 114번). 상수가 두 개라도 같은 꼴의 항끼리 계수를 비교하면 하나씩 정해져요. 해는 $xy^3 + 5x^2y^4 - x^2 = C$ 예요.
 Q mc
 q: $(2xy + 3)\,dx + (x^2 - 1)\,dy = 0$ 의 해는?
 a: $x^2y + 3x - y = C$
@@ -678,19 +679,19 @@ w: $y\cos x + x^2 + y = C$
 w: $y\sin x + 2x + y = C$
 e: $M_y = N_x = \cos x$ 로 완전. $u = y\sin x + x^2 + k(y)$, $u_y = \sin x + k' = \sin x + 1 \Rightarrow k = y$. 적분하지 않고 $M$을 그대로 옮겨 쓰면 $y\cos x$ 나 $2x$ 가 남은 오답이 나와요.
 Q mc
-q: $\sin x\cos y\,dx + \cos x\sin y\,dy = 0$ 의 해는?
-a: $\cos x\cos y = C$
-w: $\sin x\sin y = C$
-w: $\cos x + \cos y = C$
-w: $\sin x\cos y = C$
-e: $M_y = N_x = -\sin x\sin y$ 로 완전. $u = \int\sin x\cos y\,dx = -\cos x\cos y + k(y)$, $u_y = \cos x\sin y + k'$ 이라 $k' = 0$. $-C$ 를 $C$ 로 덮어씌우면 정답 꼴이에요 (해설 84, 94번 유형).
+q: $(e^x + y)\,dx + (x + e^{-y})\,dy = 0$ 의 해는?
+a: $e^x + xy - e^{-y} = C$
+w: $e^x + xy + e^{-y} = C$
+w: $e^x + xy = C$
+w: $e^x + 2xy - e^{-y} = C$
+e: $M_y = N_x = 1$. $u = e^x + xy + k(y)$, $u_y = x + k' = x + e^{-y}$ 이라 $k = \int e^{-y}dy = -e^{-y}$ (해설 87번). 속미분 $-1$ 때문에 부호가 바뀌어요. 부호를 놓치면 $+e^{-y}$, $\int M\,dx$ 와 $\int N\,dy$ 를 그냥 더하면 $xy$ 가 두 번 들어가요.
 Q mc
-q: $(\ln y + 1)\,dx + \dfrac{x}{y}\,dy = 0$ 의 해는?
-a: $x\ln y + x = C$
-w: $x\ln y = C$
-w: $\ln y + x = C$
-w: $\dfrac{x}{y} + x = C$
-e: $M_y = N_x = \dfrac1y$. $u = \int M\,dx = x\ln y + x + k(y)$, $u_y = \dfrac{x}{y} + k'$ 이라 $k = 0$ (해설 95, 99번 유형). $\int 1\,dx = x$ 를 빼먹으면 $x\ln y = C$ 오답이에요.
+q: $(xy^2 - \cos x\sin x)\,dx + (x^2 - 1)y\,dy = 0$ 의 해는?
+a: $x^2y^2 - \sin^2 x - y^2 = C$
+w: $x^2y^2 + \sin^2 x - y^2 = C$
+w: $x^2y^2 - \sin^2 x = C$
+w: $x^2y^2 + \cos 2x - y^2 = C$
+e: $M_y = N_x = 2xy$. $\cos x\sin x = \frac12\sin 2x$ 로 적분하면 $u = \frac12x^2y^2 + \frac14\cos 2x + k(y)$, $u_y = N$ 에서 $k = -\frac12y^2$ (해설 92번). 4를 곱하면 $2x^2y^2 + \cos 2x - 2y^2 = C$ 이고, $\cos 2x = 1 - 2\sin^2 x$ 를 넣고 2로 나누면 정답 꼴이에요. 2로 나눌 때 $\cos 2x$ 앞의 $\frac12$ 을 빼먹으면 넷째 오답, $k(y)$ 를 빼먹으면 $-y^2$ 이 없는 오답이에요.
 Q mc
 q: $y' = -\dfrac{2x + y}{x + 2y}$ 의 일반해는?
 a: $x^2 + xy + y^2 = C$
