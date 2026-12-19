@@ -48,7 +48,7 @@ if grep -q "none: 번역기 없이 해냈어요" out/trcount.log && grep -q "wor
 node notr.js > out/notr.log 2>&1
 if grep -q "with translator: .*실수 0번$" out/notr.log && grep -q "without translator: .*번역기 없이 해결 ✓" out/notr.log && grep -q "kept after later use: .*번역기 없이 해결 ✓" out/notr.log; then echo "ok    번역기 없이 해결 기록"; else echo "FAIL  번역기 없이 해결 기록 (out/notr.log)"; status=1; fi
 node asktip.js > out/asktip.log 2>&1
-if grep -q "after first tilt: 1" out/asktip.log && grep -q "after second tilt: 1" out/asktip.log && grep -q "errors \[\]" out/asktip.log; then echo "ok    갸웃하기 → 말로 묻는 표현 안내(회차당 한 번)"; else echo "FAIL  갸웃하기 표현 안내 (out/asktip.log)"; status=1; fi
+if grep -q "after first tilt: 1" out/asktip.log && grep -q "after second tilt: 1" out/asktip.log && grep -q "gesture phrases not understood: \[\]" out/asktip.log && grep -q "broken tips: 1" out/asktip.log && grep -q "errors \[\]" out/asktip.log; then echo "ok    갸웃하기 → 말로 묻는 표현 안내(회차당 한 번)"; else echo "FAIL  갸웃하기 표현 안내 (out/asktip.log)"; status=1; fi
 if grep -q "progress: 번역기 없이 해결 1/5" out/notr.log && grep -q "start badge: 🏅" out/notr.log && grep -q "errors \[\]" out/notr.log; then echo "ok    다섯 상황 번역기 없이 해결 배지"; else echo "FAIL  다섯 상황 번역기 없이 해결 배지 (out/notr.log)"; status=1; fi
 if [ "${1:-}" = "--monkey" ]; then
   node monkey.js "${2:-8}" > out/monkey.log 2>&1

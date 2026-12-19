@@ -469,15 +469,15 @@ const OBJECTS = {
   ],
 };
 const GESTURES = [
-  { id: 'pocket', label: '주머니 뒤지며 당황하기', act: '(주머니를 뒤지며 당황한 표정을 짓는다)', intents: ['lost'] },
-  { id: 'square', label: '네모 접는 시늉', act: '(손으로 작은 네모를 그리고 반으로 접는 시늉을 한다)', intents: ['wallet'] },
+  { id: 'pocket', label: '주머니 뒤지며 당황하기', act: '(주머니를 뒤지며 당황한 표정을 짓는다)', intents: ['lost'], say: '"I lost my wallet." (지갑을 잃어버렸어요)' },
+  { id: 'square', label: '네모 접는 시늉', act: '(손으로 작은 네모를 그리고 반으로 접는 시늉을 한다)', intents: ['wallet'], say: '"My wallet." (제 지갑이요)' },
   { id: 'point', label: '가리키기', act: '', intents: [] },
-  { id: 'card', label: '카드 내미는 시늉', act: '(카드를 꺼내 내미는 시늉을 한다)', intents: ['c:card'] },
-  { id: 'photo', label: '사진 보여주는 시늉', act: '(작은 사진을 들어 보이는 시늉을 한다)', intents: ['c:photo'] },
-  { id: 'ticket', label: '표 내미는 시늉', act: '(공연 표를 찢는 시늉을 한다)', intents: ['c:ticket'] },
-  { id: 'sign', label: '서명하는 시늉', act: '(펜을 받아 종이에 이름을 쓰는 시늉을 한다)', intents: ['sign'] },
-  { id: 'broken', label: '고장 났다는 시늉', act: '(두 팔로 X자를 만들며 난처한 표정을 짓는다)', intents: ['broken'] },
-  { id: 'bow', label: '고개 숙여 인사', act: '(고개를 숙여 인사한다)', intents: ['greet', 'thanks'] },
+  { id: 'card', label: '카드 내미는 시늉', act: '(카드를 꺼내 내미는 시늉을 한다)', intents: ['c:card'], say: '"A card." (카드요)' },
+  { id: 'photo', label: '사진 보여주는 시늉', act: '(작은 사진을 들어 보이는 시늉을 한다)', intents: ['c:photo'], say: '"A photo." (사진이요)' },
+  { id: 'ticket', label: '표 내미는 시늉', act: '(공연 표를 찢는 시늉을 한다)', intents: ['c:ticket'], say: '"A ticket." (표요)' },
+  { id: 'sign', label: '서명하는 시늉', act: '(펜을 받아 종이에 이름을 쓰는 시늉을 한다)', intents: ['sign'], say: '"Where do I sign?" (어디에 서명해요?)' },
+  { id: 'broken', label: '고장 났다는 시늉', act: '(두 팔로 X자를 만들며 난처한 표정을 짓는다)', intents: ['broken'], say: '"It\'s broken." (고장 났어요)' },
+  { id: 'bow', label: '고개 숙여 인사', act: '(고개를 숙여 인사한다)', intents: ['greet', 'thanks'], say: '"Hello!" · "Thank you." (안녕하세요 · 고맙습니다)' },
   { id: 'confused', label: '😕 갸웃하기', act: '(고개를 갸웃한다. 다시 말해달라는 뜻이다)', intents: ['confused'] },
 ];
 // Words tracked in the journal: [english, korean meaning]
@@ -1024,7 +1024,7 @@ function drawMap() {
   });
 }
 if (!reduceMotion) setInterval(() => { if (S && baseCanvas) { animFrame++; drawMap(); } }, 420);
-window.ag520 = { state: () => S, blocked, map: MAP, win: () => { S.won = true; win(); }, parse: t => [...parse(t)], fixWords: t => fixWords(t), dirOf: t => dirOf(t, new Set()), numberIn: t => numberIn(t) }; // test hooks
+window.ag520 = { state: () => S, blocked, map: MAP, win: () => { S.won = true; win(); }, parse: t => [...parse(t)], fixWords: t => fixWords(t), dirOf: t => dirOf(t, new Set()), numberIn: t => numberIn(t), gestures: GESTURES }; // test hooks
 
 // Signs are only readable from the doorway; once read they stay readable for this loop.
 const DOORS = {};
@@ -1195,6 +1195,7 @@ function parse(text) {
   if (has(/\b(wallet|purse|billfold)\b/)) out.add('wallet');
   if (has(/\bwhere\b/)) out.add('where');
   if (has(/\bhelp\b/)) out.add('help');
+  if (has(/\b(broken|broke|not working|doesn'?t work|does not work|out of order)\b/)) out.add('broken');
   if (has(/\b(security|guard|office|lost and found)\b/)) out.add('security');
   if (has(/\b(mail|package|parcel|locker|delivery|box)\b/)) out.add('mail');
   if (has(/\b(thank|thanks|thx)\b/)) out.add('thanks');
@@ -1715,8 +1716,8 @@ for (const g of GESTURES) {
   b.addEventListener('click', () => {
     if (g.id === 'point') return openPointer();
     act(new Set(g.intents), '몸짓: ' + g.label, g.id === 'confused' ? COST.confused : COST.gesture, g.act, 'gesture');
-    // The head tilt teaches its own words: once a loop, show how to ask the same thing in English.
-    if (g.id === 'confused' && S && !S.askTip && !S.done) { S.askTip = true; sys(ASK_AGAIN_TIP); }
+    // Each gesture teaches its own words: once a loop per gesture, show how to say the same thing in English.
+    if (S && !S.done && (g.say || g.id === 'confused')) { S.gTips = S.gTips || new Set(); if (!S.gTips.has(g.id)) { S.gTips.add(g.id); sys(g.id === 'confused' ? ASK_AGAIN_TIP : `💬 말로 하면: ${g.say}`); } }
   });
   gBox.appendChild(b);
 }
@@ -2078,6 +2079,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-19', '다른 몸짓 버튼도 쓰고 나면 같은 뜻의 영어 한 마디를 알려줘요(회차마다 몸짓별로 한 번). 예: 고장 났다는 시늉 → "It\'s broken."'],
   ['2026-12-18', '😕 갸웃하기를 누르면 같은 뜻의 영어 표현(Pardon? / Could you say that again? / Slowly, please.)을 한 번 알려줘요.'],
   ['2026-12-17', '"Pardon?", "Could you say that again?", "Slowly, please"라고 쳐도 😕 갸웃하기처럼 상대가 더 쉽게 다시 말해줘요.'],
   ['2026-12-16', '지갑을 찾을 때 "I misplaced my wallet", "Has anyone turned in a wallet?", "Did someone find a wallet?"처럼 말해도 통해요.'],
