@@ -245,10 +245,11 @@ function setSort(sort) {
 
 function sortHead(key, label, cls = null) {
   const active = state.sort?.key === key ? state.sort.dir : 0;
-  const order = active === 1 ? 'ascending' : active === -1 ? 'descending' : 'none';
-  return h('div', { class: cls, 'aria-sort': order },
+  const now = active === 1 ? ' (지금 오름차순)' : active === -1 ? ' (지금 내림차순)' : '';
+  return h('div', { class: cls },
     h('button', {
       class: `sort-head${active ? ' active' : ''}`,
+      'aria-label': `${label}${now}`,
       title: active === 1 ? `${label} 거꾸로 정렬` : active === -1 ? '기본 순서로 (아티스트·앨범·트랙 순)' : `${label} 순으로 정렬`,
       onclick: () => setSort(nextSort(state.sort, key)),
     }, label, active ? (active === 1 ? ' ▲' : ' ▼') : ''));
@@ -258,6 +259,7 @@ function renderMain() {
   // 선택 막대는 곡 목록을 다 그린 뒤 renderSelection이 다시 보여 준다.
   $('#selection-bar').hidden = true;
   $('#track-list').classList.remove('selecting');
+  $('#track-list').removeAttribute('role'); // 곡 줄을 그릴 때만 목록(list)으로 알린다 (빈 화면·카드 화면은 목록이 아님)
   if (GRID_VIEWS[state.view.type]) return renderGroups();
   const { view, rows, query } = state;
   const isPlaylist = view.type === 'playlist';
@@ -316,7 +318,8 @@ function renderMain() {
     return;
   }
 
-  const head = h('div', { class: 'track-row head' },
+  list.setAttribute('role', 'list');
+  const head = h('div', { class: 'track-row head', role: 'listitem', 'aria-label': '열 제목' },
     h('div', { class: 't-num' },
       h('span', { class: 'num' }, '#'),
       h('input', { type: 'checkbox', class: 't-check', id: 'select-all', 'aria-label': '모두 선택', onclick: (e) => { e.stopPropagation(); toggleSelectAll(); } })),
