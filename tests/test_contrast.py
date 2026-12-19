@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 from shorts import cli, lrc
-from shorts.contrast import luminance, ratio, low_contrast_lines, text_contrast
+from shorts.contrast import low_contrast_lines, luminance, ratio, suggest_dim, text_contrast
 from shorts.frame import FrameRenderer, Style
 
 LY = lrc.parse("[00:01.00]안녕하세요 노래\n[00:04.00]둘째 줄", duration=8)
@@ -56,6 +56,32 @@ class ContrastTest(unittest.TestCase):
         self.assertEqual(n, 2)
         self.assertIn("'안녕하세요 노래'(0:31.0)", err.getvalue())
         self.assertIn("bg_dim", err.getvalue())
+
+    def test_suggested_dim_fixes_it(self):
+        for color in ((245, 245, 240), (190, 200, 210), (150, 150, 150)):
+            with self.subTest(bg=color):
+                r = renderer(color)
+                found = low_contrast_lines(r, LY)
+                dim = suggest_dim(r, LY, [i for i, _ in found])
+                self.assertIsNotNone(dim)
+                self.assertEqual(low_contrast_lines(renderer(color, bg_dim=dim), LY), [])
+                if dim >= 0.1:  # 필요한 만큼만: 0.05 덜 어둡게 하면 아직 모자라다
+                    self.assertTrue(low_contrast_lines(renderer(color, bg_dim=dim - 0.1), LY))
+
+    def test_suggestion_builds_on_existing_dim(self):
+        dim = suggest_dim(renderer((245, 245, 240), bg_dim=0.3), LY, [0, 1])
+        self.assertGreater(dim, 0.3)
+        self.assertEqual(low_contrast_lines(renderer((245, 245, 240), bg_dim=dim), LY), [])
+
+    def test_dark_text_gets_no_dim_suggestion(self):
+        r = renderer((30, 30, 40), text_color=(20, 20, 20))
+        self.assertTrue(low_contrast_lines(r, LY))
+        self.assertIsNone(suggest_dim(r, LY, [0, 1]))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            cli.warn_low_contrast(r, LY)
+        self.assertIn("stroke_width", err.getvalue())
+        self.assertNotIn('"bg_dim"', err.getvalue())
 
 
 if __name__ == "__main__":

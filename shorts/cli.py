@@ -280,14 +280,18 @@ def _preview(text: str) -> str:
 
 def warn_low_contrast(renderer, lyrics, offset: float = 0.0) -> int:
     """배경이 밝아 글자가 잘 안 보이는 줄을 stderr에 알린다."""
-    from .contrast import low_contrast_lines
+    from .contrast import low_contrast_lines, suggest_dim
 
     found = low_contrast_lines(renderer, lyrics)
     for i, c in found:
         line = lyrics.lines[i]
         print(f"주의: '{_preview(line.text)}'({format_time(line.start + offset)}) 뒤 배경이 밝아 글자가 "
-              f"잘 안 보일 수 있어요(명암비 {c:.1f}) — 스타일에 bg_dim을 올리거나 shadow·stroke_width를 "
-              f"넣어 보세요", file=sys.stderr)
+              f"잘 안 보일 수 있어요(명암비 {c:.1f})", file=sys.stderr)
+    if found:
+        dim = suggest_dim(renderer, lyrics, [i for i, _ in found])
+        fix = (f"스타일에 \"bg_dim\": {dim:g}을 넣으면 모두 읽혀요(또는 shadow·stroke_width)" if dim
+               else "배경을 어둡게 해도 부족해요 — stroke_width(글자 테두리)나 다른 글자 색을 써 보세요")
+        print(f"  → {fix}", file=sys.stderr)
     return len(found)
 
 

@@ -28,8 +28,8 @@ def ratio(l1, l2):
     return (hi + 0.05) / (lo + 0.05)
 
 
-def text_contrast(renderer, lyrics: Lyrics, t: float) -> float | None:
-    """시각 t 현재 줄 글자와 그 뒤 배경의 명암비(나쁜 쪽 10%). 글자가 없으면 None."""
+def _behind(renderer, lyrics: Lyrics, t: float) -> np.ndarray | None:
+    """시각 t 현재 줄 글자 둘레의 배경 픽셀(N, 3). 글자가 없으면 None."""
     s = renderer.style
     key = renderer.state_key(lyrics, t)
     if key[0] is None:
@@ -45,10 +45,44 @@ def text_contrast(renderer, lyrics: Lyrics, t: float) -> float | None:
     around = np.asarray(alpha.crop(box).filter(ImageFilter.MaxFilter(9))) > 128
     bg = np.asarray(renderer.background_at(t).convert("RGB").crop(box))
     behind = bg[around]
-    if not len(behind):
-        return None
-    r = ratio(luminance(np.array(s.text_color[:3])), luminance(behind))
+    return behind if len(behind) else None
+
+
+def _score(text_color, behind: np.ndarray) -> float:
+    r = ratio(luminance(np.array(text_color[:3])), luminance(behind))
     return float(np.percentile(r, 10))
+
+
+def text_contrast(renderer, lyrics: Lyrics, t: float) -> float | None:
+    """시각 t 현재 줄 글자와 그 뒤 배경의 명암비(나쁜 쪽 10%). 글자가 없으면 None."""
+    behind = _behind(renderer, lyrics, t)
+    return None if behind is None else _score(renderer.style.text_color, behind)
+
+
+def _need(style) -> float:
+    return MIN_RATIO_SHADOW if style.shadow >= 0.4 else MIN_RATIO
+
+
+def _probe_time(line) -> float:
+    return min(line.start + 0.5, (line.start + line.end) / 2)
+
+
+def suggest_dim(renderer, lyrics: Lyrics, lines: list[int]) -> float | None:
+    """lines가 모두 기준을 넘도록 하는 bg_dim 값(0.05 단위). 밝은 글자가 아니거나 0.85로도
+    안 되면 None(어둡게 해도 소용없음 → 그림자·테두리를 권함)."""
+    s = renderer.style
+    if luminance(np.array(s.text_color[:3])) < 0.4:
+        return None  # 어두운 글자는 배경을 어둡게 하면 더 안 보인다
+    pixels = [b for i in lines if (b := _behind(renderer, lyrics, _probe_time(lyrics.lines[i])))
+              is not None]
+    if not pixels:
+        return None
+    for step in range(1, 18):
+        extra = step * 0.05
+        if all(_score(s.text_color, b * (1 - extra)) >= _need(s) for b in pixels):
+            total = 1 - (1 - s.bg_dim) * (1 - extra)  # 이미 있는 bg_dim 위에 더 덮는 것
+            return round(min(0.95, total + 0.049) // 0.05 * 0.05, 2)  # 0.05 단위로 올림
+    return None
 
 
 def low_contrast_lines(renderer, lyrics: Lyrics) -> list[tuple[int, float]]:
@@ -56,13 +90,11 @@ def low_contrast_lines(renderer, lyrics: Lyrics) -> list[tuple[int, float]]:
     s = renderer.style
     if s.stroke_width > 0:
         return []
-    need = MIN_RATIO_SHADOW if s.shadow >= 0.4 else MIN_RATIO
     out = []
     for i, line in enumerate(lyrics.lines):
         if not line.text.strip():
             continue
-        t = min(line.start + 0.5, (line.start + line.end) / 2)
-        c = text_contrast(renderer, lyrics, t)
-        if c is not None and c < need:
+        c = text_contrast(renderer, lyrics, _probe_time(line))
+        if c is not None and c < _need(s):
             out.append((i, c))
     return out
