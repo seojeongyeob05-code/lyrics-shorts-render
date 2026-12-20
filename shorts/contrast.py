@@ -28,28 +28,60 @@ def ratio(l1, l2):
     return (hi + 0.05) / (lo + 0.05)
 
 
-def _behind(renderer, lyrics: Lyrics, t: float) -> np.ndarray | None:
-    """시각 t 현재 줄 글자 둘레의 배경 픽셀(N, 3). 글자가 없으면 None."""
+def _bands(renderer, line) -> list[tuple[str, tuple, float, float]]:
+    """현재 줄 블록의 글자 띠: [("main" 또는 "sub1"…, 색, 위 y, 아래 y)].
+    다음 줄 미리보기(일부러 흐린 색)는 넣지 않는다."""
+    s = renderer.style
+    rows, subs, _, _, size = renderer._block(line)
+    out = [("main", s.text_color, rows[0][3] - 0.7 * size, rows[-1][3] + 0.7 * size)] if rows else []
+    h = 0.7 * s.sub_font_size
+    n, last = 0, None
+    for _, color, y, _ in subs:
+        if last is None or color != last[1] or y - last[3] > 2.5 * h:  # 색이 바뀌면 다음 보조 줄
+            n += 1
+            out.append([f"sub{n}", color, y - h, y + h])
+        else:
+            out[-1][3] = y + h
+        last = out[-1]
+    return [tuple(b) for b in out]
+
+
+def _behind(renderer, lyrics: Lyrics, t: float, band: tuple[float, float] | None = None
+            ) -> np.ndarray | None:
+    """시각 t 현재 줄 글자 둘레의 배경 픽셀(N, 3). band=(위 y, 아래 y)면 그 띠 안 글자만
+    (없으면 본문 띠). 글자가 없으면 None."""
     s = renderer.style
     key = renderer.state_key(lyrics, t)
     if key[0] is None:
         return None
+    if band is None:
+        main = _bands(renderer, lyrics.lines[key[0]])
+        if not main or main[0][0] != "main":
+            return None
+        band = main[0][2:]
     layer = renderer._layer(lyrics, key, color=s.text_color)
     alpha = layer.getchannel("A")
+    alpha = alpha.crop((0, max(0, int(band[0])), alpha.width, min(alpha.height, int(band[1]) + 1)))
     box = alpha.getbbox()
     if box is None:
         return None
+    top = max(0, int(band[0]))
+    box = (box[0], box[1] + top, box[2], box[3] + top)
+    alpha = layer.getchannel("A")
     pad = 6  # 글자 둘레까지(넓힌 글자 모양이 잘리지 않게)
     box = (max(0, box[0] - pad), max(0, box[1] - pad),
            min(alpha.width, box[2] + pad), min(alpha.height, box[3] + pad))
-    around = np.asarray(alpha.crop(box).filter(ImageFilter.MaxFilter(9))) > 128
+    around = np.asarray(alpha.crop(box).filter(ImageFilter.MaxFilter(9))) > 8  # 반투명 글자도 잡히게
     bg = np.asarray(renderer.background_at(t).convert("RGB").crop(box))
     behind = bg[around]
     return behind if len(behind) else None
 
 
 def _score(text_color, behind: np.ndarray) -> float:
-    r = ratio(luminance(np.array(text_color[:3])), luminance(behind))
+    """글자 색(반투명이면 배경과 섞인 실제 색)과 배경의 명암비, 나쁜 쪽 10%."""
+    a = text_color[3] / 255 if len(text_color) > 3 else 1.0
+    seen = a * np.array(text_color[:3], dtype=np.float64) + (1 - a) * behind
+    r = ratio(luminance(seen), luminance(behind))
     return float(np.percentile(r, 10))
 
 
@@ -97,4 +129,24 @@ def low_contrast_lines(renderer, lyrics: Lyrics) -> list[tuple[int, float]]:
         c = text_contrast(renderer, lyrics, _probe_time(line))
         if c is not None and c < _need(s):
             out.append((i, c))
+    return out
+
+
+def low_contrast_subs(renderer, lyrics: Lyrics) -> list[tuple[int, int, float]]:
+    """명암비가 모자란 보조 줄(발음·뜻) [(줄 번호, 몇째 보조 줄(1부터), 명암비)].
+    보조 줄은 일부러 흐린 색을 쓰기도 해서 기준은 그림자와 같은 2.0. 테두리가 있으면 검사 안 함."""
+    s = renderer.style
+    if s.stroke_width > 0:
+        return []
+    out = []
+    for i, line in enumerate(lyrics.lines):
+        if not line.text.strip() or not line.subs:
+            continue
+        t = _probe_time(line)
+        for name, color, y0, y1 in _bands(renderer, line):
+            if name == "main":
+                continue
+            behind = _behind(renderer, lyrics, t, (y0, y1))
+            if behind is not None and (c := _score(color, behind)) < MIN_RATIO_SHADOW:
+                out.append((i, int(name[3:]), c))
     return out

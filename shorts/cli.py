@@ -280,7 +280,7 @@ def _preview(text: str) -> str:
 
 def warn_low_contrast(renderer, lyrics, offset: float = 0.0) -> int:
     """배경이 밝아 글자가 잘 안 보이는 줄을 stderr에 알린다."""
-    from .contrast import low_contrast_lines, suggest_dim
+    from .contrast import low_contrast_lines, low_contrast_subs, suggest_dim
 
     found = low_contrast_lines(renderer, lyrics)
     for i, c in found:
@@ -292,7 +292,13 @@ def warn_low_contrast(renderer, lyrics, offset: float = 0.0) -> int:
         fix = (f"스타일에 \"bg_dim\": {dim:g}을 넣으면 모두 읽혀요(또는 shadow·stroke_width)" if dim
                else "배경을 어둡게 해도 부족해요 — stroke_width(글자 테두리)나 다른 글자 색을 써 보세요")
         print(f"  → {fix}", file=sys.stderr)
-    return len(found)
+    subs = low_contrast_subs(renderer, lyrics)
+    for i, n, c in subs:
+        line = lyrics.lines[i]
+        print(f"주의: '{_preview(line.text)}'({format_time(line.start + offset)})의 {n}번째 보조 줄(발음·뜻)이 "
+              f"배경에 묻혀요(명암비 {c:.1f}) — sub_colors를 더 밝게(투명도 ↓) 하거나 bg_dim을 올려 보세요",
+              file=sys.stderr)
+    return len(found) + len(subs)
 
 
 def check_segment(renderer, lyrics, start: float, duration: float, whole: bool = False) -> int:

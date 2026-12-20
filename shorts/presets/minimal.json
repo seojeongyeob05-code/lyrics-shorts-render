@@ -4,6 +4,7 @@
   "bg_color": "#FAFAF7",
   "text_color": "#111111",
   "unsung_color": "#BDBDBD",
+  "sub_colors": ["#555555"],
   "show_next": false,
   "progress_bar": false,
   "fade": 0.3,
