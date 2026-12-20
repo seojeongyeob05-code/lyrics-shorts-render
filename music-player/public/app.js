@@ -7,7 +7,7 @@ import { clickSelection, pruneSelection } from './selection.js';
 import { planPlaylistAdd, moveTarget } from './playlist-add.js';
 import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo } from './listening.js';
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
-import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction } from './shortcuts.js';
+import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction, rowKeyTarget } from './shortcuts.js';
 import { parseM3u, matchEntries, decodeText } from './m3u.js';
 import { describeDevice, deviceDetail } from './devices.js';
 import { sortRows, nextSort, parseSort } from './list-sort.js';
@@ -216,6 +216,8 @@ function marked(text) {
   return parts ? [parts[0], h('mark', {}, parts[1]), parts[2]] : text;
 }
 
+// 곡 줄 안의 버튼은 Tab 순서에서 뺀다 (곡이 수천 개면 Tab이 끝나지 않음). 키보드는 줄에서 Enter·Shift+F10을 쓴다.
+const noTab = (el) => { if (el instanceof Element) el.tabIndex = -1; return el; };
 const artistLink = (t) => groupLink('artist', t.artist || UNKNOWN_ARTIST, marked(t.artist || UNKNOWN_ARTIST));
 const albumLink = (t) => (t.album ? groupLink('album', t.album, marked(t.album)) : '');
 
@@ -330,6 +332,8 @@ function renderMain() {
     class: 'track-row',
     role: 'listitem',
     draggable: 'true',
+    tabindex: i === 0 ? '0' : '-1', // Tab으로는 목록에 한 번만 들어오고, 안에서는 ↑/↓로 옮긴다
+    'aria-label': `${t.title} · ${t.artist || UNKNOWN_ARTIST}`,
     dataset: { idx: i },
     title: '클릭하면 재생 · Ctrl/⌘+클릭으로 선택',
     onclick: (e) => {
@@ -339,16 +343,16 @@ function renderMain() {
   },
   h('div', { class: 't-num' },
     h('span', { class: 'num' }, String(i + 1)),
-    h('input', { type: 'checkbox', class: 't-check', 'aria-label': `${t.title} 선택`, onclick: (e) => { e.stopPropagation(); selectRow(i, e.shiftKey); } })),
+    h('input', { type: 'checkbox', class: 't-check', tabindex: '-1', 'aria-label': `${t.title} 선택`, onclick: (e) => { e.stopPropagation(); selectRow(i, e.shiftKey); } })),
   h('div', { class: 't-main' }, coverEl(t),
     h('div', { class: 't-text' },
       h('div', { class: 't-title' }, marked(t.title)),
-      h('div', { class: 't-artist' }, artistLink(t)))),
+      h('div', { class: 't-artist' }, noTab(artistLink(t))))),
   h('div', { class: 't-album', title: view.type === 'played' ? new Date(t.lastPlayedAt).toLocaleString('ko-KR') : null },
-    view.type === 'top' ? `${t.playCount}회` : view.type === 'played' ? timeAgo(t.lastPlayedAt) : albumLink(t)),
+    view.type === 'top' ? `${t.playCount}회` : view.type === 'played' ? timeAgo(t.lastPlayedAt) : noTab(albumLink(t))),
   h('div', { class: 't-dur' }, fmt(t.duration)),
   h('button', {
-    class: 'icon-btn', title: '더 보기',
+    class: 'icon-btn', title: '더 보기', tabindex: '-1',
     onclick: (e) => { e.stopPropagation(); openTrackMenu(e.currentTarget, i); },
   }, moreIcon.cloneNode(true)))));
   highlightPlaying();
@@ -429,6 +433,9 @@ function openTrackMenu(anchor, i) {
     ['곡 정보 수정…', safe(() => editTrack(t))],
     [state.selected.has(rowKey(t)) ? '선택 해제' : '선택', () => selectRow(i, false)],
     [t.hasLyrics ? '가사 편집…' : '가사 추가…', safe(() => editLyrics(t))],
+    // 줄 안의 아티스트·앨범 이름은 Tab으로 가지 않으므로(키보드는 ↑/↓로 줄을 옮김) 메뉴에서도 갈 수 있게
+    ...(state.view.type === 'artist' ? [] : [['아티스트 보기', safe(() => openView({ type: 'artist', name: t.artist || UNKNOWN_ARTIST }))]]),
+    ...(t.album && state.view.type !== 'album' ? [['앨범 보기', safe(() => openView({ type: 'album', name: t.album }))]] : []),
     ...moveMenuItems(i),
     null,
     state.view.type === 'playlist'
@@ -1306,7 +1313,8 @@ function showMenu(anchor, items) {
   menu.style.left = `${Math.max(8, Math.min(r.right - w, innerWidth - w - 8))}px`;
   menu.style.top = `${r.bottom + hgt + 8 > innerHeight ? Math.max(8, r.top - hgt - 4) : r.bottom + 4}px`;
 }
-const hideMenu = () => { $('#menu').hidden = true; };
+let menuReturn = null; // 키보드로 메뉴를 열었으면 닫을 때 돌아갈 곳
+const hideMenu = () => { $('#menu').hidden = true; menuReturn = null; };
 
 function openDialog(title, children, { ok = true, cancelLabel = '취소' } = {}) {
   const dlg = $('#dialog');
@@ -1553,6 +1561,55 @@ $('#logout').addEventListener('click', safe(async () => {
 
 // 빠르게 입력하는 동안에는 기다렸다가 입력이 멈추면 한 번만 다시 그린다 (곡이 많을 때 글자마다 멈칫하지 않게)
 let searchTimer;
+// ───────────── 곡 목록 키보드 ─────────────
+// 곡이 수천 개여도 키를 누를 때마다 모든 줄을 훑지 않도록, Tab 자리(tabindex 0)인 줄만 기억해 둔다.
+function focusRow(i) {
+  const list = $('#track-list');
+  const row = list.querySelector(`.track-row[data-idx="${i}"]`);
+  if (!row) return;
+  const prev = list.querySelector('.track-row[data-idx][tabindex="0"]');
+  if (prev && prev !== row) prev.tabIndex = -1;
+  row.tabIndex = 0;
+  if (document.activeElement !== row) row.focus();
+}
+
+$('#track-list').addEventListener('focusin', (e) => {
+  const row = e.target.closest('.track-row[data-idx]');
+  if (row && e.target === row) focusRow(Number(row.dataset.idx)); // 마우스로 고른 줄도 Tab 자리로
+});
+
+$('#track-list').addEventListener('keydown', (e) => {
+  const row = e.target.closest('.track-row[data-idx]');
+  if (!row || e.target !== row || e.ctrlKey || e.metaKey || e.altKey) return; // 줄 안의 버튼·링크는 그대로
+  const i = Number(row.dataset.idx);
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    return playList(state.shown.map((t) => t.id), i);
+  }
+  if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+    e.preventDefault();
+    const more = row.querySelector('button[title="더 보기"]');
+    openTrackMenu(more, i);
+    menuReturn = row;
+    $('#menu button')?.focus();
+    return;
+  }
+  if (e.shiftKey) return; // Shift+↑/↓는 볼륨 단축키
+  const to = rowKeyTarget(e.key, i, state.shown.length);
+  if (to === null) return;
+  e.preventDefault();
+  focusRow(to);
+});
+
+// 검색 칸에서 ↓를 누르면 결과 첫 곡으로
+$('#search').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' || !state.shown.length || !document.querySelector('#track-list .track-row[data-idx]')) return;
+  e.preventDefault();
+  clearTimeout(searchTimer);
+  if (state.query !== e.target.value) { state.query = e.target.value; renderMain(); }
+  focusRow(0);
+});
+
 $('#search').addEventListener('input', (e) => {
   state.query = e.target.value;
   clearTimeout(searchTimer);
@@ -1619,7 +1676,7 @@ addEventListener('keydown', (e) => {
       hasSelection: state.selected.size > 0, panelOpen: currentPanel() !== null,
     });
     if (action) e.preventDefault(); // 검색 칸이 Esc로 스스로 글자를 지우지 않게 (메뉴만 닫아야 할 때)
-    if (action === 'menu') hideMenu();
+    if (action === 'menu') { const back = menuReturn; hideMenu(); back?.focus(); }
     else if (action === 'search') { clearTimeout(searchTimer); setQuery(''); renderMain(); e.target.blur(); }
     else if (action === 'selection') clearSelection();
     else if (action === 'panel') setPanel(null);

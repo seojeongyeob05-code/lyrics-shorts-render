@@ -115,6 +115,8 @@ input:focus { border-color: var(--accent); }
 .track-row.playing .t-title, .track-row.playing .t-num { color: var(--accent-2); }
 .track-row.head { color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); border-radius: 0; margin-bottom: 4px; }
 .track-row.head:hover { background: none; }
+.track-row[data-idx]:focus { outline: none; }
+.track-row[data-idx]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .sort-head { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .sort-head:hover, .sort-head.active { color: var(--text); }
 .t-num { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }

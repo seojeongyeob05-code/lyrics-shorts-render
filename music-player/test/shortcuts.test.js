@@ -66,3 +66,17 @@ test('escapeAction: Esc 한 번에 가장 위에 있는 것 하나만 닫는다'
   assert.equal(escapeAction({ ...none, panelOpen: true }), 'panel');
   assert.equal(escapeAction({ ...none, inDialog: true, hasSelection: true, panelOpen: true }), null, '대화상자는 브라우저가 닫는다');
 });
+
+test('rowKeyTarget: 곡 목록 키보드 이동은 끝에서 멈추고, 다른 키는 무시한다', async () => {
+  const { rowKeyTarget } = await import('../public/shortcuts.js');
+  assert.equal(rowKeyTarget('ArrowDown', 0, 5), 1);
+  assert.equal(rowKeyTarget('ArrowDown', 4, 5), 4, '마지막 줄에서 더 내려가지 않음');
+  assert.equal(rowKeyTarget('ArrowUp', 0, 5), 0);
+  assert.equal(rowKeyTarget('Home', 3, 5), 0);
+  assert.equal(rowKeyTarget('End', 0, 5), 4);
+  assert.equal(rowKeyTarget('PageDown', 2, 30), 12);
+  assert.equal(rowKeyTarget('PageDown', 25, 30), 29);
+  assert.equal(rowKeyTarget('PageUp', 5, 30), 0);
+  assert.equal(rowKeyTarget('Enter', 2, 5), null);
+  assert.equal(rowKeyTarget('ArrowDown', 0, 0), null, '빈 목록');
+});

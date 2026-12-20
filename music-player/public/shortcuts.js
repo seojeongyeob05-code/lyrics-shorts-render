@@ -24,7 +24,9 @@ export const SHORTCUTS = [
 export const OTHER_SHORTCUTS = [
   { keys: ['Ctrl/⌘', 'A'], label: '곡 목록에서 모두 선택' },
   { keys: ['Esc'], label: '메뉴 · 검색어 · 선택 · 대기열/가사 패널 닫기 (한 번에 하나씩)' },
-  { keys: ['Enter'], label: '싱크 맞추기 창에서 지금 줄 찍기' },
+  { keys: ['↑', '↓'], label: '곡 목록에서 줄 옮기기 (검색 칸에서 ↓로 목록으로)' },
+  { keys: ['Enter'], label: '곡 목록에서 고른 곡 재생 · 싱크 맞추기 창에서 지금 줄 찍기' },
+  { keys: ['Shift', 'F10'], label: '곡 목록에서 고른 곡의 ⋯ 메뉴' },
 ];
 
 export function findShortcut(event) {
@@ -46,4 +48,21 @@ export function escapeAction({ menuOpen, inDialog, inSearch, hasSelection, panel
   if (hasSelection) return 'selection';
   if (panelOpen) return 'panel';
   return null;
+}
+
+// 곡 목록 안에서의 키보드 이동: 지금 줄 번호와 누른 키로 옮겨 갈 줄 번호를 준다 (옮길 키가 아니면 null).
+// ↑/↓ 한 줄, Home/End 처음·끝, PageUp/PageDown 10줄. 목록 끝에서는 멈춘다.
+export const ROW_PAGE = 10;
+export function rowKeyTarget(key, index, count) {
+  if (!count) return null;
+  const clamp = (i) => Math.max(0, Math.min(count - 1, i));
+  switch (key) {
+    case 'ArrowDown': return clamp(index + 1);
+    case 'ArrowUp': return clamp(index - 1);
+    case 'Home': return 0;
+    case 'End': return count - 1;
+    case 'PageDown': return clamp(index + ROW_PAGE);
+    case 'PageUp': return clamp(index - ROW_PAGE);
+    default: return null;
+  }
 }
