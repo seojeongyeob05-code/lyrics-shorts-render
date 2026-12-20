@@ -718,13 +718,6 @@ c: $\mu$를 구할 때는 **적분상수를 쓰지 않아요.** 상수배는 양
 c: $e^{\ln}$ 정리를 빠르게: $e^{\ln x} = x$, $\;e^{-\ln x} = \dfrac{1}{x}$, $\;e^{2\ln x} = x^2$ (Q&A 3번). $\ln$ 앞의 계수는 지수로 올라가요.
 c: $M$과 $N$의 순서를 뒤집어 주거나 $y' = \cdots$ 꼴로 줄 수 있어요. 항상 $M\,dx + N\,dy = 0$ 으로 먼저 정리해요.
 c: 적분인자는 여러 개일 수 있고, 어떤 걸 써도 최종 해는 같아요 (Q&A 2번). 처음부터 변수분리가 되면 그게 가장 빨라요 (Q&A 1, 4번).
-Q mc
-q: 적분인자를 곱하는 목적은?
-a: 방정식을 완전방정식으로 만들기 위해
-w: 방정식의 계를 낮추기 위해
-w: 방정식을 선형으로 바꾸기 위해
-w: 초기조건을 없애기 위해
-e: 곱한 뒤 $(\mu M)_y = (\mu N)_x$ 가 성립하도록 만드는 게 목표예요.
 Q ord
 q: 적분인자 풀이 순서를 쌓아보세요.
 s: $M_y = N_x$ 인지 확인한다 (아니면 다음 단계)
@@ -739,24 +732,13 @@ w: 적분상수를 붙이면 완전방정식이 안 돼서
 w: $\mu$ 는 항상 $1$ 보다 커야 해서
 w: 원래는 붙여야 하지만 계산이 복잡해서 생략하는 것
 e: $e^{\int f\,dx + C} = e^{C}\cdot e^{\int f\,dx}$ 예요. 상수 $e^{C}$ 를 곱한 식도 여전히 완전이지만, 양변에 같은 상수를 곱한 것뿐이라 해는 그대로예요.
-Q in
-q: $e^{-2\ln x}$ 를 $x^{k}$ 로 쓰면 $k$는?
-a: -2
-e: $e^{-2\ln x} = e^{\ln x^{-2}} = x^{-2}$. $\ln$ 앞의 계수 $-2$ 가 지수로 올라가요. 적분인자 계산에서 자주 나와요.
-Q mc
-q: $(x^2 + y^2 + x)\,dx + xy\,dy = 0$ 에서 $\dfrac{M_y - N_x}{N}$ 은?
-a: $\dfrac{1}{x}$
-w: $\dfrac{1}{y}$
-w: $y$
-w: $x$
-e: $M_y = 2y$, $N_x = y$ 이므로 $\dfrac{2y - y}{xy} = \dfrac1x$
 Q mc
 q: $(x^2 + y^2 + x)\,dx + xy\,dy = 0$ 의 적분인자 $\mu(x)$ 는?
 a: $x$
 w: $\dfrac{1}{x}$
 w: $e^{x}$
 w: $\ln x$
-e: $\mu = e^{\int \frac1x dx} = e^{\ln x} = x$. 분자를 $N_x - M_y$ 로 뒤집으면 $-\dfrac1x$ 가 되어 $\dfrac1x$ 이라는 오답이 나와요. 경우 2는 $M_y - N_x$, 경우 3은 $N_x - M_y$ 예요.
+e: $M_y = 2y$, $N_x = y$ 이라 $\dfrac{M_y - N_x}{N} = \dfrac{2y - y}{xy} = \dfrac1x$, $x$ 만의 함수라 경우 2예요. $\mu = e^{\int \frac1x dx} = e^{\ln x} = x$. 분자를 $N_x - M_y$ 로 뒤집으면 $-\dfrac1x$ 가 되어 $\dfrac1x$ 이라는 오답이 나와요. 경우 2는 $M_y - N_x$, 경우 3은 $N_x - M_y$ 예요.
 Q mc
 q: 적분인자 $x$를 곱한 뒤 얻는 해는?
 a: $\dfrac{x^4}{4} + \dfrac{x^2y^2}{2} + \dfrac{x^3}{3} = C$
@@ -772,12 +754,30 @@ w: $\mu(x) = x$
 w: $\mu(y) = e^{y}$
 e: $M_y = 1$, $N_x = 2$. $\dfrac{M_y - N_x}{N}$ 은 $y$가 섞여서 안 되지만 $\dfrac{N_x - M_y}{M} = \dfrac{1}{y}$ 는 $y$만의 함수라 $\mu = e^{\int dy/y} = y$
 Q mc
+q: $\cos x\,dx + \left(1 + \dfrac{2}{y}\right)\sin x\,dy = 0$ 의 적분인자는?
+a: $\mu(y) = y^2e^{y}$
+w: $\mu(y) = e^{y} + y^2$
+w: $\mu(y) = y^2$
+w: $\mu(y) = e^{y}$
+e: $M_y = 0$, $N_x = \left(1 + \frac2y\right)\cos x$ 라 $\dfrac{N_x - M_y}{M} = 1 + \dfrac{2}{y}$, $y$ 만의 함수예요 (해설 134번). $\mu = e^{\int(1 + 2/y)dy} = e^{y + 2\ln y} = e^{y}\cdot e^{2\ln y} = y^2e^{y}$. 지수의 덧셈은 곱셈이라 $e^y + y^2$ 처럼 더하면 틀려요. 한쪽만 쓰면 곱해도 완전이 안 돼요. 곱한 뒤 풀면 $y^2e^{y}\sin x = C$ 예요.
+Q in
+q: $(e^{x + y} + ye^{y})\,dx + (xe^{y} - 1)\,dy = 0$ 에 적분인자 $e^{-y}$ 를 곱해 풀면 $e^{x} + xy + e^{-y} = C$ 예요. $y(\ln 2) = 0$ 이면 $C$ 는?
+a: 3
+e: $\dfrac{N_x - M_y}{M} = \dfrac{e^y - (e^{x+y} + e^y + ye^y)}{e^{x+y} + ye^y} = -1$ 이라 $\mu = e^{-y}$ (해설 116번). 곱하면 $(e^x + y)\,dx + (x - e^{-y})\,dy = 0$ 이고 $k(y) = \int -e^{-y}dy = e^{-y}$. 점을 넣으면 $e^{\ln 2} + 0 + e^{0} = 2 + 1 = 3$. $k$ 의 부호를 틀려 $-e^{-y}$ 로 쓰면 $1$ 이 나와요.
+Q mc
 q: $y\,dx - x\,dy = 0$ 의 적분인자가 될 수 있는 것은?
 a: $\dfrac{1}{y^2}$
 w: $y^2$
 w: $x + y$
 w: $e^{x}$
 e: $\dfrac{y\,dx - x\,dy}{y^2} = d\!\left(\dfrac{x}{y}\right)$ 이에요. $\dfrac{1}{x^2}$, $\dfrac{1}{xy}$ 도 적분인자예요.
+Q mc
+q: $-\cos y\,dx + 2\sin y\,dy = 0$ 의 적분인자로 쓸 수 있는 것은?
+a: $e^{x/2}$ 와 $\dfrac{1}{\cos y}$ 둘 다
+w: $e^{x/2}$ 만
+w: $\dfrac{1}{\cos y}$ 만
+w: $e^{2x}$ 와 $\cos y$
+e: $\dfrac{M_y - N_x}{N} = \dfrac{\sin y}{2\sin y} = \dfrac12$ 는 $x$ 만의 함수(상수)라 $\mu(x) = e^{x/2}$, $\dfrac{N_x - M_y}{M} = \dfrac{-\sin y}{-\cos y} = \tan y$ 도 $y$ 만의 함수라 $\mu(y) = \dfrac{1}{\cos y}$ (해설 127번). 둘 다 되면 편한 쪽을 써요. 답은 $e^{x/2}\cos y = C$ 와 $e^{x}\cos^2 y = C$ 로 모양만 다르고, 제곱하면 같은 해예요 (Q&A 2번). 사실 변수분리도 돼요.
 Q mc
 q: $(x + y^2)\,dx + (x^2 + y)\,dy = 0$ 은 강의의 네 가지 경우 중 어디에 해당할까요?
 a: 경우 4: 두 비율 모두 한 변수만의 함수가 아니라 다른 풀이법을 찾아야 한다
@@ -798,7 +798,7 @@ a: $\dfrac{y^2}{2} - \dfrac{y}{x} = C$
 w: $\dfrac{y^2}{2} + \dfrac{y}{x} = C$
 w: $y^2 - xy = C$
 w: $\dfrac{y}{x} = C$
-e: 먼저 $y\,dx + (x^2y - x)\,dy = 0$ 으로 정리해요. $M_y = 1$, $N_x = 2xy - 1$, $\dfrac{M_y - N_x}{N} = -\dfrac{2}{x}$ 라서 $\mu = e^{-2\ln x} = \dfrac{1}{x^2}$. 곱하면 $\dfrac{y}{x^2}dx + \left(y - \dfrac1x\right)dy = 0$ 이 완전이 돼요 (해설 144번 유형).
+e: 먼저 $y\,dx + (x^2y - x)\,dy = 0$ 으로 정리해요. $M_y = 1$, $N_x = 2xy - 1$, $\dfrac{M_y - N_x}{N} = -\dfrac{2}{x}$ 라서 $\mu = e^{-2\ln x} = \dfrac{1}{x^2}$. 곱하면 $\dfrac{y}{x^2}dx + \left(y - \dfrac1x\right)dy = 0$ 이 완전이 돼요 ($y'$ 꼴로 주면 먼저 $M\,dx + N\,dy$ 로 정리하는 건 해설 144번과 같아요).
 ## 05 | 1계 ODE | 선형 상미분방정식
 c: **핵심 아이디어**: 곱의 미분을 거꾸로 써요. $(\mu y)' = \mu y' + \mu' y$ 이므로, $\mu' = p\mu$ 인 $\mu$ 를 곱하면 $\mu(y' + py) = (\mu y)'$ 로 한 덩어리가 돼요. 그런 $\mu$ 가 $e^{\int p\,dx}$ 예요.
 c: **공식** (반드시 암기): $y' + p(x)\,y = q(x)$ 이면 $y = e^{-\int p\,dx}\left[\displaystyle\int e^{\int p\,dx}\,q\,dx + C\right]$
