@@ -737,7 +737,7 @@ function newLoop() {
     bOrder: { drink: null, size: null, milk: null, here: null }, bAsk: null, bSaid: [], carrying: null, heardRequest: false,
     bigParcel: LEVEL === 3 && Math.random() < 0.5, apt: (2 + Math.floor(Math.random() * 14)) * 100 + 1 + Math.floor(Math.random() * 8), aptStage: 0,
     locker: pick(LOCKERS), code: Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)).join(''), lockerStage: 0, lockerTried: null,
-    exUsed: new Set(), trFull: 0, trWord: 0, facing: 1, mistakes: [], read: new Set(), visited: new Set(), greeted: new Set(), phrases: [], done: false, lastNpc: null,
+    exUsed: new Set(), trFull: 0, trWord: 0, nSay: 0, nGest: 0, facing: 1, mistakes: [], read: new Set(), visited: new Set(), greeted: new Set(), phrases: [], done: false, lastNpc: null,
   };
   S.npcs = {
     janitor: [5, 8], grandma: [9, 10],
@@ -1666,6 +1666,7 @@ function act(I, raw, cost, meText, meKind) {
   const id = nearNpc();
   if (!id) { sys('말을 걸 사람이 없어요. 사람 옆으로 가보세요.'); return; }
   push(meKind, esc(meText));
+  if (meKind === 'me' && !I.has('korean')) S.nSay++; else if (meKind === 'gesture') S.nGest++;
   const fn = R[id + S.level] || R[id];
   const [en, ko, ok] = fn(I, raw);
   npcSay(id, en, ko);
@@ -2005,6 +2006,17 @@ function trLine() {
   const base = `번역기: 전체 ${f}번 · 단어 하나 ${w}번`;
   return !f ? `${base} · 전체 번역 없이 단어만 찾아서 해냈어요!` : base;
 }
+// Words versus gestures this loop; the share said in English is remembered per situation so a rise can be praised.
+function speakLine() {
+  const { nSay: a, nGest: g } = S;
+  if (!a && !g) return '';
+  const pct = Math.round(100 * a / (a + g)), prev = (best[S.level] || {}).speakPct;
+  if (prev === undefined || pct > prev) { best[S.level] = { ...best[S.level], speakPct: pct }; store.set('ag520.best', best); }
+  const base = `말 ${a}번 · 몸짓 ${g}번 (말로 ${pct}%)`;
+  if (!g) return `${base} · 몸짓 없이 영어로만 해냈어요!`;
+  if (prev !== undefined && pct > prev) return `${base} · 지난 최고 ${prev}%보다 말이 늘었어요!`;
+  return base;
+}
 function win() {
   if (S.done) return; S.done = true; SFX.win();
   if (!cleared.includes(S.level)) { cleared.push(S.level); store.set('ag520.cleared', cleared); }
@@ -2036,6 +2048,7 @@ function win() {
     <h2>${{ 1: '지갑을 되찾았다!', 2: '할머니가 활짝 웃었다!', 3: '택배를 찾았다!', 4: '방문객이 무사히 길을 찾았다!', 5: '청소부가 바로 고치러 갔다!' }[S.level]}</h2>
     <p class="lead">${S.loop}회차 · ${used}분 사용 · 실수 ${S.mistakes.length}번${newBest ? ' · <b class="newbest">새 최고 기록!</b>' : ''}</p>
     <p class="lead trline">${trLine()}</p>
+    <p class="lead speakline">${speakLine()}</p>
     <p>${S.level === 3 ? '쪽지의 숫자를 제대로 읽었어요.' : '당신의 말은 통했어요. 다음엔 이렇게 말해보세요.'}</p>
     <ul class="phr">${phr || '<li>몸짓만으로 해냈어요! 다음엔 한 단어라도 영어로 말해보세요.</li>'}</ul>
     ${summary}
@@ -2079,6 +2092,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-20', '성공 화면에 "말 n번 · 몸짓 n번 (말로 n%)"가 나와요. 지난번보다 말로 한 비율이 오르면 칭찬해줘요.'],
   ['2026-12-19', '다른 몸짓 버튼도 쓰고 나면 같은 뜻의 영어 한 마디를 알려줘요(회차마다 몸짓별로 한 번). 예: 고장 났다는 시늉 → "It\'s broken."'],
   ['2026-12-18', '😕 갸웃하기를 누르면 같은 뜻의 영어 표현(Pardon? / Could you say that again? / Slowly, please.)을 한 번 알려줘요.'],
   ['2026-12-17', '"Pardon?", "Could you say that again?", "Slowly, please"라고 쳐도 😕 갸웃하기처럼 상대가 더 쉽게 다시 말해줘요.'],
