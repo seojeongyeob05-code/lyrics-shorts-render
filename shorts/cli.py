@@ -298,7 +298,14 @@ def warn_low_contrast(renderer, lyrics, offset: float = 0.0) -> int:
         print(f"주의: '{_preview(line.text)}'({format_time(line.start + offset)})의 {n}번째 보조 줄(발음·뜻)이 "
               f"배경에 묻혀요(명암비 {c:.1f}) — sub_colors를 더 밝게(투명도 ↓) 하거나 bg_dim을 올려 보세요",
               file=sys.stderr)
-    return len(found) + len(subs)
+    from .contrast import MIN_RATIO_BAR, progress_contrast
+
+    bar = progress_contrast(renderer)
+    weak_bar = bar is not None and bar < MIN_RATIO_BAR
+    if weak_bar:
+        print(f"주의: 진행 바가 배경에 묻혀요(명암비 {bar:.1f}) — progress_color를 바꾸거나 bg_dim·bg_shade를 "
+              f"올려 보세요", file=sys.stderr)
+    return len(found) + len(subs) + weak_bar
 
 
 def check_segment(renderer, lyrics, start: float, duration: float, whole: bool = False) -> int:

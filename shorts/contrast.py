@@ -150,3 +150,20 @@ def low_contrast_subs(renderer, lyrics: Lyrics) -> list[tuple[int, int, float]]:
             if behind is not None and (c := _score(color, behind)) < MIN_RATIO_SHADOW:
                 out.append((i, int(name[3:]), c))
     return out
+
+
+MIN_RATIO_BAR = 3.0  # 글자가 아닌 그림(진행 바)에 필요한 명암비(WCAG 비텍스트 기준)
+
+
+def progress_contrast(renderer, t: float = 0.0) -> float | None:
+    """진행 바 채움 색과 그 둘레 배경의 명암비(나쁜 쪽 10%). 진행 바가 꺼져 있으면 None."""
+    s = renderer.style
+    if not s.progress_bar:
+        return None
+    x0, y0, w, h, _ = renderer._progress_geometry(1.0)
+    pad = 12
+    box = (max(0, x0), max(0, y0 - pad), min(s.width, x0 + w), min(s.height, y0 + h + pad))
+    if box[2] <= box[0] or box[3] <= box[1]:
+        return None
+    behind = np.asarray(renderer.background_at(t).convert("RGB").crop(box)).reshape(-1, 3)
+    return _score(s.progress_color, behind.astype(np.float64))

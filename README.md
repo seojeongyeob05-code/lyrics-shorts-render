@@ -214,7 +214,7 @@ python3 -m shorts styles
 | `python3 -m shorts export 노래.json` | 자막(SRT/ASS) |
 | `python3 -m shorts suggest 노래.json` | 쇼츠로 자를 구간 추천(반복되는 후렴 + 소리 큰 곳), 바로 쓸 render 명령까지 |
 | `python3 -m shorts styles` | 내장 스타일 목록 |
-| `python3 -m shorts check 노래.json` | 렌더 없이 점검: 앱 화면에 가리는 가사, 줄여도 넘치는 줄, 너무 빨리 지나가는 줄, 늦게 나오는 첫 가사·긴 간주, 끝에서 잘리는 줄, 밝은 배경에 묻히는 글자 |
+| `python3 -m shorts check 노래.json` | 렌더 없이 점검: 앱 화면에 가리는 가사, 줄여도 넘치는 줄, 너무 빨리 지나가는 줄, 늦게 나오는 첫 가사·긴 간주, 끝에서 잘리는 줄, 밝은 배경에 묻히는 글자·진행 바 |
 | `python3 -m shorts render 노래.json --max-mb 2.9` | 렌더하고, 2.9MB보다 크면 올리기용 `노래-1.small.mp4`도 바로 만들기 |
 | `python3 -m shorts fit 노래-1.mp4 --max-mb 2.9` | 업로드 제한 크기 안으로 다시 인코딩(필요하면 해상도를 낮추거나 조각으로 나눔) |
 

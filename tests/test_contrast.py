@@ -112,6 +112,26 @@ class ContrastTest(unittest.TestCase):
                 self.assertEqual(low_contrast_lines(r, ly), [])
                 self.assertEqual(low_contrast_subs(r, ly), [])
 
+    def test_progress_bar_contrast(self):
+        from shorts.contrast import progress_contrast
+        self.assertGreater(progress_contrast(renderer((20, 20, 30), progress_bar=True)), 10)
+        self.assertLess(progress_contrast(renderer((245, 245, 240), progress_bar=True)), 1.5)
+        self.assertIsNone(progress_contrast(renderer((245, 245, 240))))  # 진행 바 꺼짐
+        dark_bar = renderer((245, 245, 240), progress_bar=True, progress_color=(30, 30, 30))
+        self.assertGreater(progress_contrast(dark_bar), 10)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            n = cli.warn_low_contrast(renderer((245, 245, 240), progress_bar=True, stroke_width=3), LY)
+        self.assertEqual(n, 1)  # 글자는 테두리 덕에 통과, 진행 바만
+        self.assertIn("진행 바가 배경에 묻혀요", err.getvalue())
+
+    def test_presets_bars_on_their_own_background(self):
+        from shorts.contrast import MIN_RATIO_BAR, progress_contrast
+        from shorts.styles import list_presets, load_style
+        for name in list_presets():
+            c = progress_contrast(FrameRenderer(load_style(name)))
+            self.assertTrue(c is None or c >= MIN_RATIO_BAR, name)
+
 
 if __name__ == "__main__":
     unittest.main()
