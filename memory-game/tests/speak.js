@@ -20,5 +20,6 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   console.log('second:', await round(3, 1));
   await p.reload();
   console.log('third:', await round(3, 0));
+  console.log('card:', await p.textContent('#sheet .lvl[data-level="2"] .rec'));
   console.log('errors', errs); await b.close();
 })();

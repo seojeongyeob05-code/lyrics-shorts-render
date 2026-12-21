@@ -1810,7 +1810,7 @@ function noTrBadge() {
 function levelButtons() {
   return `${noTrBadge()}<div class="levels">${Object.entries(LEVELS).map(([n, L]) => {
     const r = best[n];
-    const rec = (r ? `최고 기록: ${r.loops}회차 만에 · ${r.minutes}분 · 실수 ${r.mistakes}번` : cleared.includes(+n) ? '해결함' : '아직 해결하지 않음') + (r && r.noTr ? ' · 번역기 없이 해결 ✓' : '');
+    const rec = (r ? `최고 기록: ${r.loops}회차 만에 · ${r.minutes}분 · 실수 ${r.mistakes}번` : cleared.includes(+n) ? '해결함' : '아직 해결하지 않음') + (r && r.noTr ? ' · 번역기 없이 해결 ✓' : '') + (r && r.speakPct !== undefined ? ` · 말로 최고 ${r.speakPct}%` : '');
     return `<button class="lvl" type="button" data-level="${n}"><span>상황 ${n} · 난이도 <i class="stars" aria-label="3점 중 ${L.diff}점">${'★'.repeat(L.diff)}${'☆'.repeat(3 - L.diff)}</i></span><b>${L.name}</b>
       <span class="skills">${L.skills.map(k => `<em>${k}</em>`).join('')}</span><small>${L.story}</small><span class="rec${r ? ' done' : ''}">${rec}</span></button>`;
   }).join('')}</div>`;
@@ -2092,6 +2092,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-21', '상황 카드에 "말로 최고 n%"가 나와요. 몸짓 대신 영어로 말한 비율의 최고 기록이에요.'],
   ['2026-12-20', '성공 화면에 "말 n번 · 몸짓 n번 (말로 n%)"가 나와요. 지난번보다 말로 한 비율이 오르면 칭찬해줘요.'],
   ['2026-12-19', '다른 몸짓 버튼도 쓰고 나면 같은 뜻의 영어 한 마디를 알려줘요(회차마다 몸짓별로 한 번). 예: 고장 났다는 시늉 → "It\'s broken."'],
   ['2026-12-18', '😕 갸웃하기를 누르면 같은 뜻의 영어 표현(Pardon? / Could you say that again? / Slowly, please.)을 한 번 알려줘요.'],
