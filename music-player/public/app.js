@@ -7,7 +7,7 @@ import { clickSelection, pruneSelection } from './selection.js';
 import { planPlaylistAdd, moveTarget } from './playlist-add.js';
 import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo } from './listening.js';
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
-import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction, rowKeyTarget } from './shortcuts.js';
+import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction, rowKeyTarget, focusAfterRemove } from './shortcuts.js';
 import { parseM3u, matchEntries, decodeText } from './m3u.js';
 import { describeDevice, deviceDetail } from './devices.js';
 import { sortRows, nextSort, parseSort } from './list-sort.js';
@@ -1015,32 +1015,37 @@ function renderPlayer() {
 function renderQueue() {
   const box = $('#queue-list');
   if (!player.queue.length) {
+    box.removeAttribute('role');
     box.replaceChildren(h('div', { class: 'empty' }, '대기열이 비어 있습니다'));
     return;
   }
+  box.setAttribute('role', 'list');
   const row = (it, i) => {
     const t = state.byId.get(it.id);
     const isCurrent = i === player.index;
     return h('div', {
       class: `q-item${isCurrent ? ' current' : ''}`,
+      role: 'listitem',
       draggable: isCurrent ? null : 'true',
+      tabindex: i === player.index ? '0' : '-1', // 곡 목록처럼 Tab 자리는 하나, 안에서는 ↑/↓
+      'aria-label': `${isCurrent ? '지금 재생 중: ' : ''}${t.title} · ${t.artist || UNKNOWN_ARTIST}`,
       dataset: { idx: i },
     },
     coverEl(t),
     h('div', { class: 't-text', onclick: () => { player.index = i; load(true); } },
       h('div', { class: 'q-title' }, t.title),
-      h('div', { class: 'q-artist' }, artistLink(t))),
+      h('div', { class: 'q-artist' }, noTab(artistLink(t)))),
     isCurrent ? null : h('button', {
-      class: 'icon-btn', title: '순서 옮기기',
+      class: 'icon-btn', title: '순서 옮기기', tabindex: '-1',
       onclick: (e) => { e.stopPropagation(); openQueueMenu(e.currentTarget, i); },
     }, moreIcon.cloneNode(true)),
-    h('button', { class: 'icon-btn', title: '대기열에서 빼기', html: ICON.close, onclick: () => removeFromQueue(i) }));
+    h('button', { class: 'icon-btn', title: '대기열에서 빼기', tabindex: '-1', html: ICON.close, onclick: () => removeFromQueue(i) }));
   };
   const upcoming = player.queue.slice(player.index + 1);
   box.replaceChildren(
-    h('div', { class: 'queue-label' }, '지금 재생 중'),
+    h('div', { class: 'queue-label', role: 'presentation' }, '지금 재생 중'),
     currentItem() ? row(currentItem(), player.index) : null,
-    h('div', { class: 'queue-label' }, `다음 곡 · ${upcoming.length}`),
+    h('div', { class: 'queue-label', role: 'presentation' }, `다음 곡 · ${upcoming.length}`),
     ...upcoming.map((it, k) => row(it, player.index + 1 + k)),
   );
 }
@@ -1599,6 +1604,69 @@ $('#track-list').addEventListener('keydown', (e) => {
   if (to === null) return;
   e.preventDefault();
   focusRow(to);
+});
+
+// ───────────── 대기열 키보드 ─────────────
+// 대기열 화면은 지금 곡부터 보이므로, 줄 번호(data-idx)는 player.queue의 번호 그대로이고 player.index부터 시작한다.
+function focusQueueRow(i) {
+  const list = $('#queue-list');
+  const row = list.querySelector(`.q-item[data-idx="${i}"]`);
+  if (!row) return;
+  const prev = list.querySelector('.q-item[tabindex="0"]');
+  if (prev && prev !== row) prev.tabIndex = -1;
+  row.tabIndex = 0;
+  if (document.activeElement !== row) row.focus();
+  row.scrollIntoView({ block: 'nearest' });
+}
+
+$('#queue-list').addEventListener('focusin', (e) => {
+  const row = e.target.closest('.q-item[data-idx]');
+  if (row && e.target === row) focusQueueRow(Number(row.dataset.idx));
+});
+
+$('#queue-list').addEventListener('keydown', (e) => {
+  const row = e.target.closest('.q-item[data-idx]');
+  if (!row || e.target !== row || e.ctrlKey || e.metaKey) return;
+  const i = Number(row.dataset.idx);
+  const first = Math.max(player.index, 0);
+  const upcoming = i > player.index;
+  if (e.altKey) { // Alt+↑/↓: 다음 곡 안에서 순서 옮기기 (지금 곡은 움직이지 않음)
+    const where = { ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+    if (!where || !upcoming || e.shiftKey) return;
+    e.preventDefault();
+    const to = moveTarget(i - player.index - 1, player.queue.length - player.index - 1, where);
+    if (to === null) return;
+    moveInQueue(i, player.index + 1 + to);
+    return focusQueueRow(player.index + 1 + to);
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (i === player.index) return togglePlay();
+    player.index = i;
+    load(true);
+    return focusQueueRow(player.index);
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault();
+    const pos = i - first;
+    removeFromQueue(i);
+    const next = focusAfterRemove(pos, player.queue.length - Math.max(player.index, 0));
+    if (next === null) $('#btn-queue').focus();
+    else focusQueueRow(Math.max(player.index, 0) + next);
+    return;
+  }
+  if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && upcoming) {
+    e.preventDefault();
+    openQueueMenu(row.querySelector('button[title="순서 옮기기"]'), i);
+    menuReturn = row;
+    $('#menu button')?.focus();
+    return;
+  }
+  if (e.shiftKey) return; // Shift+↑/↓는 볼륨 단축키
+  const to = rowKeyTarget(e.key, i - first, player.queue.length - first);
+  if (to === null) return;
+  e.preventDefault();
+  focusQueueRow(first + to);
 });
 
 // 검색 칸에서 ↓를 누르면 결과 첫 곡으로

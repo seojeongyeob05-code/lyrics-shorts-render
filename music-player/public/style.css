@@ -219,7 +219,8 @@ kbd {
 @media (max-width: 860px) and (hover: none) {
   #btn-mute { display: none; }
 }
-.q-item:hover .icon-btn { opacity: 1; }
+.q-item:hover .icon-btn, .q-item:focus-visible .icon-btn { opacity: 1; }
+.q-item[data-idx]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* 플레이어 바 */
 .player {

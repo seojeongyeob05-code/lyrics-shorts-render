@@ -24,9 +24,11 @@ export const SHORTCUTS = [
 export const OTHER_SHORTCUTS = [
   { keys: ['Ctrl/⌘', 'A'], label: '곡 목록에서 모두 선택' },
   { keys: ['Esc'], label: '메뉴 · 검색어 · 선택 · 대기열/가사 패널 닫기 (한 번에 하나씩)' },
-  { keys: ['↑', '↓'], label: '곡 목록에서 줄 옮기기 (검색 칸에서 ↓로 목록으로)' },
-  { keys: ['Enter'], label: '곡 목록에서 고른 곡 재생 · 싱크 맞추기 창에서 지금 줄 찍기' },
+  { keys: ['↑', '↓'], label: '곡 목록·대기열에서 줄 옮기기 (검색 칸에서 ↓로 목록으로)' },
+  { keys: ['Enter'], label: '곡 목록·대기열에서 고른 곡 재생 · 싱크 맞추기 창에서 지금 줄 찍기' },
   { keys: ['Shift', 'F10'], label: '곡 목록에서 고른 곡의 ⋯ 메뉴' },
+  { keys: ['Alt', '↑/↓'], label: '대기열에서 고른 곡 순서 옮기기' },
+  { keys: ['Delete'], label: '대기열에서 고른 곡 빼기' },
 ];
 
 export function findShortcut(event) {
@@ -65,4 +67,10 @@ export function rowKeyTarget(key, index, count) {
     case 'PageUp': return clamp(index - ROW_PAGE);
     default: return null;
   }
+}
+
+// 줄 하나를 뺀 뒤 초점을 둘 줄: 같은 자리(그 다음 곡이 올라옴), 마지막 줄이었으면 그 위 줄. 남은 줄이 없으면 null.
+export function focusAfterRemove(index, remaining) {
+  if (remaining <= 0) return null;
+  return Math.max(0, Math.min(index, remaining - 1));
 }

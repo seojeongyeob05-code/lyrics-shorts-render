@@ -80,3 +80,11 @@ test('rowKeyTarget: 곡 목록 키보드 이동은 끝에서 멈추고, 다른 �
   assert.equal(rowKeyTarget('Enter', 2, 5), null);
   assert.equal(rowKeyTarget('ArrowDown', 0, 0), null, '빈 목록');
 });
+
+test('focusAfterRemove: 대기열에서 곡을 빼면 같은 자리, 마지막이었으면 그 위 줄에 초점', async () => {
+  const { focusAfterRemove } = await import('../public/shortcuts.js');
+  assert.equal(focusAfterRemove(1, 4), 1, '가운데를 빼면 다음 곡이 그 자리로 올라옴');
+  assert.equal(focusAfterRemove(3, 3), 2, '마지막 줄을 빼면 그 위 줄');
+  assert.equal(focusAfterRemove(0, 1), 0);
+  assert.equal(focusAfterRemove(0, 0), null, '남은 곡이 없음');
+});
