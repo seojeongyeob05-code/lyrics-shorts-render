@@ -27,7 +27,7 @@ export const OTHER_SHORTCUTS = [
   { keys: ['↑', '↓'], label: '곡 목록·대기열에서 줄 옮기기 (검색 칸에서 ↓로 목록으로)' },
   { keys: ['Enter'], label: '곡 목록·대기열에서 고른 곡 재생 · 싱크 맞추기 창에서 지금 줄 찍기' },
   { keys: ['Shift', 'F10'], label: '곡 목록에서 고른 곡의 ⋯ 메뉴' },
-  { keys: ['Alt', '↑/↓'], label: '대기열에서 고른 곡 순서 옮기기' },
+  { keys: ['Alt', '↑/↓'], label: '플레이리스트·대기열에서 고른 곡 순서 옮기기' },
   { keys: ['Delete'], label: '대기열에서 고른 곡 빼기' },
 ];
 

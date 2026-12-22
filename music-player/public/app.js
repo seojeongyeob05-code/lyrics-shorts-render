@@ -5,6 +5,7 @@ import { groupTracks, UNKNOWN_ARTIST } from './groups.js';
 import { planUploads, mergeResults, retryableFiles } from './upload-plan.js';
 import { clickSelection, pruneSelection } from './selection.js';
 import { planPlaylistAdd, moveTarget } from './playlist-add.js';
+import { latestOnly } from './latest-save.js';
 import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo } from './listening.js';
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction, rowKeyTarget, focusAfterRemove } from './shortcuts.js';
@@ -636,17 +637,17 @@ async function removeFromPlaylist(entryId) {
   await refreshView();
 }
 
-async function reorderPlaylist(from, to) {
+// Alt+↓를 꾹 누르면 순서 저장이 연달아 나가므로, 한 번에 하나씩 마지막 순서만 보낸다.
+const saveOrder = latestOnly(
+  ({ playlistId, entryIds }) => api('PUT', `/api/playlists/${playlistId}/order`, { entryIds }),
+  async (err) => { toast(err.message); await refreshView(); },
+);
+function reorderPlaylist(from, to) {
   const rows = [...state.rows];
   rows.splice(to, 0, rows.splice(from, 1)[0]);
   state.rows = rows;
   renderMain();
-  try {
-    await api('PUT', `/api/playlists/${state.view.id}/order`, { entryIds: rows.map((r) => r.entryId) });
-  } catch (err) {
-    toast(err.message);
-    await refreshView();
-  }
+  return saveOrder({ playlistId: state.view.id, entryIds: rows.map((r) => r.entryId) });
 }
 
 // ───────────── 업로드 ─────────────
@@ -1585,8 +1586,18 @@ $('#track-list').addEventListener('focusin', (e) => {
 
 $('#track-list').addEventListener('keydown', (e) => {
   const row = e.target.closest('.track-row[data-idx]');
-  if (!row || e.target !== row || e.ctrlKey || e.metaKey || e.altKey) return; // 줄 안의 버튼·링크는 그대로
+  if (!row || e.target !== row || e.ctrlKey || e.metaKey) return; // 줄 안의 버튼·링크는 그대로
   const i = Number(row.dataset.idx);
+  if (e.altKey) { // Alt+↑/↓: 플레이리스트에서 곡 순서 옮기기 (검색 중에는 보이는 순서가 달라 막음, 메뉴와 같은 조건)
+    const where = { ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+    if (!where || e.shiftKey || state.view.type !== 'playlist' || state.query) return;
+    e.preventDefault();
+    const to = moveTarget(i, state.rows.length, where);
+    if (to === null) return;
+    reorderPlaylist(i, to); // 화면은 바로 다시 그리고, 저장은 뒤에서
+    focusRow(to);
+    return;
+  }
   if (e.key === 'Enter') {
     e.preventDefault();
     return playList(state.shown.map((t) => t.id), i);
