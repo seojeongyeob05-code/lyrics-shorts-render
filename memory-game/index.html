@@ -193,7 +193,9 @@ main.play { display: grid; gap: 22px; grid-template-columns: minmax(0, 1.1fr) mi
 .lvl .skills { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
 .lvl .skills em { font-style: normal; font-size: 12px; color: var(--ink); border: 2px solid var(--line); padding: 0 6px; }
 .lvl .rec { color: var(--muted); }
-.lvl .rec.done { color: var(--ok); }
+.lvl .rec.done { color: var(--ok); display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; }
+.lvl .rec i { font-style: normal; }
+.lvl .rec .tag { white-space: nowrap; font-size: 12px; border: 1px solid currentColor; padding: 0 5px; }
 .notr-badge { margin: 0 0 8px; padding: 6px 10px; border: 2px dashed var(--line); color: var(--muted); font-size: .9em; }
 .notr-badge.all { border-style: solid; border-color: var(--ok); color: var(--ok); background: var(--bg-2); }
 .newbest { color: var(--amber); }
@@ -1810,7 +1812,9 @@ function noTrBadge() {
 function levelButtons() {
   return `${noTrBadge()}<div class="levels">${Object.entries(LEVELS).map(([n, L]) => {
     const r = best[n];
-    const rec = (r ? `최고 기록: ${r.loops}회차 만에 · ${r.minutes}분 · 실수 ${r.mistakes}번` : cleared.includes(+n) ? '해결함' : '아직 해결하지 않음') + (r && r.noTr ? ' · 번역기 없이 해결 ✓' : '') + (r && r.speakPct !== undefined ? ` · 말로 최고 ${r.speakPct}%` : '');
+    // Records sit in small tags that never break inside, so a narrow card wraps between them, not mid-phrase.
+    const tags = r ? [`${r.loops}회차 만에 · ${r.minutes}분 · 실수 ${r.mistakes}번`, r.noTr && '번역기 없이 해결 ✓', r.speakPct !== undefined && `말로 최고 ${r.speakPct}%`].filter(Boolean) : [];
+    const rec = r ? `<i>최고 기록</i>${tags.map(t => `<span class="tag">${t}</span>`).join('')}` : cleared.includes(+n) ? '해결함' : '아직 해결하지 않음';
     return `<button class="lvl" type="button" data-level="${n}"><span>상황 ${n} · 난이도 <i class="stars" aria-label="3점 중 ${L.diff}점">${'★'.repeat(L.diff)}${'☆'.repeat(3 - L.diff)}</i></span><b>${L.name}</b>
       <span class="skills">${L.skills.map(k => `<em>${k}</em>`).join('')}</span><small>${L.story}</small><span class="rec${r ? ' done' : ''}">${rec}</span></button>`;
   }).join('')}</div>`;
@@ -2092,6 +2096,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-22', '상황 카드의 기록을 작은 꼬리표로 나눠서 휴대폰에서도 줄이 어색하게 끊기지 않아요.'],
   ['2026-12-21', '상황 카드에 "말로 최고 n%"가 나와요. 몸짓 대신 영어로 말한 비율의 최고 기록이에요.'],
   ['2026-12-20', '성공 화면에 "말 n번 · 몸짓 n번 (말로 n%)"가 나와요. 지난번보다 말로 한 비율이 오르면 칭찬해줘요.'],
   ['2026-12-19', '다른 몸짓 버튼도 쓰고 나면 같은 뜻의 영어 한 마디를 알려줘요(회차마다 몸짓별로 한 번). 예: 고장 났다는 시늉 → "It\'s broken."'],
