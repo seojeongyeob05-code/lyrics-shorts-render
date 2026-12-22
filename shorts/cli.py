@@ -308,30 +308,47 @@ def warn_low_contrast(renderer, lyrics, offset: float = 0.0) -> int:
     return len(found) + len(subs) + weak_bar
 
 
-def check_segment(renderer, lyrics, start: float, duration: float, whole: bool = False) -> int:
+def check_segment(renderer, lyrics, start: float, duration: float, whole: bool = False,
+                  counts: dict | None = None) -> int:
     """한 구간의 모든 점검을 돌려 stderr에 알리고 알린 개수를 돌려준다(render·check 공통).
-    whole=True(곡 전체 렌더)면 쇼츠용 점검(늦은 첫 가사·긴 간주)은 넘어간다."""
+    whole=True(곡 전체 렌더)면 쇼츠용 점검(늦은 첫 가사·긴 간주)은 넘어간다.
+    counts를 주면 {종류: 개수}를 더해 준다(요약 출력용)."""
     clip = lyrics.clip(start, start + duration)
-    # 줄마다 한 번씩(페이드가 끝난 뒤) 가림 영역에 걸리는지 확인
-    n = warn_overlaps(renderer, clip, [0.0] + [ln.start + 0.3 for ln in clip.lines], offset=start)
-    n += warn_long_lines(renderer, clip, offset=start)
-    n += warn_fast_lines(clip, offset=start)
-    n += warn_low_contrast(renderer, clip, offset=start)
+    checks = [
+        # 줄마다 한 번씩(페이드가 끝난 뒤) 가림 영역에 걸리는지 확인
+        ("앱 화면 가림", lambda: warn_overlaps(
+            renderer, clip, [0.0] + [ln.start + 0.3 for ln in clip.lines], offset=start)),
+        ("넘치는 줄", lambda: warn_long_lines(renderer, clip, offset=start)),
+        ("빠른 줄", lambda: warn_fast_lines(clip, offset=start)),
+        ("명암비", lambda: warn_low_contrast(renderer, clip, offset=start)),
+    ]
     if not whole:
-        n += warn_gaps(clip, duration, offset=start)
-    n += warn_cut_end(lyrics, start, duration)
+        checks.append(("가사 없는 화면", lambda: warn_gaps(clip, duration, offset=start)))
+    checks.append(("끝 잘림", lambda: warn_cut_end(lyrics, start, duration)))
+    n = 0
+    for name, run in checks:
+        k = run()
+        n += k
+        if counts is not None and k:
+            counts[name] = counts.get(name, 0) + k
     return n
 
 
 def cmd_check(args) -> None:
     """렌더하지 않고 구간마다 문제(가림 영역, 넘치는 줄, 빨리 지나가는 줄, 가사 없는 화면)만 점검한다."""
     lyrics, segments = _load_segments(args)
-    total = 0
+    total, counts = 0, {}
     with _renderer(args) as renderer:
         for start, duration in segments:
-            total += check_segment(renderer, lyrics, start, duration)
+            total += check_segment(renderer, lyrics, start, duration, counts=counts)
     where = f"구간 {len(segments)}개" if len(segments) > 1 else "구간"
-    print(f"점검 끝: {where}에서 주의 {total}개" if total else f"점검 끝: {where}에 문제 없음")
+    if total:
+        kinds = ", ".join(f"{name} {k}" for name, k in counts.items())
+        print(f"점검 끝: {where}에서 주의 {total}개 ({kinds})")
+    else:
+        print(f"점검 끝: {where}에 문제 없음")
+    if total and args.strict:
+        raise SystemExit(1)
 
 
 def format_time(sec: float) -> str:
@@ -537,6 +554,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--audio", help="음원 파일(곡 길이 확인용)")
     c.add_argument("--start", type=parse_times, help="구간 시작(쉼표로 여러 개)")
     c.add_argument("--duration", type=parse_times, help="구간 길이")
+    c.add_argument("--strict", action="store_true",
+                   help="주의가 하나라도 있으면 종료 코드 1(스크립트에서 렌더 전에 멈추고 싶을 때)")
     c.set_defaults(func=cmd_check)
 
     m = sub.add_parser("make", help="음원 + 가사 텍스트로 한 번에: 자동 싱크 → 곡 설정 파일 → 렌더")

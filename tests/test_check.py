@@ -114,6 +114,16 @@ class CheckTest(unittest.TestCase):
                       "-o", os.path.join(self.dir, "o.mp4")])
         self.assertIn("'셋'(0:03.8)가 0.2초만 보이고 잘려요", err.getvalue())
 
+    def test_summary_by_kind_and_strict(self):
+        text = f"[00:01.00]{LONG}\n[00:02.00]next\n[00:03.00]\n[00:12.00]end\n[00:20.00]x\n"
+        out, err = self.run_check(text)
+        self.assertIn("(빠른 줄 1, 가사 없는 화면 1)", out)
+        with self.assertRaises(SystemExit) as cm:
+            self.run_check(text, "--strict")
+        self.assertEqual(cm.exception.code, 1)
+        out, _ = self.run_check("[00:01.00]하나\n[00:04.00]둘\n[00:08.00]셋\n", "--strict")
+        self.assertIn("문제 없음", out)  # 문제 없으면 그냥 끝남
+
 
 if __name__ == "__main__":
     unittest.main()
