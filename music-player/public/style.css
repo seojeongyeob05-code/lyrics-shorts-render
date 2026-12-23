@@ -128,18 +128,25 @@ input:focus { border-color: var(--accent); }
 .track-row .icon-btn { opacity: 0; }
 .track-row:hover .icon-btn, .track-row .icon-btn:focus { opacity: 1; }
 .group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
-.group-card { min-width: 0; padding: 12px; border-radius: 12px; background: var(--panel); cursor: pointer; }
+.group-card { position: relative; min-width: 0; padding: 12px; border-radius: 12px; background: var(--panel); cursor: pointer; }
 .group-card:hover { background: var(--panel-2); }
-.group-card:focus-visible { outline: 2px solid var(--accent); }
+/* 이름 버튼: 글자 모양은 예전 그대로, 투명한 막으로 카드 전체를 덮어 카드 어디를 눌러도 열린다 */
+.group-open {
+  display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.group-open::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.group-open:focus-visible { outline: none; }
+.group-card:has(.group-open:focus-visible) { outline: 2px solid var(--accent); }
 .group-art { position: relative; margin-bottom: 10px; }
 .cover.xl { width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; font-size: 40px; }
 .group-grid.artists .cover.xl { border-radius: 50%; }
 .icon-btn.group-play {
-  position: absolute; right: 8px; bottom: 8px; width: 42px; height: 42px;
+  position: absolute; z-index: 1; right: 8px; bottom: 8px; width: 42px; height: 42px;
   background: var(--accent); color: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.45);
   opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s;
 }
-.group-card:hover .group-play, .group-play:focus-visible { opacity: 1; transform: none; }
+.group-card:hover .group-play, .group-card:focus-within .group-play, .group-play:focus-visible { opacity: 1; transform: none; }
 .icon-btn.group-play:hover { background: var(--accent-2); color: #fff; }
 .group-name, .group-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .group-name { font-weight: 600; }

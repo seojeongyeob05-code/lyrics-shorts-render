@@ -389,21 +389,19 @@ function renderGroups() {
     return;
   }
   const open = (g) => safe(() => openView({ type: kind, name: g.name }));
+  // 카드 자체는 버튼이 아니다(버튼 안에 재생 버튼을 또 두면 화면 읽기·키보드에서 꼬임).
+  // 이름 버튼이 투명한 막(::after)으로 카드 전체를 덮어 어디를 눌러도 열리고, 재생 버튼만 그 위에 따로 있다.
   list.replaceChildren(h('div', { class: `group-grid ${view.type}` }, groups.map((g) => h('div', {
     class: 'group-card',
-    role: 'button',
-    tabindex: '0',
     title: g.name,
-    onclick: open(g),
-    onkeydown: (e) => { if (e.key === 'Enter') open(g)(); },
   },
   h('div', { class: 'group-art' },
     coverEl(g.cover, 'cover xl'),
     h('button', {
-      class: 'icon-btn group-play', title: '재생', html: ICON.play,
-      onclick: (e) => { e.stopPropagation(); playList(g.tracks.map((t) => t.id), 0); },
+      type: 'button', class: 'icon-btn group-play', title: `${g.name} 재생`, 'aria-label': `${g.name} 재생`, html: ICON.play,
+      onclick: () => playList(g.tracks.map((t) => t.id), 0),
     })),
-  h('div', { class: 'group-name' }, marked(g.name)),
+  h('button', { type: 'button', class: 'group-name group-open', onclick: open(g) }, marked(g.name)),
   h('div', { class: 'group-sub' }, g.subtitle)))));
 }
 
