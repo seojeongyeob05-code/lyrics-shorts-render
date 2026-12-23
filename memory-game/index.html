@@ -350,6 +350,7 @@ const DRINKS = { latte: '라테', 'hot chocolate': '핫초코', 'chai tea': '차
 const SIZES = { small: '작은 사이즈', medium: '중간 사이즈', large: '큰 사이즈' };
 const MILKS = { regular: '일반 우유', oat: '귀리 우유', almond: '아몬드 우유' };
 const SIZE_SHAPE = { small: 'a tiny cup shape', medium: 'a middle-sized cup shape', large: 'a big cup shape' };
+// The last situation closes the afternoon; adding a level only needs its entry here, in BRIDGES and its responders.
 const LEVELS = {
   1: { diff: 1, skills: ['간판 읽기', '질문 알아듣기', '색·물건 말하기'], name: '잃어버린 지갑', goal: '목표: 경비실로 가서 지갑을 무사히 되찾기', target: 'security',
        story: '길을 걷던 중 문득 지갑이 없다는 걸 깨달았다. 방금 전까지 머물던 건물로 돌아왔지만, 누군가 분실물인 줄 알고 경비실에 맡겨둔 것 같다.' },
@@ -363,6 +364,8 @@ const LEVELS = {
        story: '건물 화장실에 갔더니 뭔가 고장 나 있다. 청소부 아주머니께 알려야 하는데, 아주머니는 영어만 쓴다. 문제가 뭔지 정확히 설명해야 한다.' },
 };
 // Situation 5: what is wrong in the restroom, and the words that describe it.
+const LAST_LEVEL = Math.max(...Object.keys(LEVELS).map(Number));
+const KO_COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 const FIXES = {
   leak: { obj: 'sink', en: 'leaking', ko: '세면대에서 물이 새고', model: 'The sink in the restroom is leaking.', mime: 'drips of water falling' },
   flicker: { obj: 'light', en: 'flickering', ko: '전등이 깜빡거리고', model: 'The light in the restroom is flickering.', mime: 'a light going on and off' },
@@ -1806,7 +1809,7 @@ function hide() { $('overlay').hidden = true; }
 function noTrBadge() {
   const total = Object.keys(LEVELS).length, n = Object.keys(LEVELS).filter(k => (best[k] || {}).noTr).length;
   if (!n) return '';
-  return n === total ? `<p class="notr-badge all">🏅 번역기 없이 다섯 상황 모두 해결! 영어만으로 오후를 건넜어요.</p>`
+  return n === total ? `<p class="notr-badge all">🏅 번역기 없이 ${KO_COUNT[total] || total} 상황 모두 해결! 영어만으로 오후를 건넜어요.</p>`
     : `<p class="notr-badge">번역기 없이 해결 ${n}/${total} · 모두 채우면 배지를 받아요</p>`;
 }
 function levelButtons() {
@@ -2032,7 +2035,7 @@ function win() {
   if (S.level === 1 || (storyFrom === S.level - 1 && storyRun.length === S.level - 1)) storyRun.push({ level: S.level, loops: S.loop, minutes: mins, mistakes: S.mistakes.length });
   else storyRun = [];
   let summary = '';
-  if (S.level === 5 && storyRun.length === 5) {
+  if (S.level === LAST_LEVEL && storyRun.length === LAST_LEVEL) {
     const tot = k => storyRun.reduce((a, r) => a + r[k], 0);
     const fresh = VOCAB.filter(([w]) => journal[w] && journal[w].usedAt >= storyStart).map(([w]) => w);
     summary = `<div class="afternoon"><h3>오늘 오후의 기록</h3>
@@ -2057,12 +2060,12 @@ function win() {
     <ul class="phr">${phr || '<li>몸짓만으로 해냈어요! 다음엔 한 단어라도 영어로 말해보세요.</li>'}</ul>
     ${summary}
     <div class="bridge"><p>${BRIDGES[S.level][1]}</p>
-      <button class="primary" id="nextStory" type="button">${S.level === 5 ? '처음 상황부터 다시' : `다음 이야기: ${LEVELS[BRIDGES[S.level][0]].name}`}</button></div>
+      <button class="primary" id="nextStory" type="button">${S.level === LAST_LEVEL ? '처음 상황부터 다시' : `다음 이야기: ${LEVELS[BRIDGES[S.level][0]].name}`}</button></div>
     <p><b>또는 원하는 상황을 고르세요.</b></p>
     ${levelButtons()}`, () => {
       bindLevels();
       const [next, line] = BRIDGES[S.level];
-      $('nextStory').addEventListener('click', () => { if (S.level !== 5) { pendingBridge = line; storyFrom = S.level; } else storyFrom = null; goLevel(next); });
+      $('nextStory').addEventListener('click', () => { if (S.level !== LAST_LEVEL) { pendingBridge = line; storyFrom = S.level; } else storyFrom = null; goLevel(next); });
     });
 }
 
