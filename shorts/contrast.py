@@ -60,19 +60,22 @@ def _behind(renderer, lyrics: Lyrics, t: float, band: tuple[float, float] | None
             return None
         band = main[0][2:]
     layer = renderer._layer(lyrics, key, color=s.text_color)
+    return _pixels_behind(layer, renderer.background_at(t), band)
+
+
+def _pixels_behind(layer, background, band: tuple[float, float], x_min: int = 0
+                   ) -> np.ndarray | None:
+    """layer(RGBA)에서 band 띠(위 y, 아래 y)·x_min 오른쪽 글자 둘레의 background 픽셀(N, 3)."""
     alpha = layer.getchannel("A")
-    alpha = alpha.crop((0, max(0, int(band[0])), alpha.width, min(alpha.height, int(band[1]) + 1)))
-    box = alpha.getbbox()
+    top = max(0, int(band[0]))
+    box = alpha.crop((x_min, top, alpha.width, min(alpha.height, int(band[1]) + 1))).getbbox()
     if box is None:
         return None
-    top = max(0, int(band[0]))
-    box = (box[0], box[1] + top, box[2], box[3] + top)
-    alpha = layer.getchannel("A")
     pad = 6  # 글자 둘레까지(넓힌 글자 모양이 잘리지 않게)
-    box = (max(0, box[0] - pad), max(0, box[1] - pad),
-           min(alpha.width, box[2] + pad), min(alpha.height, box[3] + pad))
+    box = (max(x_min, box[0] + x_min - pad), max(0, box[1] + top - pad),
+           min(alpha.width, box[2] + x_min + pad), min(alpha.height, box[3] + top + pad))
     around = np.asarray(alpha.crop(box).filter(ImageFilter.MaxFilter(9))) > 8  # 반투명 글자도 잡히게
-    bg = np.asarray(renderer.background_at(t).convert("RGB").crop(box))
+    bg = np.asarray(background.convert("RGB").crop(box))
     behind = bg[around]
     return behind if len(behind) else None
 
@@ -167,3 +170,31 @@ def progress_contrast(renderer, t: float = 0.0) -> float | None:
         return None
     behind = np.asarray(renderer.background_at(t).convert("RGB").crop(box)).reshape(-1, 3)
     return _score(s.progress_color, behind.astype(np.float64))
+
+
+def low_contrast_info(renderer, lyrics: Lyrics) -> list[tuple[str, float]]:
+    """곡 제목·가수 글자의 명암비가 모자라면 [("제목" 또는 "가수", 명암비)]. 큰 글자 기준 3.0
+    (그림자가 있으면 2.0), 테두리가 있으면 검사 안 함. 카드 앨범 아트는 글자가 아니라 뺀다."""
+    s = renderer.style
+    if s.stroke_width > 0 or not s.show_info:
+        return []
+    layer = renderer._draw_info(lyrics.meta)
+    if layer is None:
+        return []
+    rows = [(name, text, size, color) for name, text, size, color in (
+        ("제목", lyrics.meta.get("ti", "").strip(), s.title_size, s.title_color),
+        ("가수", lyrics.meta.get("ar", "").strip(), s.artist_size, s.artist_color)) if text]
+    heights = [size * s.line_spacing for _, _, size, _ in rows]
+    x_min = 0
+    if s.info_layout == "card" and renderer._cover_img is not None:
+        x_min = round(s.width * s.margin_x + s.card_cover_size * 1.1)  # 앨범 아트 오른쪽부터
+    y = s.height * s.info_y - sum(heights) / 2
+    out = []
+    bg = renderer.background_at(0.0)
+    for (name, _, size, color), h in zip(rows, heights):
+        # center 배치는 줄바꿈될 수 있지만 보통 한 줄: 그 줄 띠만 본다
+        behind = _pixels_behind(layer, bg, (y, y + h), x_min)
+        if behind is not None and (c := _score(color, behind)) < _need(s):
+            out.append((name, c))
+        y += h
+    return out

@@ -132,6 +132,31 @@ class ContrastTest(unittest.TestCase):
             c = progress_contrast(FrameRenderer(load_style(name)))
             self.assertTrue(c is None or c >= MIN_RATIO_BAR, name)
 
+    def test_title_and_artist_contrast(self):
+        from shorts.contrast import low_contrast_info
+        ly = lrc.parse("[ti:노래 제목]\n[ar:가수 이름]\n[00:01.00]가사", duration=8)
+        info = dict(show_info=True, title_size=40, artist_size=30)
+        bright = renderer((245, 245, 240), **info, artist_color=(40, 40, 40))
+        self.assertEqual([n for n, _ in low_contrast_info(bright, ly)], ["제목"])  # 흰 제목만
+        self.assertEqual(low_contrast_info(renderer((20, 20, 30), **info, artist_color=(200, 200, 200)), ly), [])
+        self.assertEqual(low_contrast_info(renderer((245, 245, 240), **info, stroke_width=2), ly), [])
+        self.assertEqual(low_contrast_info(renderer((245, 245, 240)), ly), [])  # 곡 정보 숨김
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            cli.warn_low_contrast(bright, ly)
+        self.assertIn("곡 제목 글자가 배경에 묻혀요", err.getvalue())
+
+    def test_card_cover_art_is_not_text(self):
+        from shorts.contrast import low_contrast_info
+        ly = lrc.parse("[ti:노래 제목]\n[ar:가수]\n[00:01.00]가사", duration=8)
+        bg = Image.new("RGB", (360, 640), (20, 20, 30))
+        bg.paste((250, 250, 250), (0, 0, 90, 640))  # 앨범 아트 자리(왼쪽) 뒤만 밝다
+        cover = Image.new("RGB", (60, 60), (200, 50, 50))
+        r = FrameRenderer(Style(**{**BASE, "show_info": True, "info_layout": "card",
+                                   "card_cover_size": 60, "artist_color": (200, 200, 200)}),
+                          background=bg, cover=cover)
+        self.assertEqual(low_contrast_info(r, ly), [])
+
 
 if __name__ == "__main__":
     unittest.main()
