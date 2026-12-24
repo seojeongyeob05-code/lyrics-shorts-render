@@ -26,7 +26,7 @@ node story.js > out/story.log 2>&1
 if grep -q "story grandma: Oh, you found your wallet" out/story.log && ! grep -q "list grandma: Oh, you found" out/story.log; then echo "ok    이야기 잇기: 할머니가 앞 상황을 기억함"; else echo "FAIL  앞 상황 기억 (out/story.log)"; status=1; fi
 if grep -q "now level 2 | first sys: 지갑을 주머니에" out/story.log && grep -q "errors \[\]" out/story.log; then echo "ok    이야기 잇기: 상황 1 → 2"; else echo "FAIL  이야기 잇기 (out/story.log)"; status=1; fi
 node afternoon.js > out/afternoon.log 2>&1
-if grep -q "after win L4: summary=false" out/afternoon.log && grep -q "after win L5: summary=true" out/afternoon.log && grep -q "처음 직접 써서 통한 단어 2개: wallet" out/afternoon.log && grep -q "errors \[\]" out/afternoon.log; then echo "ok    오후 기록: 상황 1~5를 이어서 마치면 표시"; else echo "FAIL  오후 기록 (out/afternoon.log)"; status=1; fi
+if grep -q "after win L5: summary=false" out/afternoon.log && grep -q "after win L6: summary=true" out/afternoon.log && grep -q "처음 직접 써서 통한 단어 2개: wallet" out/afternoon.log && grep -q "errors \[\]" out/afternoon.log; then echo "ok    오후 기록: 상황 1~6을 이어서 마치면 표시"; else echo "FAIL  오후 기록 (out/afternoon.log)"; status=1; fi
 node phrases.js > out/phrases.log 2>&1
 if grep -q "FAIL" out/phrases.log || ! grep -q "phrases:" out/phrases.log; then echo "FAIL  자연스러운 표현 이해 (out/phrases.log)"; status=1; else echo "ok    자연스러운 표현 이해: $(grep -o "phrases: [0-9/]*" out/phrases.log)"; fi
 node unheard.js > out/unheard.log 2>&1
@@ -49,9 +49,11 @@ node notr.js > out/notr.log 2>&1
 if grep -q "with translator: .*실수 0번$" out/notr.log && grep -q "without translator: .*번역기 없이 해결 ✓" out/notr.log && grep -q "kept after later use: .*번역기 없이 해결 ✓" out/notr.log; then echo "ok    번역기 없이 해결 기록"; else echo "FAIL  번역기 없이 해결 기록 (out/notr.log)"; status=1; fi
 node speak.js > out/speak.log 2>&1
 if grep -q "first: 말 2번 · 몸짓 1번 (말로 67%)$" out/speak.log && grep -q "second: .*지난 최고 67%보다" out/speak.log && grep -q "third: .*몸짓 없이 영어로만" out/speak.log && grep -q "card: .*말로 최고 100%" out/speak.log && grep -q "errors \[\]" out/speak.log; then echo "ok    성공 화면: 말·몸짓 비율과 칭찬"; else echo "FAIL  말·몸짓 비율 (out/speak.log)"; status=1; fi
+node elevator.js > out/elevator.log 2>&1
+if grep -q "before call: 아직 아무도" out/elevator.log && grep -q "gesture: 인터폰 너머" out/elevator.log && grep -q "wrong floor: .*technician went to floor" out/elevator.log && grep -q "win: *엘리베이터에서 무사히 구조됐다" out/elevator.log && grep -q "errors \[\]" out/elevator.log; then echo "ok    상황 6: 멈춘 엘리베이터(몸짓 없이 인터폰)"; else echo "FAIL  상황 6: 멈춘 엘리베이터 (out/elevator.log)"; status=1; fi
 node asktip.js > out/asktip.log 2>&1
 if grep -q "after first tilt: 1" out/asktip.log && grep -q "after second tilt: 1" out/asktip.log && grep -q "gesture phrases not understood: \[\]" out/asktip.log && grep -q "broken tips: 1" out/asktip.log && grep -q "errors \[\]" out/asktip.log; then echo "ok    갸웃하기 → 말로 묻는 표현 안내(회차당 한 번)"; else echo "FAIL  갸웃하기 표현 안내 (out/asktip.log)"; status=1; fi
-if grep -q "progress: 번역기 없이 해결 1/5" out/notr.log && grep -q "start badge: 🏅" out/notr.log && grep -q "errors \[\]" out/notr.log; then echo "ok    다섯 상황 번역기 없이 해결 배지"; else echo "FAIL  다섯 상황 번역기 없이 해결 배지 (out/notr.log)"; status=1; fi
+if grep -q "progress: 번역기 없이 해결 1/6" out/notr.log && grep -q "start badge: 🏅" out/notr.log && grep -q "errors \[\]" out/notr.log; then echo "ok    모든 상황 번역기 없이 해결 배지"; else echo "FAIL  모든 상황 번역기 없이 해결 배지 (out/notr.log)"; status=1; fi
 if [ "${1:-}" = "--monkey" ]; then
   node monkey.js "${2:-8}" > out/monkey.log 2>&1
   if sed -n '/UNIQUE ERRORS:/,$p' out/monkey.log | grep -q "x "; then echo "FAIL  몽키 테스트 오류 (out/monkey.log)"; status=1; else echo "ok    몽키 테스트 ${2:-8}판 오류 없음"; fi

@@ -13,7 +13,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await p.click('#sheet .lvl[data-level="2"]'); await p.evaluate(() => { ag520.state().trWord = 3; ag520.win(); });
   console.log('kept after later use:', await p.textContent('#sheet .lvl[data-level="2"] .rec'));
   console.log('progress:', await p.textContent('#sheet .notr-badge'));
-  await p.evaluate(() => { const b = JSON.parse(localStorage.getItem('ag520.best') || '{}'); for (const k of [1, 2, 3, 4, 5]) b[k] = { loops: 1, minutes: 3, mistakes: 0, ...b[k], noTr: true }; localStorage.setItem('ag520.best', JSON.stringify(b)); });
+  await p.evaluate(() => { const b = JSON.parse(localStorage.getItem('ag520.best') || '{}'); for (const k of [1, 2, 3, 4, 5, 6]) b[k] = { loops: 1, minutes: 3, mistakes: 0, ...b[k], noTr: true }; localStorage.setItem('ag520.best', JSON.stringify(b)); });
   await p.reload();
   console.log('start badge:', await p.evaluate(() => (document.querySelector('#sheet .notr-badge.all') || {}).textContent || 'none'));
   console.log('errors', errs); await b.close();

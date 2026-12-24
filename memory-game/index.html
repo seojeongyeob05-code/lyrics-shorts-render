@@ -77,6 +77,16 @@ main.play { display: grid; gap: 22px; grid-template-columns: minmax(0, 1.1fr) mi
 .label { position: absolute; display: grid; place-items: start center; padding-top: 0.9cqw; pointer-events: none; }
 .label span { font-family: var(--f-pixel-b); font-size: 1.75cqw; line-height: 1.15; letter-spacing: 0.04em; text-align: center; background: var(--sign); color: var(--sign-ink); padding: 0.35cqw 0.8cqw; border: 0.35cqw solid #d9efe3; box-shadow: 0 0 0 0.3cqw #0d2a1e, 0 0.6cqw 0 0.3cqw rgba(0,0,0,.35); max-width: 96%; white-space: pre-line; }
 .label.far span { background: #24493a; color: #7fa596; border-color: #4f7465; letter-spacing: 0.25em; }
+.lift { display: none; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #6f7787 0 18px, #7d8596 18px 20px); place-items: center; }
+body.lv6 .lift { display: grid; }
+body.lv6 .pad, body.lv6 .mapwrap .hint { display: none; }
+body.lv6 #gestures { opacity: .45; }
+.liftpanel { display: grid; gap: 12px; justify-items: center; background: #2b303d; border: 3px solid var(--frame-dark); padding: 14px 18px; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.floorshow { display: flex; gap: 10px; align-items: center; background: #0b0d14; color: #ff6b4a; padding: 6px 14px; font-family: var(--f-pixel); font-size: 26px; letter-spacing: 2px; }
+.floorshow i { font-style: normal; font-size: 14px; color: #8a3a2a; }
+.sos { background: #c8372d; color: #fff; border: 3px solid var(--frame-dark); padding: 10px 16px; font-size: 16px; display: grid; gap: 2px; min-height: 44px; }
+.sos small { font-size: 12px; opacity: .9; }
+.sos:disabled { background: #6a3a36; }
 .dusk { position: absolute; inset: 0; background: var(--dusk); opacity: 0; pointer-events: none; transition: opacity 0.6s; mix-blend-mode: multiply; }
 @media (prefers-reduced-motion: reduce) { .dusk { transition: none; } }
 
@@ -273,6 +283,10 @@ mark.focus { background: transparent; color: var(--amber); border-bottom: 2px do
         <canvas id="mapCanvas" width="240" height="192"></canvas>
         <div id="labels"></div>
         <div class="dusk" id="dusk"></div>
+        <div class="lift" id="lift" aria-label="엘리베이터 안">
+          <div class="liftpanel"><span class="floorshow" aria-label="층 표시"><b id="liftDown">7</b><i>▲▼</i><b id="liftUp">8</b></span>
+            <button type="button" id="sosBtn" class="sos">🔔 EMERGENCY<small>비상 버튼 · 인터폰 연결</small></button></div>
+        </div>
       </div>
       <div class="pad" aria-label="이동">
         <button class="up" type="button" data-dir="0,-1" aria-label="위로">↑</button>
@@ -367,6 +381,8 @@ const LEVELS = {
        story: '로비에서 지도를 든 관광객이 두리번거린다. 친구 집에 놀러 왔다가 건물 안에서 길을 잃었다. 이번엔 내가 길을 알려줄 차례다.' },
   5: { diff: 2, skills: ['문제 설명하기', '고장 단어', '되묻는 질문에 답하기'], name: '고장 신고', goal: '목표: 화장실 고장을 청소부에게 영어로 알리기', target: 'restroom',
        story: '건물 화장실에 갔더니 뭔가 고장 나 있다. 청소부 아주머니께 알려야 하는데, 아주머니는 영어만 쓴다. 문제가 뭔지 정확히 설명해야 한다.' },
+  6: { diff: 3, skills: ['말로만 설명하기', '층 숫자', '되묻는 질문에 답하기'], name: '멈춘 엘리베이터', goal: '목표: 비상 인터폰으로 경비원에게 상황을 알려 구조받기', target: null,
+       story: '집에 올라가던 엘리베이터가 덜컹 하더니 층 사이에서 멈췄다. 비상 인터폰 너머의 경비원은 나를 볼 수 없다. 몸짓은 안 통하고, 말로만 알려야 한다.' },
 };
 // Situation 5: what is wrong in the restroom, and the words that describe it.
 const LAST_LEVEL = Math.max(...Object.keys(LEVELS).map(Number));
@@ -456,6 +472,17 @@ function numberIn(text) {
     if (pendingTen && i < 10) { out += pendingTen + i; pendingTen = 0; } else { if (pendingTen) { out += pendingTen; pendingTen = 0; } out += i; }
   }
   if (pendingTen) out += pendingTen;
+  return out;
+}
+// Floor numbers said one by one: "between seven and eight", "the 7th floor", "floor 12" give [7, 8], [7], [12].
+const ORDINALS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14, fifteenth: 15 };
+function floorsIn(raw) {
+  const out = [];
+  for (let w of raw.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)) {
+    w = MISSPELT[w] || w;
+    const d = w.match(/^(\d+)(st|nd|rd|th)?$/);
+    if (d) out.push(+d[1]); else if (w in ORDINALS) out.push(ORDINALS[w]); else if (ONES.indexOf(w) > 0) out.push(ONES.indexOf(w));
+  }
   return out;
 }
 const orderEn = o => `a ${o.size} ${o.drink} with ${o.milk} milk`;
@@ -632,6 +659,7 @@ const NPC_INFO = {
   barista: { icon: '🧑‍🍳', name: 'Barista', ko: '카페 직원' },
   locker: { icon: '🔐', name: 'Parcel locker', ko: '택배 보관함' },
   visitor: { icon: '🧳', name: 'Visitor', ko: '방문객' },
+  intercom: { icon: '📞', name: 'Intercom (security)', ko: '인터폰 너머 경비원' },
 };
 
 // ---------- storage ----------
@@ -747,7 +775,7 @@ function newLoop() {
     bOrder: { drink: null, size: null, milk: null, here: null }, bAsk: null, bSaid: [], carrying: null, heardRequest: false,
     bigParcel: LEVEL === 3 && Math.random() < 0.5, apt: (2 + Math.floor(Math.random() * 14)) * 100 + 1 + Math.floor(Math.random() * 8), aptStage: 0,
     locker: pick(LOCKERS), code: Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)).join(''), lockerStage: 0, lockerTried: null,
-    exUsed: new Set(), trFull: 0, trWord: 0, nSay: 0, nGest: 0, facing: 1, mistakes: [], read: new Set(), visited: new Set(), greeted: new Set(), phrases: [], done: false, lastNpc: null,
+    exUsed: new Set(), trFull: 0, trWord: 0, nSay: 0, nGest: 0, floor: 2 + Math.floor(Math.random() * 12), called: false, liftTold: { floor: false, people: false, hurt: false }, facing: 1, mistakes: [], read: new Set(), visited: new Set(), greeted: new Set(), phrases: [], done: false, lastNpc: null,
   };
   S.npcs = {
     janitor: [5, 8], grandma: [9, 10],
@@ -755,6 +783,10 @@ function newLoop() {
   };
   if (S.level === 3) S.npcs.locker = SLOTS[slotOf.mail].npc;
   if (S.level === 4) { S.npcs.visitor = [6, 10]; S.vq = shuffle(order.filter(r => r !== 'staff')).slice(0, 3); }
+  // Situation 6 happens inside the elevator: no floor plan, no people to walk to, only the intercom.
+  if (S.level === 6) S.npcs = {};
+  document.body.classList.toggle('lv6', S.level === 6);
+  if (S.level === 6) { $('liftUp').textContent = S.floor + 1; $('liftDown').textContent = S.floor; $('sosBtn').disabled = false; }
   $('log').innerHTML = '';
   renderStatic();
   render();
@@ -762,6 +794,9 @@ function newLoop() {
   if (S.level === 1) {
     $('walletDesc').innerHTML = `당신의 지갑: <b>${COLORS[S.color]}</b> · 안에 <b>${CONTENTS[S.content].ko}</b>`;
     $('goalMeta').textContent = '경비실은 오후 6시에 문을 닫습니다. 걷기·말하기·몸짓·번역기 모두 시간이 흘러요.';
+  } else if (S.level === 6) {
+    $('walletDesc').innerHTML = '엘리베이터 안에 <b>나 혼자</b> 있고, <b>다친 데는 없다</b>. 몇 층 사이에 멈췄는지는 <b>층 표시를 읽어서</b> 알려야 해요.';
+    $('goalMeta').textContent = '6시가 되면 경비원이 교대하러 나가서 인터폰을 받을 사람이 없어요. 몸짓은 상대가 볼 수 없어서 쓸 수 없어요.';
   } else if (S.level === 5) {
     $('walletDesc').innerHTML = `방금 화장실에 갔더니 <b>${FIXES[S.fix].ko}</b> 있었다.`;
     $('goalMeta').textContent = '청소부는 오후 5시 40분에 화장실로 청소하러 가고, 6시에 퇴근합니다.';
@@ -777,10 +812,11 @@ function newLoop() {
   }
   showFocus(); showDaily();
   if (S.loop === 1 && pendingBridge) { sys(pendingBridge); pendingBridge = null; }
-  else sys(S.loop === 1 ? { 1: '오후 5시 20분. 방금 전까지 있던 건물 로비로 돌아왔다.', 2: '오후 5시 20분. 벤치에 앉은 옆집 할머니가 이쪽을 보며 손짓한다.', 3: '오후 5시 20분. 집 문에 쪽지가 붙어 있다.', 4: '오후 5시 20분. 로비에서 지도를 든 관광객이 두리번거리고 있다.', 5: '오후 5시 20분. 화장실에서 막 나왔다. 청소부 아주머니께 알려야겠다.' }[S.level] : '…눈을 떠보니 다시 오후 5시 20분, 건물 입구였다. 그런데 어딘가 배치가 달라 보인다.');
+  else sys(S.loop === 1 ? { 1: '오후 5시 20분. 방금 전까지 있던 건물 로비로 돌아왔다.', 2: '오후 5시 20분. 벤치에 앉은 옆집 할머니가 이쪽을 보며 손짓한다.', 3: '오후 5시 20분. 집 문에 쪽지가 붙어 있다.', 4: '오후 5시 20분. 로비에서 지도를 든 관광객이 두리번거리고 있다.', 5: '오후 5시 20분. 화장실에서 막 나왔다. 청소부 아주머니께 알려야겠다.', 6: '오후 5시 20분. 덜컹! 엘리베이터가 층 사이에서 멈췄다. 벽에 빨간 비상 버튼이 있다.' }[S.level] : (S.level === 6 ? '…눈을 떠보니 다시 오후 5시 20분, 엘리베이터 안이었다. 이번엔 다른 층 사이에 멈춰 있다.' : '…눈을 떠보니 다시 오후 5시 20분, 건물 입구였다. 그런데 어딘가 배치가 달라 보인다.'));
   const hint = hintFor(S.level, S.loop);
   if (hint) push('hint', `<span class="name">💡 ${S.loop}회차 힌트</span>${esc(hint)}`);
-  place('MAPLE COURT — Welcome, residents and guests.', '메이플 코트 — 입주민과 방문객 여러분, 환영합니다.');
+  if (S.level === 6) place(`${S.floor} ▲▼ ${S.floor + 1}`, `층 표시: ${S.floor}층과 ${S.floor + 1}층 사이`, '층 표시');
+  else place('MAPLE COURT — Welcome, residents and guests.', '메이플 코트 — 입주민과 방문객 여러분, 환영합니다.');
   if (S.level === 3 && S.bigParcel) {
     place("Hi! Sorry I missed you. Your package was too big for the parcel lockers, so I left it with the guard at the SECURITY OFFICE. Have a good one! — Dan, Speedy Delivery",
       '안녕하세요! 못 뵙고 가서 죄송해요. 택배가 택배 보관함에 들어가기엔 너무 커서 경비실 경비원에게 맡겨뒀어요. 좋은 하루 되세요! — 스피디 택배, 댄', '문에 붙은 쪽지');
@@ -876,6 +912,7 @@ for (const id in SPRITES) {
   g.drawImage(SPRITE_CANVAS[id], 0, 0, 16, 11, 0, 3, 16, 11);
   FACE_URL[id] = c.toDataURL();
 }
+FACE_URL.intercom = FACE_URL.guard;
 
 const rnd = (x, y, n = 0) => {
   let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ Math.imul(n + 7, 2246822519);
@@ -1069,7 +1106,7 @@ function render() {
   $('whoName').textContent = near ? `${NPC_INFO[near].name} (${NPC_INFO[near].ko})` : '없음';
   const others = nearAll().filter(id => id !== near);
   $('whoSwap').innerHTML = others.map(id => `<button class="swap" type="button" data-id="${id}">${NPC_INFO[id].ko}에게 말 걸기</button>`).join('');
-  $('whereName').textContent = S.zone === 'hall' ? '로비' : ROOMS[S.roomAt[S.zone]].name;
+  $('whereName').textContent = S.level === 6 ? '엘리베이터 안' : S.zone === 'hall' ? '로비' : ROOMS[S.roomAt[S.zone]].name;
 }
 function push(kind, html) {
   const d = document.createElement('div'); d.className = 'msg ' + kind; d.innerHTML = html;
@@ -1106,6 +1143,7 @@ function nearAll() {
 }
 // When two people stand next to you, keep talking to the one you picked.
 function nearNpc() {
+  if (S.level === 6) return S.called ? 'intercom' : null;
   const all = nearAll();
   return all.includes(S.talkTo) ? S.talkTo : all[0] || null;
 }
@@ -1117,6 +1155,7 @@ function zoneAt(x, y) { const ch = MAP[y][x]; return DOOR[ch] || (SLOTS[ch] ? ch
 function spend(sec) { S.t += sec; updateSchedule(); render(); if (S.t >= S.end && !S.done && !S.won) setTimeout(fail, 450); }
 
 function updateSchedule() {
+  if (S.level === 6) return;
   const t = S.t, P = S.npcs, near = nearNpc();
   const free = ([x, y]) => !(S.x === x && S.y === y);
   const office = SLOTS[S.slotOf.security].npc;
@@ -1148,6 +1187,7 @@ function officeSign() {
 
 function move(dx, dy) {
   if (S.done || !overlayClosed()) return;
+  if (S.level === 6) { if (!S.moveTip) { S.moveTip = true; sys('엘리베이터 안이라 움직일 수 없어요. 비상 버튼을 누르고 인터폰으로 말해보세요.'); } return; }
   const nx = S.x + dx, ny = S.y + dy;
   if (dx) S.facing = dx;
   if (nx < 0 || ny < 0 || nx >= W || ny >= H || MAP[ny][nx] === '#' || npcAt(nx, ny) || blocked(nx, ny)) { drawMap(); return; }
@@ -1285,6 +1325,7 @@ function greet(id) {
     else if (S.patrolDone && S.guardStage === 0) npcSay(id, 'Sorry for the wait! Can I help you?', '기다리게 해서 죄송해요! 도와드릴까요?');
     else npcSay(id, 'Hi there. Can I help you?', '안녕하세요. 도와드릴까요?');
   }
+  if (id === 'intercom') npcSay(id, 'Security office here. Hello? Is someone in the elevator?', '경비실입니다. 여보세요? 엘리베이터 안에 누구 있어요?');
   if (id === 'janitor') { S.janitorAsked = true; npcSay(id, 'Oh, hi! You look worried. Did you lose something?', '어머, 안녕! 걱정스러워 보이네. 뭐 잃어버렸어?'); }
   if (id === 'grandma') npcSay(id, "Hello, sweetie! If you hear a word you don't know, just tell me the word. I'll explain it.", '안녕, 얘야! 모르는 말을 들으면 그 단어만 말해주렴. 내가 설명해줄게.');
   if (id === 'barista') npcSay(id, "Hey! What can I get started for you today? We've got a pumpkin spice special going on!", '안녕하세요! 오늘 뭐로 시작해 드릴까요? 호박 스파이스 스페셜 진행 중이에요!');
@@ -1471,6 +1512,47 @@ const R = {
       [side[slot] === 'L' ? 'left' : side[slot] === 'R' ? 'right' : 'straight ahead']);
     S.t += 180;
     return [`(She walks off, then comes back a few minutes later.) Hmm, that was the ${went.name.toLowerCase()}. Where is the ${V.word}, really?`, `(걸어갔다가 몇 분 뒤 돌아온다) 음, 거긴 ${went.ko}였어요. ${ROOMS[q].ko}는 진짜 어디예요?`, false];
+  },
+  intercom6(I, raw) {
+    const T = S.liftTold, f = S.floor, t = ' ' + raw.toLowerCase().replace(/[^a-z0-9' ]/g, ' ') + ' ';
+    const model = `I'm stuck between floors ${numWord(f)} and ${numWord(f + 1)}. It's just me, and I'm okay.`;
+    if (I.has('korean')) { miss('한국어', `"${raw}"`, '인터폰 너머 경비원은 한국어를 못 알아들어요. 층(between seven and eight), 인원(just me), 다쳤는지(I\'m okay)를 영어로 말해보세요.'); return ["Sorry? I don't understand. English, please?", '네? 못 알아듣겠어요. 영어로 말해줄래요?', false]; }
+    const peopleWords = /\b(me|alone|myself|person|people|of us|nobody else|no one else)\b/.test(t);
+    const alone = /\b(just me|only me|me alone|i'?m alone|alone|by myself|just myself|one person|nobody else|no one else)\b/.test(t) || (S.liftAsk === 'people' && /^\s*(one|1|me)\s*$/.test(t));
+    const many = !alone && (t.match(/\b(two|three|four|five|[2-9]) (people|persons|of us)\b/) || [])[1];
+    const okay = /\b(i'?m (ok|okay|fine|alright|all right|good|not hurt|safe)|not hurt|no one('?s| is) hurt|nobody('?s| is) hurt|no one is injured|nobody is injured|we'?re (ok|okay|fine)|everyone'?s (ok|okay|fine))\b/.test(t)
+      || (S.liftAsk === 'hurt' && (I.has('no') || /^\s*(ok|okay|fine|good|safe)\s*$/.test(t)));
+    const hurtYes = !okay && /\b(hurt|injured|bleeding|pain)\b/.test(t) && !/\b(anyone|is anyone)\b/.test(t);
+    const floors = peopleWords && !/\b(floor|floors|between|level)\b/.test(t) ? [] : floorsIn(raw).filter(n => n >= 1 && n <= 30);
+    if (floors.length) {
+      if (floors.some(n => n === f || n === f + 1)) T.floor = true;
+      else {
+        miss('거의 맞음', `"${raw}"`, `층 표시는 ${f}와 ${f + 1} 사이였어요(${numWord(f)} and ${numWord(f + 1)}). 당신은 ${floors.join(', ')}(이)라고 했어요.`, [numWord(f), numWord(f + 1)]);
+        S.t += 300; T.floor = false;
+        return [`(Five minutes later.) The technician went to floor ${numWord(floors[0])}, but the elevator isn't there! Please look at the display again. Which floor?`, `(5분 뒤) 기사님이 ${floors[0]}층에 갔는데 엘리베이터가 없대요! 층 표시를 다시 봐줄래요? 몇 층이에요?`, false];
+      }
+    }
+    if (alone) T.people = true;
+    if (many) { miss('거의 맞음', `"${raw}"`, `엘리베이터에는 당신 혼자예요. "It's just me."라고 하면 돼요.`, ['just me']); return [`${cap(many)} people? (Pause.) The camera shows only one person. Is it just you?`, `${many}명이요? (잠시 뒤) 카메라엔 한 명만 보이는데요. 혼자예요?`, false]; }
+    if (okay) T.hurt = true;
+    if (hurtYes) { miss('거의 맞음', `"${raw}"`, `당신은 다친 데가 없어요. "I'm okay."라고 하면 돼요.`, ['okay']); return ["Someone is hurt?! Where? (Pause.) Wait, are YOU hurt? Tell me clearly, are you okay?", '누가 다쳤어요?! 어디요? (잠시 뒤) 잠깐, 당신이 다쳤어요? 정확히 말해줘요, 괜찮아요?', false]; }
+    if (T.floor && T.people && T.hurt) {
+      S.won = true; S.phrases.push([raw, model]); setTimeout(win, 900);
+      return [`Okay, between ${numWord(f)} and ${numWord(f + 1)}, just you, and you're okay. Good. Stay calm, the technician is on the way. Ten minutes, okay?`, `좋아요, ${f}층과 ${f + 1}층 사이, 혼자, 다친 데 없음. 침착하게 기다려요, 기사님이 가고 있어요. 10분이에요, 알겠죠?`, true];
+    }
+    const Q = {
+      floor: ['Which floor are you on? Can you see the number on the display?', '몇 층이에요? 층 표시에 숫자가 보여요?', '(Slowly.) The floor. The number. Which... floor?'],
+      people: ['How many people are in there with you?', '안에 몇 명 있어요?', '(Slowly.) How many... people? Just you?'],
+      hurt: ['Is anyone hurt? Are you okay?', '다친 사람 있어요? 괜찮아요?', '(Slowly.) Are... you... okay? Hurt?'],
+    };
+    const ask = !T.floor ? 'floor' : !T.people ? 'people' : 'hurt';
+    const progress = floors.length || alone || okay;
+    S.liftAsk = ask;
+    if (progress) return [(ask === 'floor' ? 'Got it. ' : 'Okay, got it. ') + Q[ask][0], '알겠어요. ' + Q[ask][1], true];
+    if (I.has('confused')) return [Q[ask][2], Q[ask][1], true];
+    if (I.has('greet') || I.has('help') || I.has('yes') || /\b(stuck|trapped|stopped|elevator|lift|not moving|won'?t move|broken)\b/.test(t)) return [(ask === 'floor' ? "You're stuck? Okay, don't worry, I'll send the technician. " : '') + Q[ask][0], (ask === 'floor' ? '갇혔어요? 걱정 마요, 기사님 보낼게요. ' : '') + Q[ask][1], true];
+    miss('무관', `"${raw}"`, `경비원은 "${Q[ask][0]}"라고 물었어요. ${ask === 'floor' ? '층 표시의 숫자(between ' + numWord(f) + ' and ' + numWord(f + 1) + ')' : ask === 'people' ? '인원(just me)' : '다쳤는지(I\'m okay)'}를 말해야 했어요.`, ask === 'floor' ? [numWord(f)] : ask === 'people' ? ['just me'] : ['okay']);
+    return ["Sorry, the line is bad. " + Q[ask][0], '미안해요, 잘 안 들려요. ' + Q[ask][1], false];
   },
   janitor5(I, raw) {
     const F = FIXES[S.fix], T = S.told;
@@ -1674,7 +1756,7 @@ function deliver() {
 function act(I, raw, cost, meText, meKind) {
   if (S.done || !overlayClosed()) return;
   const id = nearNpc();
-  if (!id) { sys('말을 걸 사람이 없어요. 사람 옆으로 가보세요.'); return; }
+  if (!id) { sys(S.level === 6 ? '아직 아무도 안 들어요. 먼저 빨간 비상 버튼을 눌러보세요.' : '말을 걸 사람이 없어요. 사람 옆으로 가보세요.'); return; }
   push(meKind, esc(meText));
   if (meKind === 'me' && !I.has('korean')) S.nSay++; else if (meKind === 'gesture') S.nGest++;
   const fn = R[id + S.level] || R[id];
@@ -1725,6 +1807,7 @@ for (const g of GESTURES) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'chip';
   b.innerHTML = `${esc(g.label)}<small>${g.id === 'confused' ? '1분' : '1분 30초'}</small>`;
   b.addEventListener('click', () => {
+    if (S && S.level === 6) { sys(g.id === 'confused' ? '인터폰 너머라 갸웃해도 안 보여요. "Pardon?"이나 "Could you say that again?"이라고 말해보세요.' : '인터폰 너머 경비원은 당신을 볼 수 없어요. 몸짓 대신 말로 해보세요.'); return; }
     if (g.id === 'point') return openPointer();
     act(new Set(g.intents), '몸짓: ' + g.label, g.id === 'confused' ? COST.confused : COST.gesture, g.act, 'gesture');
     // Each gesture teaches its own words: once a loop per gesture, show how to say the same thing in English.
@@ -1732,6 +1815,12 @@ for (const g of GESTURES) {
   });
   gBox.appendChild(b);
 }
+$('sosBtn').addEventListener('click', () => {
+  if (!S || S.level !== 6 || S.done || S.called || !overlayClosed()) return;
+  S.called = true; $('sosBtn').disabled = true; SFX.sign();
+  sys('삐— 비상 버튼을 눌렀다. 인터폰이 연결된다.');
+  talkTo('intercom'); spend(COST.move);
+});
 const tr = document.createElement('button'); tr.type = 'button'; tr.className = 'chip tool';
 tr.innerHTML = '📱 번역기<small>2분 30초</small>';
 tr.addEventListener('click', () => {
@@ -1844,7 +1933,8 @@ const BRIDGES = {
   2: [3, '할머니를 배웅하고 집에 올라가 보니, 문에 택배 기사의 쪽지가 붙어 있다.'],
   3: [4, '택배 상자를 들고 로비로 내려오는데, 지도를 든 관광객이 두리번거리고 있다.'],
   4: [5, '관광객을 배웅하고 손을 씻으러 화장실에 들렀더니… 뭔가 고장 나 있다.'],
-  5: [1, '긴 오후가 끝났다. 내일도 또 다른 5시 20분이 기다리고 있다.'],
+  5: [6, '청소부에게 알리고 집에 올라가려고 엘리베이터를 탔다. 그런데 덜컹, 하고 멈춰 섰다.'],
+  6: [1, '엘리베이터 문이 열리고 긴 오후가 끝났다. 내일도 또 다른 5시 20분이 기다리고 있다.'],
 };
 let pendingBridge = null, storyFrom = null;
 // Hint ladder for a situation that keeps failing: a nudge from the 3rd loop, a sentence frame from the 5th.
@@ -1860,6 +1950,8 @@ const HINTS = {
   5: ['청소부에게 장소·물건·문제를 말하세요. 예: restroom → sink → leaking.',
       '"The (물건) in the restroom is (상태)."처럼 한 문장으로 말해도 돼요. 세면대 sink·leaking / 전등 light·flickering / 변기 toilet·clogged.'],
 };
+HINTS[6] = ['빨간 비상 버튼을 누르면 경비원과 연결돼요. 층 표시의 두 숫자를 읽어주세요. 예: "between seven and eight".',
+  '"I\'m stuck between floors (숫자) and (숫자). It\'s just me, and I\'m okay."처럼 한 번에 말해도 돼요.'];
 const hintFor = (lv, loop) => loop >= 5 ? HINTS[lv][1] : loop >= 3 ? HINTS[lv][0] : null;
 // In story mode, the first person you meet remembers what you just did.
 const CALLBACKS = {
@@ -1867,6 +1959,7 @@ const CALLBACKS = {
   3: { id: 'janitor', en: 'Mrs. Park told me you got her a drink. So sweet! ', ko: '박 할머니가 네가 음료 사다 줬다더라. 착하기도 하지! ' },
   4: { id: 'visitor', en: '(She looks at your box.) Oh, you got a package! ', ko: '(상자를 보며) 어머, 택배 받으셨네요! ' },
   5: { id: 'janitor', en: 'I saw you helping that tourist. That was kind of you! ', ko: '아까 그 관광객 도와주는 거 봤어. 친절하더라! ' },
+  6: { id: 'intercom', en: "Oh, it's you! The janitor said you told her about the restroom. Thanks! ", ko: '아, 당신이군요! 청소부 아주머니가 화장실 고장 알려줬다고 하더라고요. 고마워요! ' },
 };
 let greetPrefix = null;
 // Before a new afternoon starts, words from earlier recaps come back: pick the meaning from four.
@@ -1971,6 +2064,12 @@ function fail() {
   if (S.level === 4) {
     for (const q of S.vq.slice(S.vi)) { const d = SLOTS[S.slotOf[q]]; items.push({ cat: '놓친 정보', act: `방문객이 찾던 곳: ${VISIT[q].word}`, explain: `${VISIT[q].word}는 ${ROOMS[q].name}(${ROOMS[q].ko}) 간판이 붙은 방이었어요. "It's ${d.dir}."(${d.dirKo})라고 말하면 됐어요.`, at: clockStr(S.t), words: [d.side === 'L' ? 'left' : d.side === 'R' ? 'right' : 'straight ahead'] }); }
   }
+  if (S.level === 6) {
+    const T = S.liftTold, f = S.floor;
+    if (!T.floor) items.push({ cat: '놓친 정보', act: '몇 층인지', explain: `층 표시는 ${f}와 ${f + 1}이었어요. "between floors ${numWord(f)} and ${numWord(f + 1)}"라고 말하면 됐어요.`, words: [numWord(f)] });
+    if (!T.people) items.push({ cat: '놓친 정보', act: '몇 명인지', explain: '혼자였어요. "It\'s just me."라고 말하면 됐어요.', words: ['just me'] });
+    if (!T.hurt) items.push({ cat: '놓친 정보', act: '다쳤는지', explain: '다친 데는 없었어요. "I\'m okay."라고 말하면 됐어요.', words: ['okay'] });
+  }
   if (S.level === 3) {
     const codeEn = [...S.code].map(d => ONES[+d]).join(', ');
     if (S.bigParcel) {
@@ -2057,7 +2156,7 @@ function win() {
     ? `<li>locker <em>${numWord(S.locker)}</em> = ${S.locker}번 · code <em>${[...S.code].map(d => ONES[+d]).join(' ')}</em> = ${S.code}</li>`
     : S.phrases.map(([said, model]) => `<li>"${esc(said)}" <span class="arrow">→ 더 자연스럽게</span> <em>${esc(model)}</em></li>`).join('');
   show(`
-    <h2>${{ 1: '지갑을 되찾았다!', 2: '할머니가 활짝 웃었다!', 3: '택배를 찾았다!', 4: '방문객이 무사히 길을 찾았다!', 5: '청소부가 바로 고치러 갔다!' }[S.level]}</h2>
+    <h2>${{ 1: '지갑을 되찾았다!', 2: '할머니가 활짝 웃었다!', 3: '택배를 찾았다!', 4: '방문객이 무사히 길을 찾았다!', 5: '청소부가 바로 고치러 갔다!', 6: '엘리베이터에서 무사히 구조됐다!' }[S.level]}</h2>
     <p class="lead">${S.loop}회차 · ${used}분 사용 · 실수 ${S.mistakes.length}번${newBest ? ' · <b class="newbest">새 최고 기록!</b>' : ''}</p>
     <p class="lead trline">${trLine()}</p>
     <p class="lead speakline">${speakLine()}</p>
@@ -2104,6 +2203,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-24', '새 상황 6 "멈춘 엘리베이터"! 인터폰 너머 경비원은 나를 볼 수 없어서 몸짓이 안 통해요. 층·인원·다쳤는지를 영어로만 알려야 해요.'],
   ['2026-12-22', '상황 카드의 기록을 작은 꼬리표로 나눠서 휴대폰에서도 줄이 어색하게 끊기지 않아요.'],
   ['2026-12-21', '상황 카드에 "말로 최고 n%"가 나와요. 몸짓 대신 영어로 말한 비율의 최고 기록이에요.'],
   ['2026-12-20', '성공 화면에 "말 n번 · 몸짓 n번 (말로 n%)"가 나와요. 지난번보다 말로 한 비율이 오르면 칭찬해줘요.'],

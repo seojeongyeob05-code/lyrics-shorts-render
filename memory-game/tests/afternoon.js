@@ -1,4 +1,4 @@
-// Plays the story chain 1 -> 5 using the test win hook and checks the afternoon summary.
+// Plays the story chain 1 -> 6 using the test win hook and checks the afternoon summary.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
@@ -16,11 +16,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     if (!k) break; await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press(k);
   }
   await p.fill('#sayInput', 'I lost my wallet'); await p.press('#sayInput', 'Enter');
-  for (let lv = 1; lv <= 5; lv++) {
+  for (let lv = 1; lv <= 6; lv++) {
     await p.evaluate(() => ag520.win()); await p.waitForTimeout(200);
     const has = await p.$('.afternoon');
     console.log(`after win L${lv}: summary=${!!has}`);
-    if (lv < 5) await p.click('#nextStory');
+    if (lv < 6) await p.click('#nextStory');
   }
   console.log('summary:', (await p.textContent('.afternoon')).replace(/\s+/g, ' '));
   await p.screenshot({ path: require('path').join(__dirname, 'out', 'afternoon.png') });
