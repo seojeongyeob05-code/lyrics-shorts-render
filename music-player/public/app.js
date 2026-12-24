@@ -8,7 +8,7 @@ import { planPlaylistAdd, moveTarget } from './playlist-add.js';
 import { latestOnly } from './latest-save.js';
 import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo } from './listening.js';
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
-import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction, rowKeyTarget, focusAfterRemove } from './shortcuts.js';
+import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction, rowKeyTarget, focusAfterRemove, gridKeyTarget } from './shortcuts.js';
 import { parseM3u, matchEntries, decodeText } from './m3u.js';
 import { describeDevice, deviceDetail } from './devices.js';
 import { sortRows, nextSort, parseSort } from './list-sort.js';
@@ -391,17 +391,20 @@ function renderGroups() {
   const open = (g) => safe(() => openView({ type: kind, name: g.name }));
   // 카드 자체는 버튼이 아니다(버튼 안에 재생 버튼을 또 두면 화면 읽기·키보드에서 꼬임).
   // 이름 버튼이 투명한 막(::after)으로 카드 전체를 덮어 어디를 눌러도 열리고, 재생 버튼만 그 위에 따로 있다.
-  list.replaceChildren(h('div', { class: `group-grid ${view.type}` }, groups.map((g) => h('div', {
+  // 카드가 수백 개여도 Tab이 카드마다 걸리지 않도록, Tab 자리는 카드 하나(이름·재생 버튼)뿐이고 카드 사이는 화살표로 옮긴다.
+  list.replaceChildren(h('div', { class: `group-grid ${view.type}` }, groups.map((g, i) => h('div', {
     class: 'group-card',
     title: g.name,
+    dataset: { gidx: i },
   },
   h('div', { class: 'group-art' },
     coverEl(g.cover, 'cover xl'),
     h('button', {
       type: 'button', class: 'icon-btn group-play', title: `${g.name} 재생`, 'aria-label': `${g.name} 재생`, html: ICON.play,
+      tabindex: i === 0 ? '0' : '-1',
       onclick: () => playList(g.tracks.map((t) => t.id), 0),
     })),
-  h('button', { type: 'button', class: 'group-name group-open', onclick: open(g) }, marked(g.name)),
+  h('button', { type: 'button', class: 'group-name group-open', tabindex: i === 0 ? '0' : '-1', onclick: open(g) }, marked(g.name)),
   h('div', { class: 'group-sub' }, g.subtitle)))));
 }
 
@@ -1613,6 +1616,52 @@ $('#track-list').addEventListener('keydown', (e) => {
   if (to === null) return;
   e.preventDefault();
   focusRow(to);
+});
+
+// ───────────── 아티스트·앨범 카드 키보드 ─────────────
+// 카드 하나를 Tab 자리로: 그 카드의 이름·재생 버튼만 Tab으로 갈 수 있게 한다.
+function setCardStop(card) {
+  const grid = card.parentElement;
+  const prev = grid.querySelector('.group-card.tab-stop') ?? grid.querySelector('.group-card[data-gidx="0"]');
+  if (prev && prev !== card) {
+    prev.classList.remove('tab-stop');
+    prev.querySelectorAll('button').forEach((b) => { b.tabIndex = -1; });
+  }
+  card.classList.add('tab-stop');
+  card.querySelectorAll('button').forEach((b) => { b.tabIndex = 0; });
+}
+
+function focusCard(i) {
+  const card = $('#track-list .group-grid')?.querySelector(`.group-card[data-gidx="${i}"]`);
+  if (!card) return;
+  setCardStop(card);
+  card.querySelector('.group-open').focus();
+  card.scrollIntoView({ block: 'nearest' });
+}
+
+// 한 줄에 놓인 카드 수: 첫 카드와 같은 높이에 있는 카드를 센다 (화면 폭에 따라 달라짐)
+function gridColumns(grid) {
+  const cards = grid.children;
+  const top = cards[0]?.offsetTop;
+  let n = 0;
+  while (n < cards.length && cards[n].offsetTop === top) n++;
+  return Math.max(n, 1);
+}
+
+$('#track-list').addEventListener('focusin', (e) => {
+  const card = e.target.closest('.group-card[data-gidx]');
+  if (card && !card.classList.contains('tab-stop')) setCardStop(card); // 마우스로 누른 카드도 Tab 자리로
+});
+
+$('#track-list').addEventListener('keydown', (e) => {
+  const card = e.target.closest('.group-card[data-gidx]');
+  if (!card || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return; // Shift+↑/↓는 볼륨
+  const grid = card.parentElement;
+  const to = gridKeyTarget(e.key, Number(card.dataset.gidx), grid.children.length, gridColumns(grid));
+  if (to === null) return;
+  e.preventDefault(); // ←/→가 5초 이동 단축키로 가지 않게
+  e.stopPropagation();
+  focusCard(to);
 });
 
 // ───────────── 대기열 키보드 ─────────────

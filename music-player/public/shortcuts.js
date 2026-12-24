@@ -28,6 +28,7 @@ export const OTHER_SHORTCUTS = [
   { keys: ['Enter'], label: '곡 목록·대기열에서 고른 곡 재생 · 싱크 맞추기 창에서 지금 줄 찍기' },
   { keys: ['Shift', 'F10'], label: '곡 목록에서 고른 곡의 ⋯ 메뉴' },
   { keys: ['Alt', '↑/↓'], label: '플레이리스트·대기열에서 고른 곡 순서 옮기기' },
+  { keys: ['←', '→', '↑', '↓'], label: '아티스트·앨범 카드 사이 옮기기' },
   { keys: ['Delete'], label: '대기열에서 고른 곡 빼기' },
 ];
 
@@ -73,4 +74,21 @@ export function rowKeyTarget(key, index, count) {
 export function focusAfterRemove(index, remaining) {
   if (remaining <= 0) return null;
   return Math.max(0, Math.min(index, remaining - 1));
+}
+
+// 카드 격자 안에서의 키보드 이동. cols는 한 줄에 놓인 카드 수(화면 폭에 따라 달라짐).
+// ←/→ 한 칸(줄 끝에서 다음 줄로 이어짐), ↑/↓ 한 줄, Home/End 처음·끝. 끝에서는 멈추고, 마지막 줄이 짧으면 ↓는 마지막 카드로.
+export function gridKeyTarget(key, index, count, cols) {
+  if (!count || cols < 1) return null;
+  const clamp = (i) => Math.max(0, Math.min(count - 1, i));
+  switch (key) {
+    case 'ArrowRight': return clamp(index + 1);
+    case 'ArrowLeft': return clamp(index - 1);
+    case 'ArrowDown': return index + cols < count ? index + cols
+      : Math.floor(index / cols) < Math.floor((count - 1) / cols) ? count - 1 : index;
+    case 'ArrowUp': return index - cols >= 0 ? index - cols : index;
+    case 'Home': return 0;
+    case 'End': return count - 1;
+    default: return null;
+  }
 }

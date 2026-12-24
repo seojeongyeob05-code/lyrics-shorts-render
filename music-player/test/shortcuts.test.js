@@ -88,3 +88,20 @@ test('focusAfterRemove: 대기열에서 곡을 빼면 같은 자리, 마지막�
   assert.equal(focusAfterRemove(0, 1), 0);
   assert.equal(focusAfterRemove(0, 0), null, '남은 곡이 없음');
 });
+
+test('gridKeyTarget: 카드 격자 이동 (한 줄 4장, 카드 10장)', async () => {
+  const { gridKeyTarget } = await import('../public/shortcuts.js');
+  // 0 1 2 3 / 4 5 6 7 / 8 9
+  assert.equal(gridKeyTarget('ArrowRight', 3, 10, 4), 4, '줄 끝에서 → 는 다음 줄 첫 카드');
+  assert.equal(gridKeyTarget('ArrowLeft', 0, 10, 4), 0);
+  assert.equal(gridKeyTarget('ArrowDown', 1, 10, 4), 5);
+  assert.equal(gridKeyTarget('ArrowDown', 6, 10, 4), 9, '아래 줄이 짧으면 마지막 카드로');
+  assert.equal(gridKeyTarget('ArrowDown', 9, 10, 4), 9, '마지막 줄에서는 그대로');
+  assert.equal(gridKeyTarget('ArrowUp', 9, 10, 4), 5);
+  assert.equal(gridKeyTarget('ArrowUp', 2, 10, 4), 2, '첫 줄에서는 그대로');
+  assert.equal(gridKeyTarget('End', 0, 10, 4), 9);
+  assert.equal(gridKeyTarget('Home', 7, 10, 4), 0);
+  assert.equal(gridKeyTarget('Enter', 0, 10, 4), null);
+  assert.equal(gridKeyTarget('ArrowDown', 0, 0, 4), null, '빈 격자');
+  assert.equal(gridKeyTarget('ArrowDown', 0, 3, 1), 1, '한 줄에 한 장(좁은 화면)');
+});
