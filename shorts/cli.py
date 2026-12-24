@@ -346,6 +346,8 @@ def cmd_check(args) -> None:
     with _renderer(args) as renderer:
         for start, duration in segments:
             total += check_segment(renderer, lyrics, start, duration, counts=counts)
+        if counts.get("명암비") and args.fix:
+            fix_contrast(args, renderer, lyrics, segments)
     where = f"구간 {len(segments)}개" if len(segments) > 1 else "구간"
     if total:
         kinds = ", ".join(f"{name} {k}" for name, k in counts.items())
@@ -354,6 +356,42 @@ def cmd_check(args) -> None:
         print(f"점검 끝: {where}에 문제 없음")
     if total and args.strict:
         raise SystemExit(1)
+
+
+def fix_contrast(args, renderer, lyrics, segments) -> float | None:
+    """명암비가 모자란 가사가 있으면 모두 읽히는 bg_dim을 곡 설정 파일의 style에 적는다.
+    바꾼 값을 돌려준다(못 고치면 None). 다른 문제는 사람이 판단할 일이라 건드리지 않는다."""
+    from .contrast import low_contrast_lines, suggest_dim
+
+    dims = []
+    for start, duration in segments:
+        clip = lyrics.clip(start, start + duration)
+        found = [i for i, _ in low_contrast_lines(renderer, clip)]
+        if found:
+            dims.append(suggest_dim(renderer, clip, found))
+    if not dims:
+        print("고칠 것 없음: --fix는 가사 명암비(bg_dim)만 고쳐요")
+        return None
+    if None in dims:
+        print("--fix: 배경을 어둡게 해도 부족한 줄이 있어 못 고쳐요 — stroke_width나 글자 색을 바꿔 주세요")
+        return None
+    dim = max(dims)
+    if not args.project:
+        print(f"--fix: 곡 설정 파일(.json)로 점검할 때만 고쳐 써요. 스타일에 \"bg_dim\": {dim:g}를 넣어 주세요")
+        return None
+    with open(args.project, encoding="utf-8") as f:
+        data = json.load(f)
+    style = data.get("style", "default")
+    if args.style != style and not isinstance(style, dict):  # 명령줄 --style이 설정 파일을 덮었음
+        print(f"--fix: 명령줄 --style로 점검해서 설정 파일은 그대로 둬요. bg_dim {dim:g}을 쓰세요")
+        return None
+    data["style"] = {**style, "bg_dim": dim} if isinstance(style, dict) else {"extends": style,
+                                                                               "bg_dim": dim}
+    with open(args.project, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    print(f"고쳤어요: {args.project}의 style에 \"bg_dim\": {dim:g} — 다시 check 해 보세요")
+    return dim
 
 
 def format_time(sec: float) -> str:
@@ -559,6 +597,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--audio", help="음원 파일(곡 길이 확인용)")
     c.add_argument("--start", type=parse_times, help="구간 시작(쉼표로 여러 개)")
     c.add_argument("--duration", type=parse_times, help="구간 길이")
+    c.add_argument("--fix", action="store_true",
+                   help="가사 명암비가 모자라면 알맞은 bg_dim을 곡 설정 파일(.json)의 style에 적기")
     c.add_argument("--strict", action="store_true",
                    help="주의가 하나라도 있으면 종료 코드 1(스크립트에서 렌더 전에 멈추고 싶을 때)")
     c.set_defaults(func=cmd_check)

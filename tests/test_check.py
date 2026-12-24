@@ -124,6 +124,37 @@ class CheckTest(unittest.TestCase):
         out, _ = self.run_check("[00:01.00]하나\n[00:04.00]둘\n[00:08.00]셋\n", "--strict")
         self.assertIn("문제 없음", out)  # 문제 없으면 그냥 끝남
 
+    def test_fix_writes_bg_dim_into_project(self):
+        from PIL import Image
+        Image.new("RGB", (100, 100), (245, 245, 240)).save(os.path.join(self.dir, "bg.png"))
+        with open(os.path.join(self.dir, "song.lrc"), "w", encoding="utf-8") as f:
+            f.write("[00:01.00]하나 둘 셋\n[00:04.00]넷 다섯\n[00:08.00]끝\n")
+        proj = os.path.join(self.dir, "song.json")
+
+        def check(style, *extra):
+            with open(proj, "w", encoding="utf-8") as f:
+                json.dump({"lyrics": "song.lrc", "bg": "bg.png", "style": style}, f)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                cli.main(["check", proj, *extra])
+            with open(proj, encoding="utf-8") as f:
+                return out.getvalue(), json.load(f)["style"]
+
+        out, style = check("default", "--fix")
+        self.assertIn("고쳤어요", out)
+        self.assertEqual(style["extends"], "default")
+        self.assertGreater(style["bg_dim"], 0.3)
+        out, _ = check(style)  # 고친 설정으로 다시 점검하면 명암비 경고 없음
+        self.assertNotIn("명암비", out)
+        out, style2 = check({"extends": "warm", "font_size": 60}, "--fix")
+        self.assertEqual((style2["extends"], style2["font_size"]), ("warm", 60))  # 다른 값은 그대로
+        self.assertIn("bg_dim", style2)
+        out, style3 = check("default")  # --fix 없으면 안 바꿈
+        self.assertEqual(style3, "default")
+        out, style4 = check("default", "--fix", "--style", "warm")
+        self.assertEqual(style4, "default")  # 명령줄 스타일로 점검했으면 파일은 그대로
+        self.assertIn("설정 파일은 그대로", out)
+
 
 if __name__ == "__main__":
     unittest.main()
