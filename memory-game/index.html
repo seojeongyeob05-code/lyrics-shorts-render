@@ -1518,12 +1518,14 @@ const R = {
     const model = `I'm stuck between floors ${numWord(f)} and ${numWord(f + 1)}. It's just me, and I'm okay.`;
     if (I.has('korean')) { miss('한국어', `"${raw}"`, '인터폰 너머 경비원은 한국어를 못 알아들어요. 층(between seven and eight), 인원(just me), 다쳤는지(I\'m okay)를 영어로 말해보세요.'); return ["Sorry? I don't understand. English, please?", '네? 못 알아듣겠어요. 영어로 말해줄래요?', false]; }
     const peopleWords = /\b(me|alone|myself|person|people|of us|nobody else|no one else)\b/.test(t);
-    const alone = /\b(just me|only me|me alone|i'?m alone|alone|by myself|just myself|one person|nobody else|no one else)\b/.test(t) || (S.liftAsk === 'people' && /^\s*(one|1|me)\s*$/.test(t));
-    const many = !alone && (t.match(/\b(two|three|four|five|[2-9]) (people|persons|of us)\b/) || [])[1];
-    const okay = /\b(i'?m (ok|okay|fine|alright|all right|good|not hurt|safe)|not hurt|no one('?s| is) hurt|nobody('?s| is) hurt|no one is injured|nobody is injured|we'?re (ok|okay|fine)|everyone'?s (ok|okay|fine))\b/.test(t)
-      || (S.liftAsk === 'hurt' && (I.has('no') || /^\s*(ok|okay|fine|good|safe)\s*$/.test(t)));
+    // Asked "how many people?", a bare number is a head count, not a floor.
+    const countAnswer = S.liftAsk === 'people' && !/\b(floor|floors|between|level)\b/.test(t) ? floorsIn(raw) : [];
+    const alone = /\b(just me|only me|me alone|i'?m alone|i am alone|alone|by myself|just myself|one person|only one|just one|nobody else|no one else)\b/.test(t) || (countAnswer.length === 1 && countAnswer[0] === 1) || (S.liftAsk === 'people' && /^\s*me\s*$/.test(t));
+    const many = !alone && ((t.match(/\b(two|three|four|five|[2-9]) (people|persons|of us)\b/) || [])[1] || (countAnswer.length === 1 && countAnswer[0] > 1 ? numWord(countAnswer[0]) : null));
+    const okay = /\b((i'?m|i am) (ok|okay|fine|alright|all right|good|not hurt|safe)|(not|n'?t) (hurt|injured)|no injuries|everything'?s (ok|okay|fine)|everything is (ok|okay|fine)|all good|not hurt|no one('?s| is) hurt|nobody('?s| is) hurt|no one is injured|nobody is injured|we'?re (ok|okay|fine)|everyone'?s (ok|okay|fine))\b/.test(t)
+      || (S.liftAsk === 'hurt' && (I.has('no') || /^\s*(ok|okay|fine|good|safe|not really|nope|nobody|no one)\s*$/.test(t)));
     const hurtYes = !okay && /\b(hurt|injured|bleeding|pain)\b/.test(t) && !/\b(anyone|is anyone)\b/.test(t);
-    const floors = peopleWords && !/\b(floor|floors|between|level)\b/.test(t) ? [] : floorsIn(raw).filter(n => n >= 1 && n <= 30);
+    const floors = (peopleWords || countAnswer.length) && !/\b(floor|floors|between|level)\b/.test(t) ? [] : floorsIn(raw).filter(n => n >= 1 && n <= 30);
     if (floors.length) {
       if (floors.some(n => n === f || n === f + 1)) T.floor = true;
       else {
@@ -2203,6 +2205,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-25', '엘리베이터에서 "몇 명이에요?"에 "one"이라고만 답해도 이제 인원으로 알아들어요(층으로 착각해 기사가 1층에 가던 버그 수정). "I\'m not injured", "everything is fine"도 통해요.'],
   ['2026-12-24', '새 상황 6 "멈춘 엘리베이터"! 인터폰 너머 경비원은 나를 볼 수 없어서 몸짓이 안 통해요. 층·인원·다쳤는지를 영어로만 알려야 해요.'],
   ['2026-12-22', '상황 카드의 기록을 작은 꼬리표로 나눠서 휴대폰에서도 줄이 어색하게 끊기지 않아요.'],
   ['2026-12-21', '상황 카드에 "말로 최고 n%"가 나와요. 몸짓 대신 영어로 말한 비율의 최고 기록이에요.'],
