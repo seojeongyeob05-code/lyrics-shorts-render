@@ -1337,7 +1337,7 @@ function openDialog(title, children, { ok = true, cancelLabel = '취소' } = {})
 }
 
 async function promptDialog(title, value = '') {
-  const input = h('input', { value, maxlength: 100, required: true, autofocus: true });
+  const input = h('input', { value, maxlength: 100, required: true, autofocus: true, 'aria-label': `${title}: 이름` });
   const result = await openDialog(title, [input]);
   return result === 'ok' ? input.value.trim() : null;
 }

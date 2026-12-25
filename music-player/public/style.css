@@ -332,7 +332,11 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; bord
 @media (max-width: 860px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   .sidebar { flex-direction: row; align-items: center; gap: 4px; padding: 8px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
-  .logo, .side-head span { display: none; }
+  /* 화면에서는 감추되 화면 읽기 프로그램에는 남긴다 (display:none이면 대표 제목 h1과 "플레이리스트" 이름이 사라짐) */
+  .logo, .side-head > span:first-child {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
   .side-head { padding: 0; }
   .sidebar nav { display: flex; gap: 4px; flex: none; }
   .nav-item, .playlist-nav button { width: auto; }
