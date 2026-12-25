@@ -155,6 +155,11 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(style4, "default")  # 명령줄 스타일로 점검했으면 파일은 그대로
         self.assertIn("설정 파일은 그대로", out)
 
+    def test_checks_module_is_the_single_source(self):
+        from shorts import checks
+        for name in ("check_segment", "warn_fast_lines", "find_gaps", "fix_contrast", "format_time"):
+            self.assertIs(getattr(cli, name), getattr(checks, name))  # cli는 다시 내보내기만
+
 
 if __name__ == "__main__":
     unittest.main()
