@@ -6,6 +6,7 @@ import { planUploads, mergeResults, retryableFiles } from './upload-plan.js';
 import { clickSelection, pruneSelection } from './selection.js';
 import { planPlaylistAdd, moveTarget } from './playlist-add.js';
 import { latestOnly } from './latest-save.js';
+import { revealOffset } from './reveal.js';
 import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo } from './listening.js';
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction, rowKeyTarget, focusAfterRemove, gridKeyTarget } from './shortcuts.js';
@@ -196,6 +197,24 @@ function renderSidebar() {
     }));
     return h('li', {}, btn);
   }));
+  revealActiveNav();
+}
+
+// 지금 보는 메뉴가 가려져 있으면 보이게 민다. 휴대폰에서는 위쪽 가로 메뉴(플레이리스트가 많으면 화면 밖으로 길어짐),
+// 컴퓨터에서는 세로로 스크롤되는 플레이리스트 목록. 새로 고침 뒤 플레이리스트 화면으로 돌아왔을 때도 그 이름이 보인다.
+function revealActiveNav() {
+  const active = document.querySelector('.sidebar .nav-item.active, #playlist-nav button.active');
+  if (!active) return;
+  const narrow = matchMedia(NARROW_QUERY).matches;
+  const box = narrow ? $('.sidebar') : $('#playlist-nav');
+  if (!box.contains(active)) return;
+  const b = box.getBoundingClientRect();
+  const a = active.getBoundingClientRect();
+  if (narrow) {
+    box.scrollLeft = revealOffset({ scroll: box.scrollLeft, view: box.clientWidth, itemStart: a.left - b.left + box.scrollLeft, itemSize: a.width });
+  } else {
+    box.scrollTop = revealOffset({ scroll: box.scrollTop, view: box.clientHeight, itemStart: a.top - b.top + box.scrollTop, itemSize: a.height });
+  }
 }
 
 // ───────────── 화면: 곡 목록 ─────────────
