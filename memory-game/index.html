@@ -485,6 +485,13 @@ function floorsIn(raw) {
   }
   return out;
 }
+// Static on the intercom line: two longer words (never the first) become "…kssh…".
+function garble(en) {
+  const w = en.split(' '), idx = w.map((x, i) => i > 0 && /^[A-Za-z']{4,}[.,?!]?$/.test(x) ? i : -1).filter(i => i >= 0);
+  if (idx.length < 3) return en;
+  for (const i of shuffle(idx).slice(0, 2)) w[i] = '…kssh…' + (w[i].match(/[.,?!]$/) || [''])[0];
+  return w.join(' ');
+}
 const orderEn = o => `a ${o.size} ${o.drink} with ${o.milk} milk`;
 const orderKo = o => `${MILKS[o.milk]}를 넣은 ${SIZES[o.size]} ${DRINKS[o.drink]}`;
 const OBJECTS = {
@@ -1762,7 +1769,12 @@ function act(I, raw, cost, meText, meKind) {
   push(meKind, esc(meText));
   if (meKind === 'me' && !I.has('korean')) S.nSay++; else if (meKind === 'gesture') S.nGest++;
   const fn = R[id + S.level] || R[id];
-  const [en, ko, ok] = fn(I, raw);
+  let [en, ko, ok] = fn(I, raw);
+  // From the second loop the intercom line crackles: a couple of words drop out, and "Pardon?" gets the clear line.
+  if (id === 'intercom' && S.loop >= 2 && !S.won) {
+    if (I.has('confused') && S.lastClear) { en = '(The static clears for a moment.) ' + S.lastClear; S.lastClear = null; }
+    else { const g = garble(en); if (g !== en) { S.lastClear = en; en = g; if (!S.staticTip) { S.staticTip = true; setTimeout(() => sys('📻 인터폰에 잡음이 끼어 말이 끊겨요. "Pardon?"이나 "Could you say that again?"이라고 하면 또렷하게 다시 말해줘요.'), 0); } } }
+  }
   npcSay(id, en, ko);
   // English the game did not understand is kept (in this browser only) so the phrase list can grow from real attempts.
   if (!ok && meKind === 'me' && !I.has('korean') && raw.trim()) {
@@ -2205,6 +2217,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-26', '엘리베이터 2회차부터는 인터폰에 잡음이 껴서 경비원 말이 "…kssh…"로 끊겨요. "Pardon?"이라고 되물으면 또렷하게 다시 말해줘요.'],
   ['2026-12-25', '엘리베이터에서 "몇 명이에요?"에 "one"이라고만 답해도 이제 인원으로 알아들어요(층으로 착각해 기사가 1층에 가던 버그 수정). "I\'m not injured", "everything is fine"도 통해요.'],
   ['2026-12-24', '새 상황 6 "멈춘 엘리베이터"! 인터폰 너머 경비원은 나를 볼 수 없어서 몸짓이 안 통해요. 층·인원·다쳤는지를 영어로만 알려야 해요.'],
   ['2026-12-22', '상황 카드의 기록을 작은 꼬리표로 나눠서 휴대폰에서도 줄이 어색하게 끊기지 않아요.'],
