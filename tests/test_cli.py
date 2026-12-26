@@ -95,6 +95,25 @@ class CliTest(unittest.TestCase):
             self.run_cli("frame", self.lrc, "--style", "nope")
         self.assertIn("스타일을 찾을 수 없습니다", str(cm.exception))
 
+    def test_styles_with_background_photo(self):
+        light = os.path.join(self.dir, "light.png")
+        Image.new("RGB", (200, 360), (240, 238, 230)).save(light)
+        dark = os.path.join(self.dir, "dark.png")
+        Image.new("RGB", (200, 360), (20, 20, 30)).save(dark)
+        rows = lambda out: {l.split()[0]: l for l in out.splitlines() if l and not l.startswith("배경")}
+        out = self.run_cli("styles", "--bg", light)
+        self.assertIn("✓", rows(out)["minimal"])
+        self.assertIn("✗", rows(out)["default"])
+        self.assertIn("테두리", rows(out)["photo"])  # 테두리 글자는 늘 읽힌다고 봄
+        self.assertIn("bg_dim을 올리면", out)
+        out = self.run_cli("styles", "--bg", dark)
+        self.assertIn("✗", rows(out)["minimal"])
+        self.assertIn("✓", rows(out)["default"])
+        self.assertIn("minimal: 글자가 어두워서", out)  # 검은 글자는 배경을 어둡게 해도 소용없음
+        self.assertNotIn("bg_dim을 올리면", out)
+        with self.assertRaises(SystemExit):
+            self.run_cli("styles", "--bg", os.path.join(self.dir, "none.png"))
+
     def test_title_and_artist_options(self):
         from shorts.cli import _apply_info, build_parser
         from shorts import lrc as lrc_mod
