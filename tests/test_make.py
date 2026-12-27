@@ -82,6 +82,19 @@ class MakeCommandTest(unittest.TestCase):
         self.assertEqual((project["max_mb"], project["audio_fade"]), (5, 0))
         self.assertIn("그대로 올릴 수 있어요", msg)  # 렌더에도 적용됨
 
+    def test_auto_style_is_saved_as_resolved_value(self):
+        from PIL import Image
+        bg = os.path.join(self.dir, "bg.png")
+        Image.new("RGB", (200, 360), (250, 250, 250)).save(bg)
+        with mock.patch.object(autosync, "transcribe", side_effect=fake_transcribe), \
+                mock.patch.object(cli, "AUTO_BASE", "default"):
+            msg = self.run_make("--style", "auto", "--bg", bg)
+        with open(os.path.join(self.dir, "song.json")) as f:
+            project = json.load(f)
+        self.assertEqual(project["style"]["extends"], "default")  # "auto"가 아니라 고른 결과
+        self.assertIn("bg_dim", project["style"])
+        self.assertIn("--style auto →", msg)
+
 
 if __name__ == "__main__":
     unittest.main()

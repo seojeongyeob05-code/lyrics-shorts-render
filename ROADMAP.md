@@ -85,3 +85,4 @@
 - [x] 57. `check --fix`: 가사 명암비가 모자라면 알맞은 `bg_dim`을 곡 설정 파일의 style에 바로 적기
 - [x] 58. 정리: 점검 코드를 `shorts/checks.py`로 분리(`cli.py` 676줄 → 481줄)
 - [x] 59. `styles --bg 사진.jpg`: 그 배경 위에서 프리셋마다 가사 명암비 ✓/✗ — 고르기 전에 한눈에
+- [x] 60. `--style auto`: 배경 사진에 맞춰 스타일 고르기(modern + 필요한 만큼 bg_dim, 안 되면 photo). make는 고른 값을 설정 파일에 저장

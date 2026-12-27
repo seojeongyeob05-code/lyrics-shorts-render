@@ -45,7 +45,41 @@ def _apply_info(args, lyrics: lrc.Lyrics) -> lrc.Lyrics:
     return lyrics
 
 
+AUTO_BASE, AUTO_FALLBACK = "modern", "photo"
+
+
+def auto_style(bg: Image.Image | None) -> str | dict:
+    """--style auto: 배경 사진에 맞는 스타일. 기본은 modern, 가사가 묻히면 읽히는 만큼만 bg_dim을
+    올리고, 어둡게 해도 안 되면 테두리가 있는 photo. 배경이 없으면 modern 그대로."""
+    from .contrast import low_contrast_lines, suggest_dim
+
+    if bg is None:
+        return AUTO_BASE
+    lyrics = lrc.parse(SAMPLE_LYRICS, duration=8.0)
+    r = FrameRenderer(load_style(AUTO_BASE).scaled(0.25), background=bg)
+    found = [i for i, _ in low_contrast_lines(r, lyrics)]
+    if not found:
+        return AUTO_BASE
+    dim = suggest_dim(r, lyrics, found)
+    return AUTO_FALLBACK if dim is None else {"extends": AUTO_BASE, "bg_dim": dim}
+
+
+def _auto_bg(args) -> Image.Image | None:
+    if not args.bg:
+        return None
+    path = args.bg if os.path.isabs(args.bg) else os.path.join(args.project_dir, args.bg)
+    if bgvideo.is_video(path):
+        return None  # 배경 영상은 장면이 바뀌어 한 장으로 못 고른다 → modern
+    try:
+        return Image.open(path)
+    except OSError:
+        return None  # 못 여는 파일은 렌더할 때 제대로 알린다
+
+
 def _style(args) -> Style:
+    if args.style == "auto":
+        args.style = auto_style(_auto_bg(args))
+        print(f"--style auto → {json.dumps(args.style, ensure_ascii=False)}", file=sys.stderr)
     try:
         if isinstance(args.style, dict):  # 곡 설정 파일에 직접 적은 스타일
             style = style_from_dict(args.style, args.project_dir, "곡 설정 파일의 style")
@@ -288,6 +322,10 @@ def cmd_make(args) -> None:
     for key in ("bg", "cover"):
         if getattr(args, key):
             project[key] = rel(getattr(args, key))
+    if args.style == "auto":  # 설정 파일엔 고른 결과를 적어 다음 render도 같은 모습으로
+        args.project_dir = os.getcwd()
+        args.style = auto_style(_auto_bg(args))
+        print(f"--style auto → {json.dumps(args.style, ensure_ascii=False)}")
     for key in ("style", "title", "artist"):
         if getattr(args, key) is not None:
             project[key] = getattr(args, key)
@@ -412,7 +450,8 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--title", help="화면 위쪽 곡 제목 (기본: LRC [ti:], 빈 문자열이면 숨김)")
     common.add_argument("--artist", help="곡 제목 아래 가수 (기본: LRC [ar:], 빈 문자열이면 숨김)")
     common.add_argument("--style",
-                        help="스타일 프리셋 이름 또는 JSON 파일 (목록: python -m shorts styles)")
+                        help="스타일 프리셋 이름 또는 JSON 파일 (목록: python -m shorts styles). "
+                             "auto면 배경 사진에 맞춰 고름(modern + 필요한 만큼 bg_dim)")
 
     r = sub.add_parser("render", parents=[common], help="mp4 영상 만들기")
     r.add_argument("--audio", help="음원 파일")

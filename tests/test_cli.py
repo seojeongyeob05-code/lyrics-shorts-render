@@ -10,7 +10,7 @@ import unittest
 
 from PIL import Image
 
-from shorts import cli
+from shorts import cli, lrc
 
 HAVE_FFMPEG = shutil.which("ffmpeg") and shutil.which("ffprobe")
 LRC = "[00:01.00]하나\n[00:03.00]둘\n[00:05.00]셋\n[00:07.00]넷\n"
@@ -94,6 +94,31 @@ class CliTest(unittest.TestCase):
         with self.assertRaises(SystemExit) as cm:
             self.run_cli("frame", self.lrc, "--style", "nope")
         self.assertIn("스타일을 찾을 수 없습니다", str(cm.exception))
+
+    def test_auto_style_picks_by_background(self):
+        from unittest import mock
+        from shorts.contrast import low_contrast_lines
+        from shorts.styles import style_from_dict
+        white = Image.new("RGB", (200, 360), (250, 250, 250))
+        dark = Image.new("RGB", (200, 360), (20, 20, 30))
+        self.assertEqual(cli.auto_style(None), "modern")
+        self.assertEqual(cli.auto_style(dark), "modern")
+        self.assertEqual(cli.auto_style(white), "modern")  # modern은 가사 뒤 그늘 덕에 흰 사진도 통과
+        with mock.patch.object(cli, "AUTO_BASE", "default"):  # 그늘 없는 흰 글자 → bg_dim으로
+            style = cli.auto_style(white)
+            self.assertEqual(style["extends"], "default")
+            self.assertGreater(style["bg_dim"], 0.3)
+            r = cli.FrameRenderer(style_from_dict(style, self.dir).scaled(0.25), background=white)
+            self.assertEqual(low_contrast_lines(r, lrc.parse(cli.SAMPLE_LYRICS, duration=8)), [])
+        with mock.patch.object(cli, "AUTO_BASE", "minimal"):  # 검은 글자 → 어둡게 해도 안 됨
+            self.assertEqual(cli.auto_style(dark), "photo")
+        path = os.path.join(self.dir, "white.png")
+        white.save(path)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.run_cli("frame", self.lrc, "--at", "0:00.5", "--style", "auto", "--bg", path,
+                         "-o", os.path.join(self.dir, "a.png"))
+        self.assertIn("--style auto → ", err.getvalue())
 
     def test_styles_with_background_photo(self):
         light = os.path.join(self.dir, "light.png")
