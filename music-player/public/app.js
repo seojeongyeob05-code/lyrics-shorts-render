@@ -6,7 +6,7 @@ import { planUploads, mergeResults, retryableFiles } from './upload-plan.js';
 import { clickSelection, pruneSelection } from './selection.js';
 import { planPlaylistAdd, moveTarget } from './playlist-add.js';
 import { latestOnly } from './latest-save.js';
-import { revealOffset } from './reveal.js';
+import { revealOffset, scrollEdges } from './reveal.js';
 import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo } from './listening.js';
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction, rowKeyTarget, focusAfterRemove, gridKeyTarget } from './shortcuts.js';
@@ -198,7 +198,19 @@ function renderSidebar() {
     return h('li', {}, btn);
   }));
   revealActiveNav();
+  updateNavEdges();
 }
+
+// 휴대폰 가로 메뉴: 옆으로 더 밀 수 있는 쪽 끝을 흐리게 해서 메뉴가 더 있다는 걸 알린다.
+function updateNavEdges() {
+  const bar = $('.sidebar');
+  const narrow = matchMedia(NARROW_QUERY).matches;
+  const edges = narrow ? scrollEdges({ scroll: bar.scrollLeft, view: bar.clientWidth, content: bar.scrollWidth }) : {};
+  bar.classList.toggle('more-start', Boolean(edges.start));
+  bar.classList.toggle('more-end', Boolean(edges.end));
+}
+$('.sidebar').addEventListener('scroll', updateNavEdges, { passive: true });
+addEventListener('resize', updateNavEdges);
 
 // 지금 보는 메뉴가 가려져 있으면 보이게 민다. 휴대폰에서는 위쪽 가로 메뉴(플레이리스트가 많으면 화면 밖으로 길어짐),
 // 컴퓨터에서는 세로로 스크롤되는 플레이리스트 목록. 새로 고침 뒤 플레이리스트 화면으로 돌아왔을 때도 그 이름이 보인다.

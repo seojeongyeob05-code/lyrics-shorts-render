@@ -22,3 +22,12 @@ test('revealOffset: 왼쪽(위)으로 가려졌으면 여유를 두고 앞이 �
 test('revealOffset: 항목이 상자보다 크면 앞쪽을 맞춘다', () => {
   assert.equal(revealOffset({ view: 100, itemSize: 90, scroll: 0, itemStart: 300 }), 276);
 });
+
+test('scrollEdges: 앞·뒤에 더 있는지', async () => {
+  const { scrollEdges } = await import('../public/reveal.js');
+  assert.deepEqual(scrollEdges({ scroll: 0, view: 390, content: 1200 }), { start: false, end: true }, '처음');
+  assert.deepEqual(scrollEdges({ scroll: 400, view: 390, content: 1200 }), { start: true, end: true }, '가운데');
+  assert.deepEqual(scrollEdges({ scroll: 810, view: 390, content: 1200 }), { start: true, end: false }, '끝');
+  assert.deepEqual(scrollEdges({ scroll: 809.5, view: 390, content: 1200 }), { start: true, end: false }, '소수점 오차는 끝으로 봄');
+  assert.deepEqual(scrollEdges({ scroll: 0, view: 390, content: 390 }), { start: false, end: false }, '다 들어감');
+});

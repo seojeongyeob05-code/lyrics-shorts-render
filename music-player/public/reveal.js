@@ -9,3 +9,8 @@ export function revealOffset({ scroll, view, itemStart, itemSize, margin = 24 })
   if (itemStart < scroll) return Math.max(0, itemStart - margin);
   return itemEnd + margin - view;
 }
+
+// 스크롤 상자의 앞·뒤에 가려진 내용이 더 있는지. 1px 오차는 무시한다 (확대·축소 때 소수점 픽셀이 남음).
+export function scrollEdges({ scroll, view, content }) {
+  return { start: scroll > 1, end: scroll + view < content - 1 };
+}
