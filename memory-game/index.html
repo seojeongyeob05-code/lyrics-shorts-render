@@ -492,6 +492,16 @@ function garble(en) {
   for (const i of shuffle(idx).slice(0, 2)) w[i] = '…kssh…' + (w[i].match(/[.,?!]$/) || [''])[0];
   return w.join(' ');
 }
+// The barista talks fast and casual: real reduced forms learners meet in cafés.
+const CASUAL = [[/\bWhat would you like\b/g, 'Whatcha want'], [/\bWhat can I get you\b/g, 'Whaddya want'], [/\bAnd what kind of\b/g, "An' what kinda"], [/\bkind of\b/g, 'kinda'],
+  [/\bWe've got\b/g, 'We got'], [/, and (almond|americanos)/g, " 'n $1"], [/\bor (large|to go)\b/g, "'r $1"], [/\bComing\b/g, "Comin'"], [/\bGot it\./g, 'Gotcha.'], [/\bgoing to\b/g, 'gonna'], [/\bwant to\b/g, 'wanna']];
+const casual = en => CASUAL.reduce((t, [re, to]) => t.replace(re, to), en);
+const HARD_EARS = {
+  intercom: { from: 2, fn: en => garble(en), clear: '(The static clears for a moment.) ',
+    tip: '📻 인터폰에 잡음이 끼어 말이 끊겨요. "Pardon?"이나 "Could you say that again?"이라고 하면 또렷하게 다시 말해줘요.' },
+  barista: { from: 3, fn: casual, clear: '(Slower, word by word.) ',
+    tip: '☕ 카페 직원이 바빠서 말을 줄여 빨리 해요: whatcha = what do you, kinda = kind of, \'r = or. "Pardon?"이라고 하면 또박또박 다시 말해줘요.' },
+};
 const orderEn = o => `a ${o.size} ${o.drink} with ${o.milk} milk`;
 const orderKo = o => `${MILKS[o.milk]}를 넣은 ${SIZES[o.size]} ${DRINKS[o.drink]}`;
 const OBJECTS = {
@@ -1771,9 +1781,11 @@ function act(I, raw, cost, meText, meKind) {
   const fn = R[id + S.level] || R[id];
   let [en, ko, ok] = fn(I, raw);
   // From the second loop the intercom line crackles: a couple of words drop out, and "Pardon?" gets the clear line.
-  if (id === 'intercom' && S.loop >= 2 && !S.won) {
-    if (I.has('confused') && S.lastClear) { en = '(The static clears for a moment.) ' + S.lastClear; S.lastClear = null; }
-    else { const g = garble(en); if (g !== en) { S.lastClear = en; en = g; if (!S.staticTip) { S.staticTip = true; setTimeout(() => sys('📻 인터폰에 잡음이 끼어 말이 끊겨요. "Pardon?"이나 "Could you say that again?"이라고 하면 또렷하게 다시 말해줘요.'), 0); } } }
+  // Harder listening in later loops: the barista (loop 3+) runs her words together. "Pardon?" gets the clear line here too.
+  const H = HARD_EARS[id];
+  if (H && S.loop >= H.from && !S.won) {
+    if (I.has('confused') && S.lastClear && S.lastClear.id === id) { en = H.clear + S.lastClear.en; S.lastClear = null; }
+    else { const g = H.fn(en); if (g !== en) { S.lastClear = { id, en }; en = g; S.hardTips = S.hardTips || new Set(); if (!S.hardTips.has(id)) { S.hardTips.add(id); setTimeout(() => sys(H.tip), 0); } } }
   }
   npcSay(id, en, ko);
   // English the game did not understand is kept (in this browser only) so the phrase list can grow from real attempts.
@@ -2217,6 +2229,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-27', '카페 직원이 3회차부터 바빠서 말을 줄여 해요(Whatcha want? / kinda / for here \'r to go?). 진짜 카페에서 듣는 말투예요. "Pardon?"이라고 하면 또박또박 다시 말해줘요.'],
   ['2026-12-26', '엘리베이터 2회차부터는 인터폰에 잡음이 껴서 경비원 말이 "…kssh…"로 끊겨요. "Pardon?"이라고 되물으면 또렷하게 다시 말해줘요.'],
   ['2026-12-25', '엘리베이터에서 "몇 명이에요?"에 "one"이라고만 답해도 이제 인원으로 알아들어요(층으로 착각해 기사가 1층에 가던 버그 수정). "I\'m not injured", "everything is fine"도 통해요.'],
   ['2026-12-24', '새 상황 6 "멈춘 엘리베이터"! 인터폰 너머 경비원은 나를 볼 수 없어서 몸짓이 안 통해요. 층·인원·다쳤는지를 영어로만 알려야 해요.'],

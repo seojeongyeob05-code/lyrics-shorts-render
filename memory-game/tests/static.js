@@ -12,5 +12,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   console.log('loop 2:', await say('help'));
   console.log('tip:', await p.evaluate(() => [...document.querySelectorAll('.msg.sys')].some(m => m.textContent.includes('Pardon?'))));
   console.log('pardon:', await say('Pardon?'));
+  // Barista from loop 3: casual reduced forms, and "Pardon?" for the clear line.
+  await p.click('#levelBtn'); await p.click('#sheet .lvl[data-level="2"]');
+  await p.evaluate(() => { const S = ag520.state(); S.loop = 3; S.npcs.barista = [S.x + 1, S.y]; document.activeElement.blur(); });
+  console.log('barista casual:', await say('hi'));
+  console.log('barista tip:', await p.evaluate(() => [...document.querySelectorAll('.msg.sys')].some(m => m.textContent.includes('whatcha'))));
+  console.log('barista pardon:', await say('Pardon?'));
   console.log('errors', errs); await b.close();
 })();
