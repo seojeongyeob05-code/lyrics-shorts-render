@@ -181,6 +181,42 @@ test('업로드: 파일에 들어 있는 싱크 가사를 LRC로 가져온다', 
   assert.equal((await call('DELETE', `/api/tracks/${added[0].id}`)).status, 204);
 });
 
+test('표지: 파일에 들어 있는 표지를 꺼내 주고, 곡을 지우면 표지 파일도 지운다', async () => {
+  const coverDir = path.join(dataDir, 'covers');
+  const before = fs.readdirSync(coverDir).length;
+  const form = new FormData();
+  const mp3 = fs.readFileSync(new URL('./fixtures/with-cover.mp3', import.meta.url));
+  form.append('files', new Blob([mp3], { type: 'audio/mpeg' }), 'with-cover.mp3');
+  const { added } = await (await call('POST', '/api/tracks', { form })).json();
+  const track = added[0];
+  assert.equal(track.title, '표지 있는 곡');
+  assert.equal(track.hasCover, true);
+  assert.equal(fs.readdirSync(coverDir).length, before + 1, '표지 파일 하나가 생김');
+
+  const res = await call('GET', `/api/tracks/${track.id}/cover`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'image/png');
+  assert.match(res.headers.get('cache-control'), /max-age=604800/, '표지는 7일 동안 다시 받지 않음');
+  const png = Buffer.from(await res.arrayBuffer());
+  assert.deepEqual([...png.subarray(1, 4)], [...Buffer.from('PNG')], '진짜 PNG 그림');
+
+  assert.equal((await call('DELETE', `/api/tracks/${track.id}`)).status, 204);
+  assert.equal(fs.readdirSync(coverDir).length, before, '곡을 지우면 표지 파일도 지워짐');
+  assert.equal((await call('GET', `/api/tracks/${track.id}/cover`)).status, 404);
+});
+
+test('표지: 표지 없는 곡·없는 곡은 404, 로그인 없이는 401', async () => {
+  const form = new FormData();
+  form.append('files', new Blob([makeWav(7)], { type: 'audio/wav' }), '표지 없는 곡.wav');
+  const { added } = await (await call('POST', '/api/tracks', { form })).json();
+  assert.equal(added[0].hasCover, false);
+  assert.equal((await call('GET', `/api/tracks/${added[0].id}/cover`)).status, 404);
+  assert.equal((await call('GET', '/api/tracks/999999/cover')).status, 404);
+  const anon = await fetch(`${base}/api/tracks/${added[0].id}/cover`);
+  assert.equal(anon.status, 401, '표지도 로그인한 사람만');
+  assert.equal((await call('DELETE', `/api/tracks/${added[0].id}`)).status, 204);
+});
+
 test('업로드: 같은 이름의 .lrc 파일을 함께 올리면 가사로 붙인다', async () => {
   const form = new FormData();
   form.append('files', new Blob([makeWav(4)], { type: 'audio/wav' }), '출근길 노래.wav');
