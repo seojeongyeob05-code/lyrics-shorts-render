@@ -493,9 +493,20 @@ function garble(en) {
   return w.join(' ');
 }
 // The barista talks fast and casual: real reduced forms learners meet in cafés.
-const CASUAL = [[/\bWhat would you like\b/g, 'Whatcha want'], [/\bWhat can I get you\b/g, 'Whaddya want'], [/\bAnd what kind of\b/g, "An' what kinda"], [/\bkind of\b/g, 'kinda'],
-  [/\bWe've got\b/g, 'We got'], [/, and (almond|americanos)/g, " 'n $1"], [/\bor (large|to go)\b/g, "'r $1"], [/\bComing\b/g, "Comin'"], [/\bGot it\./g, 'Gotcha.'], [/\bgoing to\b/g, 'gonna'], [/\bwant to\b/g, 'wanna']];
-const casual = en => CASUAL.reduce((t, [re, to]) => t.replace(re, to), en);
+// [pattern, casual form, form for the journal, full form, meaning]
+const CASUAL = [[/\bWhat would you like\b/g, 'Whatcha want', 'whatcha want', 'what do you want', '뭐 원해요? (= What would you like?)'],
+  [/\bWhat can I get you\b/g, 'Whaddya want', 'whaddya want', 'what do you want', '뭐 드릴까요?'],
+  [/\bAnd what kind of\b/g, "An' what kinda", "an'", 'and', '그리고'], [/\bkind of\b/g, 'kinda', 'kinda', 'kind of', '어떤 종류의 / 좀'],
+  [/\bWe've got\b/g, 'We got', 'we got', "we've got", '우리한테 ~가 있어요'], [/, and (almond|americanos)/g, " 'n $1", "'n", 'and', '그리고'],
+  [/\bor (large|to go)\b/g, "'r $1", "'r", 'or', '또는'], [/\bComing\b/g, "Comin'", "comin'", 'coming', '오는 중 (coming right up = 금방 나와요)'],
+  [/\bGot it\./g, 'Gotcha.', 'gotcha', 'got it / got you', '알겠어요'], [/\bgoing to\b/g, 'gonna', 'gonna', 'going to', '~할 거예요'], [/\bwant to\b/g, 'wanna', 'wanna', 'want to', '~하고 싶어요']];
+function casual(en) {
+  let out = en;
+  for (const [re, to, key] of CASUAL) {
+    out = out.replace(re, (...m) => { if (!heardReduced[key]) { heardReduced[key] = 1; store.set('ag520.reduced', heardReduced); } return to.replace('$1', m[1]); });
+  }
+  return out;
+}
 const HARD_EARS = {
   intercom: { from: 2, fn: en => garble(en), clear: '(The static clears for a moment.) ',
     tip: '📻 인터폰에 잡음이 끼어 말이 끊겨요. "Pardon?"이나 "Could you say that again?"이라고 하면 또렷하게 다시 말해줘요.' },
@@ -687,6 +698,8 @@ const store = {
 let journal = store.get('ag520.journal', {});
 let totalLoops = store.get('ag520.loops', 0);
 let cleared = store.get('ag520.cleared', []);
+// Reduced forms the player has heard, kept for the journal.
+let heardReduced = store.get('ag520.reduced', {});
 let unheard = store.get('ag520.unheard', []);
 // Best clear per situation: fewest loops, then fewest in-game minutes.
 let best = store.get('ag520.best', {});
@@ -2212,6 +2225,9 @@ function showJournal() {
     <p class="legend">👀 본 적 있음 · 💡 뜻을 알게 됨 (번역기, 할머니, 주마등) · ✋ 직접 써서 통함 · ★ 복습 퀴즈를 맞힌 단계</p>
     <p class="legend">지금 복습할 단어: ${dueWords().length ? dueWords().map(([w]) => esc(w)).join(', ') + ' (상황을 고르면 시작해요)' : '없음'}</p>
     <div class="vocab">${cells || '<p>아직 만난 단어가 없어요. 건물 안을 돌아다녀 보세요.</p>'}</div>
+    ${(() => { const heard = CASUAL.filter(c => heardReduced[c[2]]); return heard.length ? `<h3 class="reduced-h">들은 줄임말 (${heard.length})</h3>
+      <p class="legend">빨리 말할 때 소리가 뭉개진 말이에요. 원래 말을 알면 들려요.</p>
+      <ul class="phr reduced">${heard.map(c => `<li><em>${esc(c[2])}</em> <span class="arrow">= ${esc(c[3])}</span> · ${esc(c[4])}</li>`).join('')}</ul>` : ''; })()}
     <details class="rules unheard"><summary>게임이 못 알아들은 내 말 (${unheard.length})</summary>
       <p class="lead">영어로 말했는데 통하지 않은 문장이에요. 이 브라우저에만 저장돼요. 복사해서 개발자에게 보내주면, 게임이 알아듣는 표현을 늘리는 데 써요.</p>
       ${unheard.length ? `<ul class="phr">${unheard.slice().reverse().map(u => `<li>"${esc(u.t)}" <span class="arrow">· 상황 ${u.lv} · ${esc(NPC_INFO[u.who] ? NPC_INFO[u.who].ko : u.who)}</span></li>`).join('')}</ul>
@@ -2229,6 +2245,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-28', '단어 도감에 "들은 줄임말" 칸이 생겼어요. whatcha, kinda, gotcha 같은 말을 한 번 들으면 원래 말과 뜻이 함께 모여요.'],
   ['2026-12-27', '카페 직원이 3회차부터 바빠서 말을 줄여 해요(Whatcha want? / kinda / for here \'r to go?). 진짜 카페에서 듣는 말투예요. "Pardon?"이라고 하면 또박또박 다시 말해줘요.'],
   ['2026-12-26', '엘리베이터 2회차부터는 인터폰에 잡음이 껴서 경비원 말이 "…kssh…"로 끊겨요. "Pardon?"이라고 되물으면 또렷하게 다시 말해줘요.'],
   ['2026-12-25', '엘리베이터에서 "몇 명이에요?"에 "one"이라고만 답해도 이제 인원으로 알아들어요(층으로 착각해 기사가 1층에 가던 버그 수정). "I\'m not injured", "everything is fine"도 통해요.'],

@@ -18,5 +18,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   console.log('barista casual:', await say('hi'));
   console.log('barista tip:', await p.evaluate(() => [...document.querySelectorAll('.msg.sys')].some(m => m.textContent.includes('whatcha'))));
   console.log('barista pardon:', await say('Pardon?'));
+  await p.click('#journalBtn'); await p.waitForTimeout(100);
+  console.log('journal reduced:', await p.evaluate(() => [...document.querySelectorAll('#sheet .reduced li')].map(l => l.textContent).join(' | ')));
+  await p.click('#close');
   console.log('errors', errs); await b.close();
 })();
