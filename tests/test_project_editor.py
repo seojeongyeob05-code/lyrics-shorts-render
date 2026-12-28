@@ -64,6 +64,9 @@ class ProjectEditorTest(unittest.TestCase):
     def test_preset_only_and_round_trip_and_load(self):
         self.assertEqual(self.r["presetOnly"], {"lyrics": "a.lrc", "style": "neon"})
         self.assertTrue(self.r["roundTrip"])
+        self.assertEqual(self.r["auto"], [{"lyrics": "a.lrc", "style": "auto"},
+                                          {"lyrics": "a.lrc", "style": {"extends": "auto", "font_size": 90}},
+                                          "auto", True])
         self.assertEqual(self.r["loaded"], {"lyrics": "x.lrc", "start": "0:10",
                                             "style": {"extends": "warm", "text_color": "#FFE066",
                                                       "reveal": "typewriter"}})

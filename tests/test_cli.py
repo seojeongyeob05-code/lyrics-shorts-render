@@ -120,6 +120,26 @@ class CliTest(unittest.TestCase):
                          "-o", os.path.join(self.dir, "a.png"))
         self.assertIn("--style auto → ", err.getvalue())
 
+    def test_auto_with_overrides(self):
+        from unittest import mock
+        white = Image.new("RGB", (200, 360), (250, 250, 250))
+        self.assertEqual(cli.resolve_auto({"extends": "auto", "font_size": 90}, None),
+                         {"extends": "modern", "font_size": 90})
+        with mock.patch.object(cli, "AUTO_BASE", "default"):
+            got = cli.resolve_auto({"extends": "auto", "font_size": 90}, white)
+            self.assertEqual((got["extends"], got["font_size"]), ("default", 90))
+            self.assertIn("bg_dim", got)
+            got = cli.resolve_auto({"extends": "auto", "bg_dim": 0.9}, white)
+            self.assertEqual(got["bg_dim"], 0.9)  # 직접 적은 값이 이김
+        # 설정 파일에 {"extends": "auto", ...}로 적어도 렌더됨
+        proj = os.path.join(self.dir, "auto.json")
+        with open(proj, "w") as f:
+            json.dump({"lyrics": self.lrc, "style": {"extends": "auto", "font_size": 50}}, f)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.run_cli("frame", proj, "--at", "0:00.5", "-o", os.path.join(self.dir, "b.png"))
+        self.assertIn('"extends": "modern", "font_size": 50', err.getvalue())
+
     def test_styles_with_background_photo(self):
         light = os.path.join(self.dir, "light.png")
         Image.new("RGB", (200, 360), (240, 238, 230)).save(light)

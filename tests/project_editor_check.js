@@ -31,6 +31,12 @@ const path = require("path");
 
   // 프리셋만 고르면 style은 이름 그대로
   out.presetOnly = await page.evaluate(() => Project.fromForm({ lyrics: "a.lrc", preset: "neon" }));
+  // auto: 그대로 이름, 다른 값과 같이면 extends: auto, 불러와도 auto
+  out.auto = await page.evaluate(() => [
+    Project.fromForm({ lyrics: "a.lrc", preset: "auto" }),
+    Project.fromForm({ lyrics: "a.lrc", preset: "auto", font_size: "90" }),
+    Project.toForm({ lyrics: "a.lrc", style: { extends: "auto", font_size: 90 } }).preset,
+    [...document.querySelectorAll("#preset option")].some(o => o.value === "auto")]);
   // 불러오기 → 같은 결과
   out.roundTrip = await page.evaluate(p => JSON.stringify(Project.fromForm(Project.toForm(p))) === JSON.stringify(p),
                                       out.full);

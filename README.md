@@ -155,7 +155,7 @@ python3 -m shorts styles
 ```
 
 고르기 어려우면 `--style auto`: 배경 사진을 보고 modern을 기본으로, 가사가 묻히면 읽히는 만큼만
-`bg_dim`을 올리고, 어둡게 해도 안 되면 테두리 있는 photo를 씁니다. `make`는 고른 결과를 `노래.json`에 적어 둬요.
+`bg_dim`을 올리고, 어둡게 해도 안 되면 테두리 있는 photo를 씁니다. `make`는 고른 결과를 `노래.json`에 적어 둬요. 다른 값과 같이 쓰려면 `"style": {"extends": "auto", "font_size": 90}`(직접 적은 값이 이김). 곡 설정 편집기의 기본 스타일 목록에도 auto가 있어요.
 
 | 이름 | 느낌 |
 |---|---|

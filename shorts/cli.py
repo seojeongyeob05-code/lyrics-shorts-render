@@ -64,6 +64,19 @@ def auto_style(bg: Image.Image | None) -> str | dict:
     return AUTO_FALLBACK if dim is None else {"extends": AUTO_BASE, "bg_dim": dim}
 
 
+def _is_auto(style) -> bool:
+    return style == "auto" or (isinstance(style, dict) and style.get("extends") == "auto")
+
+
+def resolve_auto(style, bg: Image.Image | None) -> str | dict:
+    """"auto" 또는 {"extends": "auto", ...덮어쓸 값}을 실제 스타일로. 직접 적은 값(bg_dim 포함)이 이긴다."""
+    picked = auto_style(bg)
+    if style == "auto":
+        return picked
+    base = {"extends": picked} if isinstance(picked, str) else dict(picked)
+    return {**base, **{k: v for k, v in style.items() if k != "extends"}}
+
+
 def _auto_bg(args) -> Image.Image | None:
     if not args.bg:
         return None
@@ -77,8 +90,8 @@ def _auto_bg(args) -> Image.Image | None:
 
 
 def _style(args) -> Style:
-    if args.style == "auto":
-        args.style = auto_style(_auto_bg(args))
+    if _is_auto(args.style):
+        args.style = resolve_auto(args.style, _auto_bg(args))
         print(f"--style auto → {json.dumps(args.style, ensure_ascii=False)}", file=sys.stderr)
     try:
         if isinstance(args.style, dict):  # 곡 설정 파일에 직접 적은 스타일
@@ -324,7 +337,7 @@ def cmd_make(args) -> None:
             project[key] = rel(getattr(args, key))
     if args.style == "auto":  # 설정 파일엔 고른 결과를 적어 다음 render도 같은 모습으로
         args.project_dir = os.getcwd()
-        args.style = auto_style(_auto_bg(args))
+        args.style = resolve_auto(args.style, _auto_bg(args))
         print(f"--style auto → {json.dumps(args.style, ensure_ascii=False)}")
     for key in ("style", "title", "artist"):
         if getattr(args, key) is not None:

@@ -157,9 +157,10 @@ const Project = {
                 use_color: false, text_color: "#ffffff", transition: "", reveal: "", max_rows: "",
                 visualizer: false, hide_next: false };
     const st = p.style;
-    if (typeof st === "string") v.preset = PRESETS.includes(st) ? st : "default";
+    const known = n => PRESETS.includes(n) || n === "auto";
+    if (typeof st === "string") v.preset = known(st) ? st : "default";
     else if (st && typeof st === "object") {
-      if (PRESETS.includes(st.extends)) v.preset = st.extends;
+      if (known(st.extends)) v.preset = st.extends;
       if (st.font_size) v.font_size = st.font_size;
       if (st.center_y !== undefined) v.center_y = st.center_y;
       if (typeof st.text_color === "string") { v.use_color = true; v.text_color = st.text_color.slice(0, 7).toLowerCase(); }
@@ -208,6 +209,12 @@ function update() {
 for (const p of PRESETS) {
   const o = document.createElement("option");
   o.value = o.textContent = p;
+  $("preset").append(o);
+}
+{ // 배경 사진을 보고 렌더할 때 고름(python -m shorts ... --style auto)
+  const o = document.createElement("option");
+  o.value = "auto";
+  o.textContent = "auto (배경 사진에 맞춰)";
   $("preset").append(o);
 }
 document.querySelectorAll("input, select").forEach(el => el.addEventListener("input", update));
