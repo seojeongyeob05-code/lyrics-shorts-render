@@ -48,20 +48,24 @@ def _apply_info(args, lyrics: lrc.Lyrics) -> lrc.Lyrics:
 AUTO_BASE, AUTO_FALLBACK = "modern", "photo"
 
 
-def auto_style(bg: Image.Image | None) -> str | dict:
+def auto_style(bg: Image.Image | list[Image.Image] | None) -> str | dict:
     """--style auto: 배경 사진에 맞는 스타일. 기본은 modern, 가사가 묻히면 읽히는 만큼만 bg_dim을
-    올리고, 어둡게 해도 안 되면 테두리가 있는 photo. 배경이 없으면 modern 그대로."""
+    올리고, 어둡게 해도 안 되면 테두리가 있는 photo. 배경이 없으면 modern 그대로.
+    여러 장(배경 영상의 장면들)이면 가장 나쁜 장면에 맞춘다."""
     from .contrast import low_contrast_lines, suggest_dim
 
-    if bg is None:
-        return AUTO_BASE
+    shots = [] if bg is None else bg if isinstance(bg, list) else [bg]
     lyrics = lrc.parse(SAMPLE_LYRICS, duration=8.0)
-    r = FrameRenderer(load_style(AUTO_BASE).scaled(0.25), background=bg)
-    found = [i for i, _ in low_contrast_lines(r, lyrics)]
-    if not found:
-        return AUTO_BASE
-    dim = suggest_dim(r, lyrics, found)
-    return AUTO_FALLBACK if dim is None else {"extends": AUTO_BASE, "bg_dim": dim}
+    dims = []
+    for shot in shots:
+        r = FrameRenderer(load_style(AUTO_BASE).scaled(0.25), background=shot)
+        found = [i for i, _ in low_contrast_lines(r, lyrics)]
+        if found:
+            dim = suggest_dim(r, lyrics, found)
+            if dim is None:
+                return AUTO_FALLBACK
+            dims.append(dim)
+    return {"extends": AUTO_BASE, "bg_dim": max(dims)} if dims else AUTO_BASE
 
 
 def _is_auto(style) -> bool:
@@ -77,12 +81,15 @@ def resolve_auto(style, bg: Image.Image | None) -> str | dict:
     return {**base, **{k: v for k, v in style.items() if k != "extends"}}
 
 
-def _auto_bg(args) -> Image.Image | None:
+def _auto_bg(args) -> Image.Image | list[Image.Image] | None:
     if not args.bg:
         return None
     path = args.bg if os.path.isabs(args.bg) else os.path.join(args.project_dir, args.bg)
     if bgvideo.is_video(path):
-        return None  # 배경 영상은 장면이 바뀌어 한 장으로 못 고른다 → modern
+        try:
+            return bgvideo.stills(path) or None  # 장면 몇 개를 뽑아 가장 나쁜 장면에 맞춤
+        except ValueError:
+            return None  # 못 읽는 영상은 렌더할 때 제대로 알린다
     try:
         return Image.open(path)
     except OSError:

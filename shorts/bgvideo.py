@@ -6,6 +6,7 @@ ffmpeg로 프레임을 하나씩 읽어 오므로(전체를 메모리에 올리�
 
 from __future__ import annotations
 
+import io
 import subprocess
 
 from PIL import Image
@@ -79,3 +80,18 @@ class BackgroundVideo:
             self._proc.stdout.close()
             self._proc.wait()
             self._proc = None
+
+
+def stills(path: str, n: int = 4, width: int = 270, ffmpeg: str = "ffmpeg") -> list[Image.Image]:
+    """영상 전체에 고르게 n장(처음·끝 조금 안쪽). 작게(width) 뽑아 빠르게. 못 읽은 장은 뺀다."""
+    duration = probe_duration(path)
+    out = []
+    for k in range(n):
+        t = duration * (k + 0.5) / n
+        proc = subprocess.run(
+            [ffmpeg, "-v", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1", "-an",
+             "-vf", f"scale={width}:-2", "-pix_fmt", "rgb24", "-f", "image2pipe", "-vcodec", "ppm", "-"],
+            capture_output=True)
+        if proc.returncode == 0 and proc.stdout:
+            out.append(Image.open(io.BytesIO(proc.stdout)).convert("RGB"))
+    return out

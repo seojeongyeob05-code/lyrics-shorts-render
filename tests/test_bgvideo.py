@@ -42,6 +42,33 @@ class BackgroundVideoTest(unittest.TestCase):
         self.assertEqual(self.color(v.frame_at(1.6)), "blue")  # 뒤로 가도 맞는 자리
         self.assertIs(v.frame_at(1.6), v.frame_at(1.61))  # 같은 프레임 번호면 다시 안 읽음
 
+    def test_stills_spread_over_video(self):
+        from shorts.bgvideo import stills
+        shots = stills(self.video, n=4, width=80)
+        self.assertEqual(len(shots), 4)
+        self.assertEqual(shots[0].width, 80)
+        self.assertEqual([self.color(s) for s in shots], ["red", "red", "blue", "blue"])
+
+    def test_auto_style_uses_worst_scene_of_video(self):
+        from unittest import mock
+        video = os.path.join(self.dir, "darkwhite.mp4")  # 앞은 어둡고 뒤는 흰 장면
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=0x141420:s=90x160:d=1:r=30",
+                        "-f", "lavfi", "-i", "color=0xfafafa:s=90x160:d=1:r=30", "-filter_complex",
+                        "concat=n=2:v=1", "-pix_fmt", "yuv420p", video], check=True)
+        args = cli.argparse.Namespace(bg=video, project_dir=self.dir)
+        shots = cli._auto_bg(args)
+        self.assertEqual(len(shots), 4)
+        with mock.patch.object(cli, "AUTO_BASE", "default"):  # 그늘 없는 흰 글자
+            self.assertEqual(cli.auto_style(shots[:2]), "default")  # 어두운 장면만이면 그대로
+            got = cli.auto_style(shots)
+            self.assertEqual(got["extends"], "default")
+            self.assertGreater(got["bg_dim"], 0.3)  # 흰 장면에 맞춰 어둡게
+            self.assertEqual(got, cli.auto_style(shots[2:]))
+        bad = os.path.join(self.dir, "broken.mp4")
+        with open(bad, "wb") as f:
+            f.write(b"not a video")
+        self.assertIsNone(cli._auto_bg(cli.argparse.Namespace(bg=bad, project_dir=self.dir)))
+
     def test_darken_mask_applied(self):
         mask = darken_mask(Style(width=90, height=160, bg_dim=0.5), (90, 160))
         v = BackgroundVideo(self.video, (90, 160), darken=mask)
