@@ -50,7 +50,7 @@ if grep -q "with translator: .*실수 0번$" out/notr.log && grep -q "without tr
 node speak.js > out/speak.log 2>&1
 if grep -q "first: 말 2번 · 몸짓 1번 (말로 67%)$" out/speak.log && grep -q "second: .*지난 최고 67%보다" out/speak.log && grep -q "third: .*몸짓 없이 영어로만" out/speak.log && grep -q "card: .*말로 최고 100%" out/speak.log && grep -q "errors \[\]" out/speak.log; then echo "ok    성공 화면: 말·몸짓 비율과 칭찬"; else echo "FAIL  말·몸짓 비율 (out/speak.log)"; status=1; fi
 node elevator.js > out/elevator.log 2>&1
-if grep -q "before call: 아직 아무도" out/elevator.log && grep -q "gesture: 인터폰 너머" out/elevator.log && grep -q "wrong floor: .*technician went to floor" out/elevator.log && grep -q "win: *엘리베이터에서 무사히 구조됐다" out/elevator.log && grep -q "errors \[\]" out/elevator.log; then echo "ok    상황 6: 멈춘 엘리베이터(몸짓 없이 인터폰)"; else echo "FAIL  상황 6: 멈춘 엘리베이터 (out/elevator.log)"; status=1; fi
+if grep -q "before call: 아직 아무도" out/elevator.log && grep -q "gesture: 인터폰 너머" out/elevator.log && grep -q "wrong floor: .*technician went to floor" out/elevator.log && grep -q "win: *엘리베이터에서 무사히 구조됐다" out/elevator.log && grep -q "sfx: clunk,buzz,chime" out/elevator.log && grep -q "errors \[\]" out/elevator.log; then echo "ok    상황 6: 멈춘 엘리베이터(몸짓 없이 인터폰)"; else echo "FAIL  상황 6: 멈춘 엘리베이터 (out/elevator.log)"; status=1; fi
 node liftphrases.js > out/liftphrases.log 2>&1
 if grep -q "FAIL" out/liftphrases.log || ! grep -q "elevator phrases:" out/liftphrases.log || ! grep -q "errors \[\]" out/liftphrases.log; then echo "FAIL  상황 6 표현 이해 (out/liftphrases.log)"; status=1; else echo "ok    상황 6 표현 이해: $(grep -o "elevator phrases: [0-9/]*" out/liftphrases.log)"; fi
 node static.js > out/static.log 2>&1

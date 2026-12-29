@@ -84,6 +84,9 @@ body.lv6 #gestures { opacity: .45; }
 .liftpanel { display: grid; gap: 12px; justify-items: center; background: #2b303d; border: 3px solid var(--frame-dark); padding: 14px 18px; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
 .floorshow { display: flex; gap: 10px; align-items: center; background: #0b0d14; color: #ff6b4a; padding: 6px 14px; font-family: var(--f-pixel); font-size: 26px; letter-spacing: 2px; }
 .floorshow i { font-style: normal; font-size: 14px; color: #8a3a2a; }
+@keyframes jolt { 0%, 100% { transform: none; } 20% { transform: translateY(5px); } 45% { transform: translateY(-3px); } 70% { transform: translateY(2px); } }
+.liftpanel.jolt { animation: jolt .5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .liftpanel.jolt { animation: none; } }
 .sos { background: #c8372d; color: #fff; border: 3px solid var(--frame-dark); padding: 10px 16px; font-size: 16px; display: grid; gap: 2px; min-height: 44px; }
 .sos small { font-size: 12px; opacity: .9; }
 .sos:disabled { background: #6a3a36; }
@@ -816,7 +819,10 @@ function newLoop() {
   // Situation 6 happens inside the elevator: no floor plan, no people to walk to, only the intercom.
   if (S.level === 6) S.npcs = {};
   document.body.classList.toggle('lv6', S.level === 6);
-  if (S.level === 6) { $('liftUp').textContent = S.floor + 1; $('liftDown').textContent = S.floor; $('sosBtn').disabled = false; }
+  if (S.level === 6) {
+    $('liftUp').textContent = S.floor + 1; $('liftDown').textContent = S.floor; $('sosBtn').disabled = false;
+    SFX.clunk(); const lp = $('lift').querySelector('.liftpanel'); lp.classList.remove('jolt'); void lp.offsetWidth; lp.classList.add('jolt');
+  }
   $('log').innerHTML = '';
   renderStatic();
   render();
@@ -877,6 +883,10 @@ const SFX = {
   sign: () => { tone(988, 0.06, 'square', 0.02); tone(1319, 0.08, 'square', 0.02, 0.06); },
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.14, 'square', 0.03, i * 0.1)),
   fail: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.2, 'triangle', 0.04, i * 0.16)),
+  // Situation 6: the car jolts to a stop, the intercom buzzes, and the doors chime open.
+  clunk: () => { tone(70, 0.18, 'triangle', 0.06); tone(52, 0.25, 'triangle', 0.05, 0.12); },
+  buzz: () => [0, 0.16, 0.32].forEach(d => tone(440, 0.1, 'sawtooth', 0.015, d)),
+  chime: () => { tone(880, 0.35, 'sine', 0.04); tone(698, 0.5, 'sine', 0.04, 0.3); },
 };
 function setSound(on, quiet) {
   soundOn = on; store.set('ag520.sound', on);
@@ -1101,7 +1111,7 @@ function drawMap() {
   });
 }
 if (!reduceMotion) setInterval(() => { if (S && baseCanvas) { animFrame++; drawMap(); } }, 420);
-window.ag520 = { state: () => S, blocked, map: MAP, win: () => { S.won = true; win(); }, parse: t => [...parse(t)], fixWords: t => fixWords(t), dirOf: t => dirOf(t, new Set()), numberIn: t => numberIn(t), gestures: GESTURES }; // test hooks
+window.ag520 = { state: () => S, blocked, map: MAP, win: () => { S.won = true; win(); }, parse: t => [...parse(t)], fixWords: t => fixWords(t), dirOf: t => dirOf(t, new Set()), numberIn: t => numberIn(t), gestures: GESTURES, sfx: SFX }; // test hooks
 
 // Signs are only readable from the doorway; once read they stay readable for this loop.
 const DOORS = {};
@@ -1856,7 +1866,7 @@ for (const g of GESTURES) {
 }
 $('sosBtn').addEventListener('click', () => {
   if (!S || S.level !== 6 || S.done || S.called || !overlayClosed()) return;
-  S.called = true; $('sosBtn').disabled = true; SFX.sign();
+  S.called = true; $('sosBtn').disabled = true; SFX.buzz();
   sys('삐— 비상 버튼을 눌렀다. 인터폰이 연결된다.');
   talkTo('intercom'); spend(COST.move);
 });
@@ -2168,7 +2178,8 @@ function speakLine() {
   return base;
 }
 function win() {
-  if (S.done) return; S.done = true; SFX.win();
+  if (S.done) return; S.done = true;
+  if (S.level === 6) { SFX.chime(); setTimeout(() => SFX.win(), 700); } else SFX.win();
   if (!cleared.includes(S.level)) { cleared.push(S.level); store.set('ag520.cleared', cleared); }
   const mins = Math.round((S.t - START) / 60), prev = best[S.level];
   const newBest = !prev || S.loop < prev.loops || (S.loop === prev.loops && mins < prev.minutes);
@@ -2245,6 +2256,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-29', '엘리베이터에 소리가 생겼어요: 멈출 때 덜컹(화면도 흔들려요), 비상 버튼의 인터폰 삐 소리, 구조될 때 문 열리는 딩동.'],
   ['2026-12-28', '단어 도감에 "들은 줄임말" 칸이 생겼어요. whatcha, kinda, gotcha 같은 말을 한 번 들으면 원래 말과 뜻이 함께 모여요.'],
   ['2026-12-27', '카페 직원이 3회차부터 바빠서 말을 줄여 해요(Whatcha want? / kinda / for here \'r to go?). 진짜 카페에서 듣는 말투예요. "Pardon?"이라고 하면 또박또박 다시 말해줘요.'],
   ['2026-12-26', '엘리베이터 2회차부터는 인터폰에 잡음이 껴서 경비원 말이 "…kssh…"로 끊겨요. "Pardon?"이라고 되물으면 또렷하게 다시 말해줘요.'],
