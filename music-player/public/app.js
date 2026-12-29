@@ -1030,6 +1030,7 @@ function renderPlayer() {
   const t = currentTrack();
   $('#now-cover').replaceWith(Object.assign(coverEl(t), { id: 'now-cover' }));
   $('#now-title').textContent = t ? t.title : '재생 중인 곡 없음';
+  $('#now-title').disabled = !t;
   $('#now-artist').replaceChildren(t ? artistLink(t) : '');
   document.title = t ? `${t.title}${t.artist ? ` - ${t.artist}` : ''}` : 'My Music';
 
@@ -1648,6 +1649,34 @@ $('#track-list').addEventListener('keydown', (e) => {
   e.preventDefault();
   focusRow(to);
 });
+
+// ───────────── 재생 바 제목 → 목록에서 그 곡 찾기 ─────────────
+// 지금 화면에 그 곡이 있으면 그 자리로, 없으면(다른 플레이리스트·검색 결과 등) 라이브러리를 열고 찾는다.
+const shownRowIndex = (id) => {
+  const i = state.shown.findIndex((t) => t.id === id);
+  return i >= 0 && document.querySelector(`#track-list .track-row[data-idx="${i}"]`) ? i : -1;
+};
+async function revealCurrentTrack() {
+  const id = currentTrack()?.id;
+  if (id == null) return;
+  let i = shownRowIndex(id);
+  if (i < 0) {
+    clearTimeout(searchTimer);
+    setQuery('');
+    await openView({ type: 'library' });
+    i = shownRowIndex(id);
+  }
+  if (i < 0) return;
+  if (matchMedia(NARROW_QUERY).matches) setPanel(null); // 휴대폰에서는 패널이 목록을 가린다
+  focusRow(i);
+  const row = $(`#track-list .track-row[data-idx="${i}"]`);
+  row.scrollIntoView({ block: 'center' });
+  row.classList.remove('found');
+  void row.offsetWidth; // 다시 눌러도 반짝임이 처음부터 나오게
+  row.classList.add('found');
+  row.addEventListener('animationend', () => row.classList.remove('found'), { once: true });
+}
+$('#now-title').addEventListener('click', safe(revealCurrentTrack));
 
 // ───────────── 아티스트·앨범 카드 키보드 ─────────────
 // 카드 하나를 Tab 자리로: 그 카드의 이름·재생 버튼만 Tab으로 갈 수 있게 한다.

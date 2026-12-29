@@ -237,7 +237,18 @@ kbd {
 }
 .now { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .now-text { min-width: 0; }
-.now-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-title {
+  display: block; max-width: 100%; padding: 0; border: 0; background: none; text-align: left;
+  font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.now-title:disabled { cursor: default; }
+.now-title:not(:disabled):hover { text-decoration: underline; }
+/* 재생 바 제목을 눌러 찾아온 곡: 잠깐 반짝여서 어디인지 알려 준다 */
+@keyframes found-row { from { background: color-mix(in srgb, var(--accent) 35%, transparent); } to { background: transparent; } }
+.track-row.found { animation: found-row 1.6s ease-out; }
+/* 움직임 줄이기 설정: 번지는 색 대신 테두리를 잠깐 보였다가 한 번에 없앤다 (animationend가 와야 class가 빠지므로 애니메이션 자체는 둔다) */
+@keyframes found-row-still { from { outline: 2px solid var(--accent); outline-offset: -2px; } to { outline: none; } }
+@media (prefers-reduced-motion: reduce) { .track-row.found { animation: found-row-still 1.6s steps(1, end); } }
 .now-artist { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .now .cover { width: 56px; height: 56px; }
 .controls { display: grid; justify-items: center; gap: 4px; }
