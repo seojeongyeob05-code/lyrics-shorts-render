@@ -6,6 +6,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { parseFile } from 'music-metadata';
 import { transaction } from './db.js';
+import { forLog } from './auth.js';
 
 export const AUDIO_TYPES = new Map([
   ['.mp3', 'audio/mpeg'],
@@ -314,7 +315,15 @@ export function createTracksRouter(db, config) {
     res.sendFile(track.filename, {
       root: musicDir,
       headers: { 'Content-Type': track.mime, 'Cache-Control': 'private, max-age=86400' },
-    }, (err) => err && !res.headersSent && next(err));
+    }, (err) => {
+      if (!err || res.headersSent) return;
+      // 누군가 데이터 폴더의 music 폴더에서 파일을 지우거나 옮긴 경우: 서버 고장이 아니니 긴 오류 대신 한 줄과 안내만
+      if (err.code === 'ENOENT') {
+        console.log(`음원 파일이 없음: 곡 ${track.id} '${forLog(track.title, 80)}' (${forLog(track.filename, 80)})`);
+        return res.status(404).json({ error: '음원 파일이 서버에 없습니다', missingFile: true });
+      }
+      next(err);
+    });
   });
 
   router.get('/:id/cover', (req, res, next) => {
@@ -323,7 +332,11 @@ export function createTracksRouter(db, config) {
     res.sendFile(track.cover, {
       root: coverDir,
       headers: { 'Cache-Control': 'private, max-age=604800' },
-    }, (err) => err && !res.headersSent && next(err));
+    }, (err) => {
+      if (!err || res.headersSent) return;
+      if (err.code === 'ENOENT') return res.status(404).end(); // 표지 파일만 사라짐: 화면은 기본 그림을 보여 줌
+      next(err);
+    });
   });
 
   return router;

@@ -217,6 +217,29 @@ test('표지: 표지 없는 곡·없는 곡은 404, 로그인 없이는 401', as
   assert.equal((await call('DELETE', `/api/tracks/${added[0].id}`)).status, 204);
 });
 
+test('음원·표지 파일이 디스크에서 사라지면 서버 오류(500)가 아니라 404와 안내', async () => {
+  const form = new FormData();
+  const mp3 = fs.readFileSync(new URL('./fixtures/with-cover.mp3', import.meta.url));
+  form.append('files', new Blob([mp3], { type: 'audio/mpeg' }), 'with-cover.mp3');
+  const { added } = await (await call('POST', '/api/tracks', { form })).json();
+  const id = added[0].id;
+  // 표지 파일 이름은 음원 파일 이름과 같다(확장자만 다름). 방금 올린 곡의 두 파일을 사용자가 지운 상황을 만든다.
+  const covers = fs.readdirSync(path.join(dataDir, 'covers'));
+  assert.equal(covers.length, 1, '표지 있는 곡은 이 곡 하나');
+  const base = path.parse(covers[0]).name;
+  fs.rmSync(path.join(dataDir, 'covers', covers[0]));
+  const music = fs.readdirSync(path.join(dataDir, 'music')).filter((f) => path.parse(f).name === base);
+  assert.equal(music.length, 1);
+  fs.rmSync(path.join(dataDir, 'music', music[0]));
+  const stream = await call('GET', `/api/tracks/${id}/stream`);
+  assert.equal(stream.status, 404);
+  const body = await stream.json();
+  assert.equal(body.missingFile, true);
+  assert.match(body.error, /음원 파일/);
+  assert.equal((await call('GET', `/api/tracks/${id}/cover`)).status, 404);
+  assert.equal((await call('DELETE', `/api/tracks/${id}`)).status, 204, '파일이 없어도 목록에서는 지울 수 있음');
+});
+
 test('업로드: 같은 이름의 .lrc 파일을 함께 올리면 가사로 붙인다', async () => {
   const form = new FormData();
   form.append('files', new Blob([makeWav(4)], { type: 'audio/wav' }), '출근길 노래.wav');

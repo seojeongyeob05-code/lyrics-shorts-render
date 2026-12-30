@@ -7,6 +7,7 @@ import { clickSelection, pruneSelection } from './selection.js';
 import { planPlaylistAdd, moveTarget } from './playlist-add.js';
 import { latestOnly } from './latest-save.js';
 import { revealOffset, scrollEdges } from './reveal.js';
+import { playErrorInfo } from './play-error.js';
 import { createListenTracker, recentTracks, topTracks, recentlyPlayed, timeAgo } from './listening.js';
 import { createSync, stamp, undo, jumpTo, missingCount, toLrc, lrcTime, hasChanges } from './lyric-sync.js';
 import { SHORTCUTS, OTHER_SHORTCUTS, findShortcut, stepVolume, escapeAction, rowKeyTarget, focusAfterRemove, gridKeyTarget } from './shortcuts.js';
@@ -1581,8 +1582,17 @@ audio.addEventListener('ended', () => {
   }
   next(true);
 });
-audio.addEventListener('error', () => {
-  if (audio.getAttribute('src')) toast('이 곡을 재생할 수 없습니다. 브라우저가 지원하지 않는 형식일 수 있습니다.');
+audio.addEventListener('error', async () => {
+  const src = audio.getAttribute('src');
+  if (!src) return;
+  let status = 0;
+  try {
+    status = (await fetch(src, { headers: { Range: 'bytes=0-0' } })).status;
+  } catch { /* 연결 안 됨: 0 */ }
+  if (audio.getAttribute('src') !== src) return; // 그 사이 다른 곡으로 넘어갔으면 옛 곡 안내는 띄우지 않음
+  const { action, message } = playErrorInfo(status);
+  if (action === 'login') { showAuth(false); $('#auth-error').textContent = message; return; }
+  toast(message, 8000);
 });
 addEventListener('pagehide', savePlayer);
 
