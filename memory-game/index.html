@@ -506,7 +506,7 @@ const CASUAL = [[/\bWhat would you like\b/g, 'Whatcha want', 'whatcha want', 'wh
 function casual(en) {
   let out = en;
   for (const [re, to, key] of CASUAL) {
-    out = out.replace(re, (...m) => { if (!heardReduced[key]) { heardReduced[key] = 1; store.set('ag520.reduced', heardReduced); } return to.replace('$1', m[1]); });
+    out = out.replace(re, (...m) => { if (!heardReduced[key]) { heardReduced[key] = { box: 0, due: Date.now() + DAY * REVIEW_DAYS[0] - 3600000 }; store.set('ag520.reduced', heardReduced); } return to.replace('$1', m[1]); });
   }
   return out;
 }
@@ -703,6 +703,8 @@ let totalLoops = store.get('ag520.loops', 0);
 let cleared = store.get('ag520.cleared', []);
 // Reduced forms the player has heard, kept for the journal.
 let heardReduced = store.get('ag520.reduced', {});
+// Older saves stored 1; those are due for review now.
+for (const k in heardReduced) if (typeof heardReduced[k] !== 'object') heardReduced[k] = { box: 0, due: Date.now() };
 let unheard = store.get('ag520.unheard', []);
 // Best clear per situation: fewest loops, then fewest in-game minutes.
 let best = store.get('ag520.best', {});
@@ -1972,7 +1974,15 @@ function startLevel(n) {
   // On phones a focused input means the keyboard layout; only focus it automatically on wide screens.
   if (!matchMedia('(max-width: 880px)').matches) $('sayInput').focus();
 }
-function goLevel(n) { const due = dueWords(); due.length ? review(due, 0, 0, () => startLevel(n)) : startLevel(n); }
+// Reduced forms come back in review too: hear "whatcha want", pick what it really says.
+const dueReduced = () => CASUAL.filter(c => heardReduced[c[2]] && heardReduced[c[2]].due <= Date.now()).slice(0, 2).map(c => ['__r', c[2]]);
+function gradeReduced(key, ok) {
+  const r = heardReduced[key];
+  r.box = ok ? Math.min(r.box + 1, REVIEW_DAYS.length - 1) : 0;
+  r.due = Date.now() + DAY * REVIEW_DAYS[r.box] - 3600000;
+  store.set('ag520.reduced', heardReduced);
+}
+function goLevel(n) { const due = [...dueWords(), ...dueReduced()]; due.length ? review(due, 0, 0, () => startLevel(n)) : startLevel(n); }
 function bindLevels() {
   document.querySelectorAll('.lvl').forEach(b => b.addEventListener('click', () => { storyFrom = null; goLevel(+b.dataset.level); }));
 }
@@ -2040,6 +2050,25 @@ function review(words, i, right, done) {
   const next = ok => setTimeout(() => review(words, i + 1, right + (ok ? 1 : 0), done), ok ? 900 : 1800);
   const head = `<h2>지난 주마등 복습 ${i + 1}/${words.length}</h2>`;
   const skip = `<p class="lead" id="fb" aria-live="polite"></p><button class="ghost" id="skip" type="button">복습 건너뛰기</button>`;
+  if (w === '__r') {
+    const c = CASUAL.find(x => x[2] === ko), full = c[3];
+    const opts = shuffle([full, ...shuffle([...new Set(CASUAL.map(x => x[3]).filter(f => f !== full))]).slice(0, 3)]);
+    return show(`<h2>지난 줄임말 복습 ${i + 1}/${words.length}</h2>
+      <p class="lead">카페에서 빨리 들었던 말이에요. 원래는 뭐라고 한 걸까요?</p>
+      <p class="quizword">${esc(c[2])}</p>
+      <div class="levels" id="opts">${opts.map(o => `<button class="lvl" type="button" data-o="${esc(o)}"><b>${esc(o)}</b></button>`).join('')}</div>
+      ${skip}`, () => {
+      $('skip').addEventListener('click', done);
+      $('opts').addEventListener('click', e => {
+        const b = e.target.closest('[data-o]'); if (!b || $('opts').dataset.done) return;
+        $('opts').dataset.done = '1';
+        const ok = b.dataset.o === full; gradeReduced(ko, ok);
+        b.classList.add(ok ? 'right' : 'wrong');
+        $('fb').textContent = (ok ? '맞았어요! ' : `정답은 "${full}"예요. `) + c[4];
+        next(ok);
+      });
+    });
+  }
   if ((journal[w].box || 0) >= 1) {
     return show(`${head}
       <p class="lead">이번엔 거꾸로예요. 뜻을 보고 영어로 써보세요. 직접 떠올린 말이 더 오래 남아요.</p>
@@ -2234,7 +2263,7 @@ function showJournal() {
     <h2>단어 도감</h2>
     <p class="lead">지금까지 ${n}개의 단어를 만났어요 · 누적 ${totalLoops}회차</p>
     <p class="legend">👀 본 적 있음 · 💡 뜻을 알게 됨 (번역기, 할머니, 주마등) · ✋ 직접 써서 통함 · ★ 복습 퀴즈를 맞힌 단계</p>
-    <p class="legend">지금 복습할 단어: ${dueWords().length ? dueWords().map(([w]) => esc(w)).join(', ') + ' (상황을 고르면 시작해요)' : '없음'}</p>
+    <p class="legend">지금 복습할 단어: ${dueWords().length + dueReduced().length ? [...dueWords().map(([w]) => w), ...dueReduced().map(([, k]) => k)].map(esc).join(', ') + ' (상황을 고르면 시작해요)' : '없음'}</p>
     <div class="vocab">${cells || '<p>아직 만난 단어가 없어요. 건물 안을 돌아다녀 보세요.</p>'}</div>
     ${(() => { const heard = CASUAL.filter(c => heardReduced[c[2]]); return heard.length ? `<h3 class="reduced-h">들은 줄임말 (${heard.length})</h3>
       <p class="legend">빨리 말할 때 소리가 뭉개진 말이에요. 원래 말을 알면 들려요.</p>
@@ -2256,6 +2285,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2026-12-30', '들은 줄임말도 복습에 나와요. 다음 날 "whatcha want"가 원래 무슨 말이었는지 골라 보세요. 맞히면 더 오래 뒤에, 틀리면 내일 다시 나와요.'],
   ['2026-12-29', '엘리베이터에 소리가 생겼어요: 멈출 때 덜컹(화면도 흔들려요), 비상 버튼의 인터폰 삐 소리, 구조될 때 문 열리는 딩동.'],
   ['2026-12-28', '단어 도감에 "들은 줄임말" 칸이 생겼어요. whatcha, kinda, gotcha 같은 말을 한 번 들으면 원래 말과 뜻이 함께 모여요.'],
   ['2026-12-27', '카페 직원이 3회차부터 바빠서 말을 줄여 해요(Whatcha want? / kinda / for here \'r to go?). 진짜 카페에서 듣는 말투예요. "Pardon?"이라고 하면 또박또박 다시 말해줘요.'],
