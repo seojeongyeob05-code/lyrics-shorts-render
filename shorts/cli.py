@@ -408,18 +408,18 @@ def cmd_fit(args) -> None:
 SAMPLE_LYRICS = "[00:00.00]가사가 잘 보이는지 볼게요\n[00:03.00]두 번째 줄도 있어요\n[00:06.00]\n"
 
 
-def preset_readability(bg: Image.Image) -> dict[str, tuple[float | None, float]]:
+def preset_readability(bg: Image.Image | list[Image.Image]) -> dict[str, tuple[float | None, float]]:
     """배경 사진 위에서 프리셋마다 (가사 명암비, 필요한 값). 테두리가 있는 프리셋은 명암비 None
-    (테두리가 글자를 감싸서 어떤 배경이든 읽힌다고 본다)."""
+    (테두리가 글자를 감싸서 어떤 배경이든 읽힌다고 본다). 여러 장(영상 장면)이면 가장 나쁜 장면 값."""
     from .contrast import _need, text_contrast
 
     lyrics = lrc.parse(SAMPLE_LYRICS, duration=8.0)
     out = {}
     for name in list_presets():
         style = load_style(name).scaled(0.25)  # 빨리 보려고 작게(명암비는 크기와 상관없음)
-        r = FrameRenderer(style, background=bg)
         c = None if style.stroke_width > 0 else min(
-            text_contrast(r, lyrics, 1.0), text_contrast(r, lyrics, 4.0))
+            text_contrast(r, lyrics, t) for shot in (bg if isinstance(bg, list) else [bg])
+            for r in [FrameRenderer(style, background=shot)] for t in (1.0, 4.0))
         out[name] = (c, _need(style))
     return out
 
@@ -427,13 +427,23 @@ def preset_readability(bg: Image.Image) -> dict[str, tuple[float | None, float]]
 def cmd_styles(args) -> None:
     fit = None
     if args.bg:
-        try:
-            bg = Image.open(args.bg)
-            bg.load()
-        except OSError as e:
-            raise SystemExit(f"배경 사진을 못 읽었어요: {args.bg} ({e})") from None
+        if bgvideo.is_video(args.bg):
+            try:
+                bg = bgvideo.stills(args.bg)
+            except ValueError as e:
+                raise SystemExit(str(e)) from None
+            if not bg:
+                raise SystemExit(f"배경 영상에서 장면을 못 뽑았어요: {args.bg}")
+            what = f"배경 영상 {os.path.basename(args.bg)}(장면 {len(bg)}개 중 가장 나쁜 장면)"
+        else:
+            try:
+                bg = Image.open(args.bg)
+                bg.load()
+            except OSError as e:
+                raise SystemExit(f"배경 사진을 못 읽었어요: {args.bg} ({e})") from None
+            what = f"배경 {os.path.basename(args.bg)}"
         fit = preset_readability(bg)
-        print(f"배경 {os.path.basename(args.bg)} 위에서 가사가 읽히는지(명암비 / 필요):")
+        print(f"{what} 위에서 가사가 읽히는지(명암비 / 필요):")
     for name in list_presets():
         with open(os.path.join(PRESET_DIR, f"{name}.json"), encoding="utf-8") as f:
             desc = json.load(f).get("description", "")
@@ -547,7 +557,7 @@ def build_parser() -> argparse.ArgumentParser:
     t.set_defaults(func=cmd_fit)
 
     st = sub.add_parser("styles", help="내장 스타일 프리셋 목록")
-    st.add_argument("--bg", help="이 배경 사진 위에서 프리셋마다 가사가 읽히는지(명암비) 같이 보기")
+    st.add_argument("--bg", help="이 배경 사진(또는 영상) 위에서 프리셋마다 가사가 읽히는지(명암비) 같이 보기")
     st.set_defaults(func=cmd_styles)
     return p
 

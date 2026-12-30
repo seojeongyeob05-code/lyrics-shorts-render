@@ -69,6 +69,25 @@ class BackgroundVideoTest(unittest.TestCase):
             f.write(b"not a video")
         self.assertIsNone(cli._auto_bg(cli.argparse.Namespace(bg=bad, project_dir=self.dir)))
 
+    def test_styles_bg_accepts_video(self):
+        video = os.path.join(self.dir, "darkwhite2.mp4")  # 앞은 어둡고 뒤는 흰 장면
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=0x141420:s=90x160:d=1:r=30",
+                        "-f", "lavfi", "-i", "color=0xfafafa:s=90x160:d=1:r=30", "-filter_complex",
+                        "concat=n=2:v=1", "-pix_fmt", "yuv420p", video], check=True)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli.main(["styles", "--bg", video])
+        text = out.getvalue()
+        self.assertIn("장면 4개 중 가장 나쁜 장면", text)
+        rows = {l.split()[0]: l for l in text.splitlines() if l and not l.startswith("배경")}
+        self.assertIn("✗", rows["default"])  # 흰 장면에서 흰 글자
+        self.assertIn("✗", rows["minimal"])  # 어두운 장면에서 검은 글자
+        bad = os.path.join(self.dir, "broken2.mp4")
+        with open(bad, "wb") as f:
+            f.write(b"x")
+        with self.assertRaises(SystemExit):
+            cli.main(["styles", "--bg", bad])
+
     def test_darken_mask_applied(self):
         mask = darken_mask(Style(width=90, height=160, bg_dim=0.5), (90, 160))
         v = BackgroundVideo(self.video, (90, 160), darken=mask)
