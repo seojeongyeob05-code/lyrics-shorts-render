@@ -240,6 +240,31 @@ test('음원·표지 파일이 디스크에서 사라지면 서버 오류(500)�
   assert.equal((await call('DELETE', `/api/tracks/${id}`)).status, 204, '파일이 없어도 목록에서는 지울 수 있음');
 });
 
+test('라이브러리 점검: 음원 파일이 사라진 곡만 찾아 준다', async () => {
+  const before = await (await call('GET', '/api/tracks/check')).json();
+  assert.deepEqual(before.missing, [], '처음에는 모두 제자리');
+  const form = new FormData();
+  form.append('files', new Blob([makeWav(9)], { type: 'audio/wav' }), '사라질 곡.wav');
+  form.append('files', new Blob([makeWav(11)], { type: 'audio/wav' }), '남을 곡.wav');
+  const { added } = await (await call('POST', '/api/tracks', { form })).json();
+  const gone = added.find((t) => t.title === '사라질 곡');
+  // 9초짜리 파일 크기로 그 곡의 파일을 찾아 지운다
+  const dir = path.join(dataDir, 'music');
+  const size = makeWav(9).length;
+  const file = fs.readdirSync(dir).find((f) => fs.statSync(path.join(dir, f)).size === size);
+  fs.rmSync(path.join(dir, file));
+
+  const res = await call('GET', '/api/tracks/check');
+  assert.equal(res.status, 200);
+  const { total, missing } = await res.json();
+  assert.equal(total, before.total + 2);
+  assert.deepEqual(missing, [{ id: gone.id, title: '사라질 곡', artist: null }]);
+  assert.equal((await fetch(`${base}/api/tracks/check`)).status, 401, '로그인한 사람만');
+
+  const del = await (await call('POST', '/api/tracks/bulk-delete', { body: { trackIds: added.map((t) => t.id) } })).json();
+  assert.equal(del.deleted.length, 2);
+});
+
 test('업로드: 같은 이름의 .lrc 파일을 함께 올리면 가사로 붙인다', async () => {
   const form = new FormData();
   form.append('files', new Blob([makeWav(4)], { type: 'audio/wav' }), '출근길 노래.wav');

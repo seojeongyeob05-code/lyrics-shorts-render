@@ -295,6 +295,15 @@ export function createTracksRouter(db, config) {
     res.status(204).end();
   });
 
+  // 라이브러리 점검: 데이터 폴더의 music 폴더에서 음원 파일이 사라진 곡을 찾는다 (손으로 정리하다 지운 경우 등).
+  router.get('/check', async (_req, res) => {
+    const rows = db.prepare('SELECT id, title, artist, filename FROM tracks ORDER BY title COLLATE NOCASE').all();
+    const exists = await Promise.all(rows.map((t) => fs.access(path.join(musicDir, t.filename)).then(() => true, () => false)));
+    const missing = rows.filter((_, i) => !exists[i]).map(({ id, title, artist }) => ({ id, title, artist }));
+    if (missing.length) console.log(`라이브러리 점검: ${rows.length}곡 중 음원 파일이 없는 곡 ${missing.length}개`);
+    res.json({ total: rows.length, missing });
+  });
+
   // 여러 곡 삭제. 이미 없는 곡은 missing으로 알려 주고 나머지는 지운다.
   router.post('/bulk-delete', async (req, res) => {
     const ids = req.body?.trackIds;

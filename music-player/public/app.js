@@ -1999,6 +1999,7 @@ $('#backup').addEventListener('click', safe(async () => {
     { value: 'download', label: '백업 파일 받기' },
     { value: 'restore', label: '백업 파일에서 복원…' },
     { value: 'auto', label: '서버의 자동 백업에서 복원…' },
+    { value: 'check', label: '라이브러리 점검 (음원 파일이 사라진 곡 찾기)' },
   ], '곡 정보 수정, 가사, 들은 횟수, 플레이리스트를 저장합니다. 음원 파일은 들어 있지 않으니 원본은 따로 보관하세요. 복원할 때는 음원을 먼저 다시 올린 뒤 복원하면 같은 곡을 찾아 되살립니다. 서버도 하루 한 번 데이터 폴더의 backups에 자동으로 백업해 최근 7일치를 보관합니다.');
   if (choice === 'download') {
     const a = h('a', { href: '/api/backup', download: '' });
@@ -2009,8 +2010,34 @@ $('#backup').addEventListener('click', safe(async () => {
     $('#backup-input').click();
   } else if (choice === 'auto') {
     await restoreFromAutoBackup();
+  } else if (choice === 'check') {
+    await checkLibrary();
   }
 }));
+
+// 음원 파일이 사라진 곡을 찾아 알려 주고, 원하면 목록에서 지운다 (지우기 전에 한 번 더 묻는다).
+async function checkLibrary() {
+  const { total, missing } = await api('GET', '/api/tracks/check');
+  if (!missing.length) return toast(`모든 곡(${total}곡)의 음원 파일이 제자리에 있습니다`, 4000);
+  const SHOW = 10;
+  const names = missing.slice(0, SHOW).map((t) => `· ${t.title}${t.artist ? ` - ${t.artist}` : ''}`).join('\n');
+  const more = missing.length > SHOW ? `\n…외 ${missing.length - SHOW}곡` : '';
+  const choice = await chooseDialog(`음원 파일이 없는 곡 ${missing.length}개`, [
+    { value: 'remove', label: `이 ${missing.length}곡을 라이브러리 목록에서 지우기…` },
+    { value: 'keep', label: '그대로 두기 (파일을 다시 넣을 생각이면)' },
+  ], `${names}${more}\n\n서버 데이터 폴더의 music 폴더에서 파일이 지워졌거나 옮겨졌습니다. 파일을 제자리에 되돌리면 다시 재생됩니다. 목록에서 지우면 이 곡들의 정보·가사·들은 횟수도 함께 지워지고 플레이리스트에서도 빠집니다.`);
+  if (choice !== 'remove') return;
+  if (!confirm(`음원 파일이 없는 ${missing.length}곡을 라이브러리 목록에서 지울까요?\n되돌릴 수 없습니다. (백업 파일이 있으면 곡을 다시 올린 뒤 복원할 수 있습니다)`)) return;
+  const ids = missing.map((t) => t.id);
+  const MAX_BULK = 1000; // 서버가 한 번에 받는 곡 수 (server/tracks.js의 MAX_BULK)
+  let removed = 0;
+  for (let i = 0; i < ids.length; i += MAX_BULK) {
+    removed += (await api('POST', '/api/tracks/bulk-delete', { trackIds: ids.slice(i, i + MAX_BULK) })).deleted.length;
+  }
+  await Promise.all([loadLibrary(), loadPlaylists()]); // loadLibrary가 대기열에서도 뺀다
+  await refreshView();
+  toast(`음원 파일이 없는 ${removed}곡을 목록에서 지웠습니다`, 4000);
+}
 
 async function restoreFromAutoBackup() {
   const list = await api('GET', '/api/backup/auto');
