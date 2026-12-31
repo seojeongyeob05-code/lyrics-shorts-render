@@ -488,6 +488,39 @@ function floorsIn(raw) {
   }
   return out;
 }
+// Clock times in English → { h: 0–23 or 1–12 when am/pm is unknown, m, ampm: 'am' | 'pm' | null }. Situation 7 groundwork.
+function timeIn(raw) {
+  let t = ' ' + raw.toLowerCase().replace(/[^a-z0-9: ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  t = t.replace(/\b[a-z]+\b/g, w => MISSPELT[w] || w);
+  const ampm = /(?<![a-z])(pm|p m|in the (afternoon|evening)|at night|tonight)\b/.test(t) ? 'pm' : /(?<![a-z])(am|a m|in the morning)\b/.test(t) ? 'am' : null;
+  const done = (h, m) => {
+    if (h == null || h > 23 || m > 59) return null;
+    if (ampm === 'pm' && h < 12) h += 12;
+    if (ampm === 'am' && h === 12) h = 0;
+    return { h, m, ampm: h > 12 || h === 0 ? (h >= 12 ? 'pm' : 'am') : ampm };
+  };
+  if (/\bnoon|midday\b/.test(t)) return { h: 12, m: 0, ampm: 'pm' };
+  if (/\bmidnight\b/.test(t)) return { h: 0, m: 0, ampm: 'am' };
+  // Numbers as words or digits, e.g. "four", "4", "forty five", "45".
+  const num = '(\\d{1,2}|' + '(?:' + Object.keys(TENS).filter(k => k !== 'sixty').join('|') + ')(?: (?:' + ONES.slice(1, 10).join('|') + '))?|' + ONES.slice(1).join('|') + ')';
+  const val = w => { if (/^\d+$/.test(w)) return +w; const [a, b] = w.split(' '); if (a in TENS) return TENS[a] + (b ? ONES.indexOf(b) : 0); return ONES.indexOf(a); };
+  let m;
+  if ((m = t.match(/\b(\d{1,2})[: ](\d{2})\b/))) return done(+m[1], +m[2]);
+  if ((m = t.match(new RegExp('\\b(half|(?:a )?quarter|' + num.slice(1, -1) + ')(?: minutes?)? (past|after|to|before|til|till) ' + num + '\\b')))) {
+    const part = m[1] === 'half' ? 30 : /quarter/.test(m[1]) ? 15 : val(m[1]), hour = val(m[3]);
+    return /^(to|before|til|till)$/.test(m[2]) ? done(hour === 1 ? 12 : hour - 1, 60 - part) : done(hour, part);
+  }
+  if ((m = t.match(new RegExp('\\b' + num + " (o clock|oclock|o'clock|oh (" + ONES.slice(1, 10).join('|') + ')|' + num.slice(1, -1) + ')\\b')))) {
+    const h = val(m[1]);
+    if (/clock/.test(m[2])) return done(h, 0);
+    if (m[3]) return done(h, ONES.indexOf(m[3]));
+    const mm = val(m[2]); if (mm >= 10) return done(h, mm);
+  }
+  if ((m = t.match(/\b(\d{1,2}) ?(am|pm|a m|p m)\b/))) return done(+m[1], 0);
+  if ((m = t.match(new RegExp('\\b(?:at|around|about|by|say) ' + num + '\\b')))) return done(val(m[1]), 0);
+  if ((m = t.match(new RegExp('\\b' + num + ' (?:in the|at night|tonight|pm|am)')))) return done(val(m[1]), 0);
+  return null;
+}
 // Static on the intercom line: two longer words (never the first) become "…kssh…".
 function garble(en) {
   const w = en.split(' '), idx = w.map((x, i) => i > 0 && /^[A-Za-z']{4,}[.,?!]?$/.test(x) ? i : -1).filter(i => i >= 0);
@@ -1113,7 +1146,7 @@ function drawMap() {
   });
 }
 if (!reduceMotion) setInterval(() => { if (S && baseCanvas) { animFrame++; drawMap(); } }, 420);
-window.ag520 = { state: () => S, blocked, map: MAP, win: () => { S.won = true; win(); }, parse: t => [...parse(t)], fixWords: t => fixWords(t), dirOf: t => dirOf(t, new Set()), numberIn: t => numberIn(t), gestures: GESTURES, sfx: SFX }; // test hooks
+window.ag520 = { state: () => S, blocked, map: MAP, win: () => { S.won = true; win(); }, parse: t => [...parse(t)], fixWords: t => fixWords(t), dirOf: t => dirOf(t, new Set()), numberIn: t => numberIn(t), timeIn: t => timeIn(t), gestures: GESTURES, sfx: SFX }; // test hooks
 
 // Signs are only readable from the doorway; once read they stay readable for this loop.
 const DOORS = {};

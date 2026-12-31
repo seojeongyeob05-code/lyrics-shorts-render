@@ -2,6 +2,23 @@
 
 배포 링크(비공개): https://claude.ai/artifact/JwYf98yBEL1xhmtUwnTyhv (매일 같은 링크에 재배포)
 
+## 2026-12-31 (62일차)
+
+### 한 일
+- **상황 7 설계: 전화로 치과 예약 옮기기**(적어둔 할 일). DESIGN.md에 새 절을 썼다.
+  - 엘리베이터 때문에 늦어서 6시 30분 치과 예약을 전화로 옮긴다. 아직 안 쓴 기술인 **시간·요일 말하기**를 다룬다.
+  - 전화라서 몸짓이 안 통한다. 빈칸은 셋(이름, 바꾸고 싶다는 말, 새 시간)이다. 직원이 빈 시간을 말해주면 그중 하나를 골라야 해서 듣기와 말하기가 함께 필요하다.
+  - 함정은 Tuesday/Thursday, 오전·오후다. 2회차부터 직원이 빈 시간을 빨리 말한다(HARD_EARS에 한 줄).
+- **구현 준비: 시간 말 읽기 `timeIn()`**. 게임 화면은 아직 그대로다.
+  - "four fifteen", "quarter past four", "4:15", "a quarter after four"를 모두 4시 15분으로 읽는다.
+  - "quarter to seven", "ten to six", "five oh five", "noon", "4pm", "ten in the morning", "six tonight", "around six"도 읽는다. 철자 실수(fourty)는 기존 표로 고친다.
+  - 만들면서 잡은 것: 이미 있던 이름(TENS)과 겹쳐 페이지가 안 떴고, "five forty five"가 5시 40분이 됐고, "4pm"의 pm을 못 읽었다. 셋 다 고쳤다.
+- `tests/timephrases.js`(35가지)를 추가했다. `tests/run.sh` 35개 통과.
+
+### 다음 할 일
+- 상황 7 구현: 전화 화면(상황 6 틀 재사용), 달력·예약 카드 단서, 접수 직원 응답(R.receptionist7), 요일 읽기 `dayIn()`
+- 실제 기기에서 효과음·키보드 확인(사용자 피드백 필요), "못 알아들은 내 말" 목록 받기
+
 ## 2026-12-30 (61일차)
 
 ### 한 일
