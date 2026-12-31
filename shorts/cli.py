@@ -424,6 +424,12 @@ def preset_readability(bg: Image.Image | list[Image.Image]) -> dict[str, tuple[f
     return out
 
 
+def cmd_doctor(args) -> None:
+    from . import doctor
+    if doctor.run():
+        raise SystemExit(1)
+
+
 def cmd_styles(args) -> None:
     fit = None
     if args.bg:
@@ -556,6 +562,8 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("-o", "--out", help="출력 파일(조각이면 이름 뒤에 .part1, .part2 …)")
     t.set_defaults(func=cmd_fit)
 
+    sub.add_parser("doctor", help="ffmpeg·폰트·선택 설치 패키지가 준비됐는지 점검").set_defaults(
+        func=cmd_doctor)
     st = sub.add_parser("styles", help="내장 스타일 프리셋 목록")
     st.add_argument("--bg", help="이 배경 사진(또는 영상) 위에서 프리셋마다 가사가 읽히는지(명암비) 같이 보기")
     st.set_defaults(func=cmd_styles)
