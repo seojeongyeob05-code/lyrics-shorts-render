@@ -78,9 +78,14 @@ main.play { display: grid; gap: 22px; grid-template-columns: minmax(0, 1.1fr) mi
 .label span { font-family: var(--f-pixel-b); font-size: 1.75cqw; line-height: 1.15; letter-spacing: 0.04em; text-align: center; background: var(--sign); color: var(--sign-ink); padding: 0.35cqw 0.8cqw; border: 0.35cqw solid #d9efe3; box-shadow: 0 0 0 0.3cqw #0d2a1e, 0 0.6cqw 0 0.3cqw rgba(0,0,0,.35); max-width: 96%; white-space: pre-line; }
 .label.far span { background: #24493a; color: #7fa596; border-color: #4f7465; letter-spacing: 0.25em; }
 .lift { display: none; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #6f7787 0 18px, #7d8596 18px 20px); place-items: center; }
-body.lv6 .lift { display: grid; }
-body.lv6 .pad, body.lv6 .mapwrap .hint { display: none; }
-body.lv6 #gestures { opacity: .45; }
+body.booth .lift { display: grid; }
+body.booth .pad, body.booth .mapwrap .hint { display: none; }
+body.booth #gestures { opacity: .45; }
+.apptcard { display: none; background: #f4ecd8; color: #2a2418; border: 3px solid var(--frame-dark); padding: 8px 12px; font-family: var(--f-pixel-b); font-size: 13px; line-height: 1.45; max-width: 260px; text-align: left; }
+.apptcard b { display: block; letter-spacing: .06em; }
+body.lv7 .apptcard { display: block; }
+body.lv7 .floorshow { display: none; }
+body.lv7 .lift { background: repeating-linear-gradient(0deg, #8a7a66 0 22px, #93836f 22px 24px); }
 .liftpanel { display: grid; gap: 12px; justify-items: center; background: #2b303d; border: 3px solid var(--frame-dark); padding: 14px 18px; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
 .floorshow { display: flex; gap: 10px; align-items: center; background: #0b0d14; color: #ff6b4a; padding: 6px 14px; font-family: var(--f-pixel); font-size: 26px; letter-spacing: 2px; }
 .floorshow i { font-style: normal; font-size: 14px; color: #8a3a2a; }
@@ -287,7 +292,7 @@ mark.focus { background: transparent; color: var(--amber); border-bottom: 2px do
         <div id="labels"></div>
         <div class="dusk" id="dusk"></div>
         <div class="lift" id="lift" aria-label="엘리베이터 안">
-          <div class="liftpanel"><span class="floorshow" aria-label="층 표시"><b id="liftDown">7</b><i>▲▼</i><b id="liftUp">8</b></span>
+          <div class="liftpanel"><div class="apptcard" id="apptCard" aria-label="예약 카드"></div><span class="floorshow" aria-label="층 표시"><b id="liftDown">7</b><i>▲▼</i><b id="liftUp">8</b></span>
             <button type="button" id="sosBtn" class="sos">🔔 EMERGENCY<small>비상 버튼 · 인터폰 연결</small></button></div>
         </div>
       </div>
@@ -386,6 +391,8 @@ const LEVELS = {
        story: '건물 화장실에 갔더니 뭔가 고장 나 있다. 청소부 아주머니께 알려야 하는데, 아주머니는 영어만 쓴다. 문제가 뭔지 정확히 설명해야 한다.' },
   6: { diff: 3, skills: ['말로만 설명하기', '층 숫자', '되묻는 질문에 답하기'], name: '멈춘 엘리베이터', goal: '목표: 비상 인터폰으로 경비원에게 상황을 알려 구조받기', target: null,
        story: '집에 올라가던 엘리베이터가 덜컹 하더니 층 사이에서 멈췄다. 비상 인터폰 너머의 경비원은 나를 볼 수 없다. 몸짓은 안 통하고, 말로만 알려야 한다.' },
+  7: { diff: 2, skills: ['전화로 말하기', '시간·요일 말하기', '고르기 위해 듣기'], name: '치과 예약 바꾸기', goal: '목표: 치과에 전화해서 예약을 다른 시간으로 바꾸기', target: null,
+       story: '집에 들어오니 벽에 붙은 예약 카드가 눈에 띈다. 오늘 저녁 6시 30분 치과 예약인데, 엘리베이터 때문에 너무 늦었다. 치과는 6시에 전화를 안 받는다. 전화로 예약을 옮겨야 한다.' },
 };
 // Situation 5: what is wrong in the restroom, and the words that describe it.
 const LAST_LEVEL = Math.max(...Object.keys(LEVELS).map(Number));
@@ -521,6 +528,28 @@ function timeIn(raw) {
   if ((m = t.match(new RegExp('\\b' + num + ' (?:in the|at night|tonight|pm|am)')))) return done(val(m[1]), 0);
   return null;
 }
+// Situations 6 and 7 happen in one spot with nobody in sight: the elevator, then the phone at home.
+function booth() { return !!S && (S.level === 6 || S.level === 7); }
+// Situation 7: the clinic's free slots next week. Tuesday and Thursday often both show up, to be told apart.
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const DAY_KO = { Monday: '월요일', Tuesday: '화요일', Wednesday: '수요일', Thursday: '목요일', Friday: '금요일' };
+const SLOT_TIMES = [[9, 30], [10, 0], [11, 30], [14, 0], [15, 45], [16, 15], [17, 0]];
+function pickSlots() {
+  const days = Math.random() < 0.6 ? shuffle(['Tuesday', 'Thursday', pick(['Monday', 'Wednesday', 'Friday'])]) : shuffle(DAYS).slice(0, 3);
+  const times = shuffle(SLOT_TIMES).slice(0, 3);
+  return days.map((day, i) => ({ day, h: times[i][0], m: times[i][1] }));
+}
+function dayIn(raw) {
+  const t = raw.toLowerCase();
+  const m = t.match(/\b(mon|tue|tues|wed|weds|thu|thur|thurs|fri)(day|nesday|sday|rsday)?\b/);
+  if (m) return { mon: 'Monday', tue: 'Tuesday', tues: 'Tuesday', wed: 'Wednesday', weds: 'Wednesday', thu: 'Thursday', thur: 'Thursday', thurs: 'Thursday', fri: 'Friday' }[m[1]];
+  if (/\btomorrow\b/.test(t)) return 'Friday';
+  return null;
+}
+const timeWords = (h, m) => { const hh = h % 12 || 12; return ONES[hh] + (m ? ' ' + (m < 10 ? 'oh ' + ONES[m] : m < 20 ? ONES[m] : numWord(m - m % 10) + (m % 10 ? ' ' + ONES[m % 10] : '')) : ''); };
+const slotEn = x => `${x.day} at ${timeWords(x.h, x.m)}${x.h < 12 ? ' in the morning' : ''}`;
+const slotKo = x => `${DAY_KO[x.day]} ${x.h < 12 ? '오전' : '오후'} ${x.h % 12 || 12}시${x.m ? ' ' + x.m + '분' : ''}`;
+const slotsEn = () => { const a = S.slots.map(slotEn); return `${a[0]}, ${a[1]}, or ${a[2]}`; };
 // Static on the intercom line: two longer words (never the first) become "…kssh…".
 function garble(en) {
   const w = en.split(' '), idx = w.map((x, i) => i > 0 && /^[A-Za-z']{4,}[.,?!]?$/.test(x) ? i : -1).filter(i => i >= 0);
@@ -546,6 +575,8 @@ function casual(en) {
 const HARD_EARS = {
   intercom: { from: 2, fn: en => garble(en), clear: '(The static clears for a moment.) ',
     tip: '📻 인터폰에 잡음이 끼어 말이 끊겨요. "Pardon?"이나 "Could you say that again?"이라고 하면 또렷하게 다시 말해줘요.' },
+  clinic: { from: 2, fn: en => en.replace(/\b(Mon|Tues|Wednes|Thurs|Fri)day at /g, (m, d) => ({ Mon: 'Mon', Tues: 'Tue', Wednes: 'Wed', Thurs: 'Thu', Fri: 'Fri' })[d] + ' ').replace(/ in the morning/g, ''), clear: '(Slowly.) ',
+    tip: '🦷 직원이 바빠서 요일을 줄여 빨리 말해요: Mon=Monday, Tue=Tuesday, Wed=Wednesday, Thu=Thursday, Fri=Friday. "Pardon?"이라고 하면 천천히 다시 말해줘요.' },
   barista: { from: 3, fn: casual, clear: '(Slower, word by word.) ',
     tip: '☕ 카페 직원이 바빠서 말을 줄여 빨리 해요: whatcha = what do you, kinda = kind of, \'r = or. "Pardon?"이라고 하면 또박또박 다시 말해줘요.' },
 };
@@ -724,6 +755,7 @@ const NPC_INFO = {
   locker: { icon: '🔐', name: 'Parcel locker', ko: '택배 보관함' },
   visitor: { icon: '🧳', name: 'Visitor', ko: '방문객' },
   intercom: { icon: '📞', name: 'Intercom (security)', ko: '인터폰 너머 경비원' },
+  clinic: { icon: '🦷', name: 'Smile Dental (phone)', ko: '치과 접수 직원(전화)' },
 };
 
 // ---------- storage ----------
@@ -749,7 +781,8 @@ function mark(word, field) {
   if (!j[field]) {
     j[field] = true;
     if (field === 'used') j.usedAt = Date.now();
-    if (field === 'known' && j.box == null) { j.box = 0; j.due = Date.now() + DAY * REVIEW_DAYS[0] - 3600000; }
+    // Knowing or using a word both start its review clock a day out (using one used to leave it unset, so it came back on the next page load).
+    if ((field === 'known' || field === 'used') && j.box == null) { j.box = 0; j.due = Date.now() + DAY * REVIEW_DAYS[0] - 3600000; }
     store.set('ag520.journal', journal);
   }
 }
@@ -843,7 +876,7 @@ function newLoop() {
     bOrder: { drink: null, size: null, milk: null, here: null }, bAsk: null, bSaid: [], carrying: null, heardRequest: false,
     bigParcel: LEVEL === 3 && Math.random() < 0.5, apt: (2 + Math.floor(Math.random() * 14)) * 100 + 1 + Math.floor(Math.random() * 8), aptStage: 0,
     locker: pick(LOCKERS), code: Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)).join(''), lockerStage: 0, lockerTried: null,
-    exUsed: new Set(), trFull: 0, trWord: 0, nSay: 0, nGest: 0, floor: 2 + Math.floor(Math.random() * 12), called: false, liftTold: { floor: false, people: false, hurt: false }, facing: 1, mistakes: [], read: new Set(), visited: new Set(), greeted: new Set(), phrases: [], done: false, lastNpc: null,
+    exUsed: new Set(), trFull: 0, trWord: 0, nSay: 0, nGest: 0, floor: 2 + Math.floor(Math.random() * 12), called: false, liftTold: { floor: false, people: false, hurt: false }, slots: pickSlots(), phoneTold: { want: false, name: null, time: null }, phoneAsk: null, facing: 1, mistakes: [], read: new Set(), visited: new Set(), greeted: new Set(), phrases: [], done: false, lastNpc: null,
   };
   S.npcs = {
     janitor: [5, 8], grandma: [9, 10],
@@ -852,10 +885,15 @@ function newLoop() {
   if (S.level === 3) S.npcs.locker = SLOTS[slotOf.mail].npc;
   if (S.level === 4) { S.npcs.visitor = [6, 10]; S.vq = shuffle(order.filter(r => r !== 'staff')).slice(0, 3); }
   // Situation 6 happens inside the elevator: no floor plan, no people to walk to, only the intercom.
-  if (S.level === 6) S.npcs = {};
-  document.body.classList.toggle('lv6', S.level === 6);
+  // Situation 7 is a phone call from home: same booth screen, with the appointment card and a call button.
+  if (booth()) S.npcs = {};
+  document.body.classList.toggle('booth', booth());
+  document.body.classList.toggle('lv7', S.level === 7);
+  $('sosBtn').innerHTML = S.level === 7 ? '📞 CALL SMILE DENTAL<small>치과에 전화 걸기</small>' : '🔔 EMERGENCY<small>비상 버튼 · 인터폰 연결</small>';
+  $('apptCard').innerHTML = '<b>SMILE DENTAL · APPOINTMENT</b>Dr. Lim · Thursday, 6:30 PM<br>Patient: (your name)<br>Call 555-0142 to reschedule.';
+  $('sosBtn').disabled = false;
   if (S.level === 6) {
-    $('liftUp').textContent = S.floor + 1; $('liftDown').textContent = S.floor; $('sosBtn').disabled = false;
+    $('liftUp').textContent = S.floor + 1; $('liftDown').textContent = S.floor;
     SFX.clunk(); const lp = $('lift').querySelector('.liftpanel'); lp.classList.remove('jolt'); void lp.offsetWidth; lp.classList.add('jolt');
   }
   $('log').innerHTML = '';
@@ -865,6 +903,9 @@ function newLoop() {
   if (S.level === 1) {
     $('walletDesc').innerHTML = `당신의 지갑: <b>${COLORS[S.color]}</b> · 안에 <b>${CONTENTS[S.content].ko}</b>`;
     $('goalMeta').textContent = '경비실은 오후 6시에 문을 닫습니다. 걷기·말하기·몸짓·번역기 모두 시간이 흘러요.';
+  } else if (S.level === 7) {
+    $('walletDesc').innerHTML = '오늘(목요일) 저녁 6시 30분 치과 예약을 <b>다른 날로</b> 옮겨야 해요. 직원이 말해주는 빈 시간 중에 <b>하나를 골라</b> 말하세요. 이름도 물어볼 거예요(아무 이름이나 영어로).';
+    $('goalMeta').textContent = '치과는 오후 6시에 전화를 안 받아요. 전화라서 몸짓은 쓸 수 없어요.';
   } else if (S.level === 6) {
     $('walletDesc').innerHTML = '엘리베이터 안에 <b>나 혼자</b> 있고, <b>다친 데는 없다</b>. 몇 층 사이에 멈췄는지는 <b>층 표시를 읽어서</b> 알려야 해요.';
     $('goalMeta').textContent = '6시가 되면 경비원이 교대하러 나가서 인터폰을 받을 사람이 없어요. 몸짓은 상대가 볼 수 없어서 쓸 수 없어요.';
@@ -883,10 +924,11 @@ function newLoop() {
   }
   showFocus(); showDaily();
   if (S.loop === 1 && pendingBridge) { sys(pendingBridge); pendingBridge = null; }
-  else sys(S.loop === 1 ? { 1: '오후 5시 20분. 방금 전까지 있던 건물 로비로 돌아왔다.', 2: '오후 5시 20분. 벤치에 앉은 옆집 할머니가 이쪽을 보며 손짓한다.', 3: '오후 5시 20분. 집 문에 쪽지가 붙어 있다.', 4: '오후 5시 20분. 로비에서 지도를 든 관광객이 두리번거리고 있다.', 5: '오후 5시 20분. 화장실에서 막 나왔다. 청소부 아주머니께 알려야겠다.', 6: '오후 5시 20분. 덜컹! 엘리베이터가 층 사이에서 멈췄다. 벽에 빨간 비상 버튼이 있다.' }[S.level] : (S.level === 6 ? '…눈을 떠보니 다시 오후 5시 20분, 엘리베이터 안이었다. 이번엔 다른 층 사이에 멈춰 있다.' : '…눈을 떠보니 다시 오후 5시 20분, 건물 입구였다. 그런데 어딘가 배치가 달라 보인다.'));
+  else sys(S.loop === 1 ? { 1: '오후 5시 20분. 방금 전까지 있던 건물 로비로 돌아왔다.', 2: '오후 5시 20분. 벤치에 앉은 옆집 할머니가 이쪽을 보며 손짓한다.', 3: '오후 5시 20분. 집 문에 쪽지가 붙어 있다.', 4: '오후 5시 20분. 로비에서 지도를 든 관광객이 두리번거리고 있다.', 5: '오후 5시 20분. 화장실에서 막 나왔다. 청소부 아주머니께 알려야겠다.', 6: '오후 5시 20분. 덜컹! 엘리베이터가 층 사이에서 멈췄다. 벽에 빨간 비상 버튼이 있다.', 7: '오후 5시 20분. 집에 들어왔다. 벽에 치과 예약 카드가 붙어 있다. 오늘 6시 30분이다!' }[S.level] : (S.level === 7 ? '…눈을 떠보니 다시 오후 5시 20분, 집 현관이었다. 예약 카드가 그대로 붙어 있다.' : S.level === 6 ? '…눈을 떠보니 다시 오후 5시 20분, 엘리베이터 안이었다. 이번엔 다른 층 사이에 멈춰 있다.' : '…눈을 떠보니 다시 오후 5시 20분, 건물 입구였다. 그런데 어딘가 배치가 달라 보인다.'));
   const hint = hintFor(S.level, S.loop);
   if (hint) push('hint', `<span class="name">💡 ${S.loop}회차 힌트</span>${esc(hint)}`);
   if (S.level === 6) place(`${S.floor} ▲▼ ${S.floor + 1}`, `층 표시: ${S.floor}층과 ${S.floor + 1}층 사이`, '층 표시');
+  else if (S.level === 7) place('SMILE DENTAL · APPOINTMENT — Dr. Lim · Thursday, 6:30 PM. Call 555-0142 to reschedule.', '스마일 치과 · 예약 — 임 선생님 · 목요일 오후 6시 30분. 예약 변경은 555-0142로 전화하세요.', '예약 카드');
   else place('MAPLE COURT — Welcome, residents and guests.', '메이플 코트 — 입주민과 방문객 여러분, 환영합니다.');
   if (S.level === 3 && S.bigParcel) {
     place("Hi! Sorry I missed you. Your package was too big for the parcel lockers, so I left it with the guard at the SECURITY OFFICE. Have a good one! — Dan, Speedy Delivery",
@@ -911,7 +953,7 @@ function tone(freq, dur, type = 'square', vol = 0.03, delay = 0) {
     o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
   } catch {}
 }
-const VOICE = { guard: 300, janitor: 520, grandma: 660, barista: 760, visitor: 600, locker: 1000 };
+const VOICE = { guard: 300, janitor: 520, grandma: 660, barista: 760, visitor: 600, locker: 1000, intercom: 280, clinic: 700 };
 const SFX = {
   step: () => tone(140, 0.03, 'triangle', 0.025),
   talk: id => tone((VOICE[id] || 500) * (0.95 + Math.random() * 0.1), 0.025, 'square', 0.012),
@@ -988,6 +1030,7 @@ for (const id in SPRITES) {
   FACE_URL[id] = c.toDataURL();
 }
 FACE_URL.intercom = FACE_URL.guard;
+FACE_URL.clinic = FACE_URL.visitor;
 
 const rnd = (x, y, n = 0) => {
   let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ Math.imul(n + 7, 2246822519);
@@ -1146,7 +1189,7 @@ function drawMap() {
   });
 }
 if (!reduceMotion) setInterval(() => { if (S && baseCanvas) { animFrame++; drawMap(); } }, 420);
-window.ag520 = { state: () => S, blocked, map: MAP, win: () => { S.won = true; win(); }, parse: t => [...parse(t)], fixWords: t => fixWords(t), dirOf: t => dirOf(t, new Set()), numberIn: t => numberIn(t), timeIn: t => timeIn(t), gestures: GESTURES, sfx: SFX }; // test hooks
+window.ag520 = { state: () => S, blocked, map: MAP, win: () => { S.won = true; win(); }, parse: t => [...parse(t)], fixWords: t => fixWords(t), dirOf: t => dirOf(t, new Set()), numberIn: t => numberIn(t), timeIn: t => timeIn(t), dayIn: t => dayIn(t), gestures: GESTURES, sfx: SFX }; // test hooks
 
 // Signs are only readable from the doorway; once read they stay readable for this loop.
 const DOORS = {};
@@ -1181,7 +1224,7 @@ function render() {
   $('whoName').textContent = near ? `${NPC_INFO[near].name} (${NPC_INFO[near].ko})` : '없음';
   const others = nearAll().filter(id => id !== near);
   $('whoSwap').innerHTML = others.map(id => `<button class="swap" type="button" data-id="${id}">${NPC_INFO[id].ko}에게 말 걸기</button>`).join('');
-  $('whereName').textContent = S.level === 6 ? '엘리베이터 안' : S.zone === 'hall' ? '로비' : ROOMS[S.roomAt[S.zone]].name;
+  $('whereName').textContent = S.level === 7 ? '우리 집' : S.level === 6 ? '엘리베이터 안' : S.zone === 'hall' ? '로비' : ROOMS[S.roomAt[S.zone]].name;
 }
 function push(kind, html) {
   const d = document.createElement('div'); d.className = 'msg ' + kind; d.innerHTML = html;
@@ -1218,7 +1261,7 @@ function nearAll() {
 }
 // When two people stand next to you, keep talking to the one you picked.
 function nearNpc() {
-  if (S.level === 6) return S.called ? 'intercom' : null;
+  if (booth()) return S.called ? (S.level === 7 ? 'clinic' : 'intercom') : null;
   const all = nearAll();
   return all.includes(S.talkTo) ? S.talkTo : all[0] || null;
 }
@@ -1230,7 +1273,7 @@ function zoneAt(x, y) { const ch = MAP[y][x]; return DOOR[ch] || (SLOTS[ch] ? ch
 function spend(sec) { S.t += sec; updateSchedule(); render(); if (S.t >= S.end && !S.done && !S.won) setTimeout(fail, 450); }
 
 function updateSchedule() {
-  if (S.level === 6) return;
+  if (booth()) return;
   const t = S.t, P = S.npcs, near = nearNpc();
   const free = ([x, y]) => !(S.x === x && S.y === y);
   const office = SLOTS[S.slotOf.security].npc;
@@ -1262,7 +1305,7 @@ function officeSign() {
 
 function move(dx, dy) {
   if (S.done || !overlayClosed()) return;
-  if (S.level === 6) { if (!S.moveTip) { S.moveTip = true; sys('엘리베이터 안이라 움직일 수 없어요. 비상 버튼을 누르고 인터폰으로 말해보세요.'); } return; }
+  if (booth()) { if (!S.moveTip) { S.moveTip = true; sys(S.level === 7 ? '지금은 전화할 시간이에요. 전화 버튼을 누르고 말해보세요.' : '엘리베이터 안이라 움직일 수 없어요. 비상 버튼을 누르고 인터폰으로 말해보세요.'); } return; }
   const nx = S.x + dx, ny = S.y + dy;
   if (dx) S.facing = dx;
   if (nx < 0 || ny < 0 || nx >= W || ny >= H || MAP[ny][nx] === '#' || npcAt(nx, ny) || blocked(nx, ny)) { drawMap(); return; }
@@ -1400,6 +1443,7 @@ function greet(id) {
     else if (S.patrolDone && S.guardStage === 0) npcSay(id, 'Sorry for the wait! Can I help you?', '기다리게 해서 죄송해요! 도와드릴까요?');
     else npcSay(id, 'Hi there. Can I help you?', '안녕하세요. 도와드릴까요?');
   }
+  if (id === 'clinic') npcSay(id, 'Smile Dental, this is Amy speaking. How can I help you?', '스마일 치과, 에이미입니다. 무엇을 도와드릴까요?');
   if (id === 'intercom') npcSay(id, 'Security office here. Hello? Is someone in the elevator?', '경비실입니다. 여보세요? 엘리베이터 안에 누구 있어요?');
   if (id === 'janitor') { S.janitorAsked = true; npcSay(id, 'Oh, hi! You look worried. Did you lose something?', '어머, 안녕! 걱정스러워 보이네. 뭐 잃어버렸어?'); }
   if (id === 'grandma') npcSay(id, "Hello, sweetie! If you hear a word you don't know, just tell me the word. I'll explain it.", '안녕, 얘야! 모르는 말을 들으면 그 단어만 말해주렴. 내가 설명해줄게.');
@@ -1631,6 +1675,59 @@ const R = {
     miss('무관', `"${raw}"`, `경비원은 "${Q[ask][0]}"라고 물었어요. ${ask === 'floor' ? '층 표시의 숫자(between ' + numWord(f) + ' and ' + numWord(f + 1) + ')' : ask === 'people' ? '인원(just me)' : '다쳤는지(I\'m okay)'}를 말해야 했어요.`, ask === 'floor' ? [numWord(f)] : ask === 'people' ? ['just me'] : ['okay']);
     return ["Sorry, the line is bad. " + Q[ask][0], '미안해요, 잘 안 들려요. ' + Q[ask][1], false];
   },
+  clinic7(I, raw) {
+    const T = S.phoneTold, t = ' ' + raw.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+    const model = x => `Hi, this is ${T.name || 'Minji'}. I need to reschedule my appointment. Could I come ${slotEn(x)}?`;
+    if (I.has('korean')) { miss('한국어', `"${raw}"`, '치과 직원은 한국어를 못 알아들어요. "I need to reschedule my appointment."처럼 영어로 말해보세요.'); return ["I'm sorry, I didn't catch that. Could you say it in English?", '죄송해요, 못 알아들었어요. 영어로 말씀해 주시겠어요?', false]; }
+    const want = /\b(reschedule|re schedule|change|move|another (time|day)|different (time|day)|new time|other time|later|can'?t (make|come|go)|cannot (make|come|go)|won'?t (make|be able)|be late|running late|miss|postpone|push)\b/.test(t) || (S.phoneAsk === 'want' && I.has('yes'));
+    const cancel = /\bcancel/.test(t) && !want;
+    const nm = t.match(/\b(?:my name is|my name'?s|name is|this is|it'?s|i'?m|i am|call me)\s+([a-z]+)(?:\s+([a-z]+))?/);
+    const NOT_NAME = /^(me|for|my|good|great|just|calling|sorry|late|stuck|fine|okay|ok|busy|not|going|trying|so|very|really|a|the|about|here|home|free|available|coming|afraid|in|at|on)$/;
+    const nameOk = w => !NOT_NAME.test(w) && !timeIn(w) && !dayIn(w) && ONES.indexOf(w) < 0 && !(w in TENS);
+    let name = nm && nameOk(nm[1]) ? nm[1] + (nm[2] && nameOk(nm[2]) && !/^(and|i|calling|to|from|for|my|here|again|please)$/.test(nm[2]) ? ' ' + nm[2] : '') : null;
+    if (!name && S.phoneAsk === 'name' && /^ [a-z]+( [a-z]+)? $/.test(t) && !want && t.trim().split(' ').every(nameOk) && !/\b(yes|no|what|pardon|sorry|hello|hi|okay|ok)\b/.test(t)) name = t.trim();
+    if (name) T.name = name.replace(/\b[a-z]/g, c => c.toUpperCase());
+    // Choosing a time: by clock, by day, or both.
+    const tm = timeIn(raw), dy = dayIn(raw);
+    const fitsTime = x => tm && x.h % 12 === tm.h % 12 && x.m === tm.m && (!tm.ampm || (tm.h >= 12) === (x.h >= 12));
+    if ((tm || dy) && (T.want || S.slotsTold)) {
+      const both = S.slots.filter(x => (!tm || fitsTime(x)) && (!dy || x.day === dy));
+      if (both.length === 1) {
+        const x = both[0]; T.time = x; T.want = true;
+        if (!T.name) { S.phoneAsk = 'name'; return [`${slotEn(x)}, sure, I'll hold that for you. And can I have your name, please?`, `${slotKo(x)}, 네, 잡아둘게요. 성함이 어떻게 되세요?`, true]; }
+      } else {
+        const byTime = tm && S.slots.find(fitsTime), byDay = dy && S.slots.find(x => x.day === dy);
+        const note = byTime && dy ? `${timeWords(byTime.h, byTime.m)}은 ${DAY_KO[byTime.day]}이었어요. 당신은 ${DAY_KO[dy]}이라고 했어요.` : byDay && tm ? `${DAY_KO[dy]}은 ${slotKo(byDay)}였어요.` : `빈 시간은 ${S.slots.map(slotKo).join(', ')}이었어요.`;
+        miss(byTime || byDay ? '거의 맞음' : '무관', `"${raw}"`, `${note} Tuesday(화)와 Thursday(목)가 특히 헷갈려요.`, [byTime ? byTime.day.toLowerCase() : 'reschedule']);
+        S.t += 120; S.slotsTold = true;
+        return [`Hmm, I'm sorry, we don't have that. We only have ${slotsEn()}.`, `음, 죄송해요, 그 시간은 없어요. ${S.slots.map(slotKo).join(', ')}만 있어요.`, false];
+      }
+    } else if (tm || dy) T.want = true;
+    if (want) T.want = true;
+    if (T.want && T.name && T.time) {
+      S.won = true; S.phrases.push([raw, model(T.time)]); setTimeout(win, 900);
+      return [`Perfect. So that's ${slotEn(T.time)} with Dr. Lim, for ${T.name}. You're all set. See you then!`, `좋아요. 그럼 ${slotKo(T.time)}, 임 선생님, ${T.name} 님으로 예약됐어요. 그때 뵐게요!`, true];
+    }
+    if (cancel) { S.phoneAsk = 'want'; return ['Oh, do you want to cancel it, or would you like a new time?', '아, 취소하실 건가요, 아니면 다른 시간으로 바꾸실래요?', true]; }
+    if (!T.want) {
+      if (/\b(appointment|booking|dentist|doctor|lim)\b/.test(t) || I.has('greet') || I.has('help')) { S.phoneAsk = 'want'; return [name ? `Hi, ${T.name}! Are you calling about your appointment? Do you want to change it?` : 'Sure! Is this about an appointment? Do you want to change it?', '네! 예약 때문에 전화하셨어요? 바꾸고 싶으세요?', true]; }
+      if (I.has('confused')) { S.phoneAsk = 'want'; return ['(Slowly.) How... can I... help you? Is it about your appointment?', '무엇을 도와드릴까요? 예약 때문인가요?', true]; }
+      miss('무관', `"${raw}"`, '먼저 전화한 이유를 말해야 했어요. "I need to reschedule my appointment." 또는 "I can\'t make it today."', ['reschedule']);
+      return ["Sorry, I'm not sure I understand. How can I help you?", '죄송해요, 잘 모르겠어요. 무엇을 도와드릴까요?', false];
+    }
+    if (!T.name) {
+      S.phoneAsk = 'name';
+      if (I.has('confused')) return ['(Slowly.) Your... name... please?', '성함이요?', true];
+      if (want || tm || dy) return ["Of course, no problem. Can I have your name, please?", '물론이죠. 성함이 어떻게 되세요?', true];
+      miss('무관', `"${raw}"`, '"Can I have your name?"은 이름을 묻는 말이에요. "It\'s (이름)." 또는 "My name is (이름)."이라고 하면 돼요.', ['name']);
+      return ["Sorry, I just need your name first.", '죄송해요, 먼저 성함이 필요해요.', false];
+    }
+    S.phoneAsk = 'time'; S.slotsTold = true;
+    if (name) return [`Thanks, ${T.name}. I see you're booked for today at six thirty. We have ${slotsEn()}. Which is good for you?`, `감사합니다, ${T.name} 님. 오늘 6시 30분 예약이 있네요. ${S.slots.map(slotKo).join(', ')}이 비어 있어요. 언제가 좋으세요?`, true];
+    if (I.has('confused')) return [`(Slowly.) We have... ${slotsEn()}. Which one?`, `${S.slots.map(slotKo).join(', ')}이 있어요. 어느 거요?`, true];
+    miss('무관', `"${raw}"`, `직원이 빈 시간을 말해줬어요: ${S.slots.map(slotKo).join(', ')}. 하나를 골라 "${slotEn(S.slots[0])}, please."처럼 말하면 돼요.`, [S.slots[0].day.toLowerCase()]);
+    return [`Sorry, which one works for you? ${slotsEn()}?`, `죄송해요, 어느 게 좋으세요? ${S.slots.map(slotKo).join(', ')}?`, false];
+  },
   janitor5(I, raw) {
     const F = FIXES[S.fix], T = S.told;
     if (I.has('korean')) { miss('한국어', `"${raw}"`, '청소부는 한국어를 못 알아들어요. 장소(restroom), 물건(sink, light, toilet), 문제(leaking, flickering, clogged)를 영어로 말해보세요.'); return ["Sorry, honey, I don't understand.", '미안, 못 알아듣겠어.', false]; }
@@ -1833,7 +1930,7 @@ function deliver() {
 function act(I, raw, cost, meText, meKind) {
   if (S.done || !overlayClosed()) return;
   const id = nearNpc();
-  if (!id) { sys(S.level === 6 ? '아직 아무도 안 들어요. 먼저 빨간 비상 버튼을 눌러보세요.' : '말을 걸 사람이 없어요. 사람 옆으로 가보세요.'); return; }
+  if (!id) { sys(S.level === 7 ? '아직 전화를 안 걸었어요. 먼저 전화 버튼을 눌러보세요.' : S.level === 6 ? '아직 아무도 안 들어요. 먼저 빨간 비상 버튼을 눌러보세요.' : '말을 걸 사람이 없어요. 사람 옆으로 가보세요.'); return; }
   push(meKind, esc(meText));
   if (meKind === 'me' && !I.has('korean')) S.nSay++; else if (meKind === 'gesture') S.nGest++;
   const fn = R[id + S.level] || R[id];
@@ -1891,7 +1988,7 @@ for (const g of GESTURES) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'chip';
   b.innerHTML = `${esc(g.label)}<small>${g.id === 'confused' ? '1분' : '1분 30초'}</small>`;
   b.addEventListener('click', () => {
-    if (S && S.level === 6) { sys(g.id === 'confused' ? '인터폰 너머라 갸웃해도 안 보여요. "Pardon?"이나 "Could you say that again?"이라고 말해보세요.' : '인터폰 너머 경비원은 당신을 볼 수 없어요. 몸짓 대신 말로 해보세요.'); return; }
+    if (S && booth()) { const w = S.level === 7 ? '전화' : '인터폰 너머'; sys(g.id === 'confused' ? `${w}라서 갸웃해도 안 보여요. "Pardon?"이나 "Could you say that again?"이라고 말해보세요.` : `${w}라서 상대가 당신을 볼 수 없어요. 몸짓 대신 말로 해보세요.`); return; }
     if (g.id === 'point') return openPointer();
     act(new Set(g.intents), '몸짓: ' + g.label, g.id === 'confused' ? COST.confused : COST.gesture, g.act, 'gesture');
     // Each gesture teaches its own words: once a loop per gesture, show how to say the same thing in English.
@@ -1900,10 +1997,10 @@ for (const g of GESTURES) {
   gBox.appendChild(b);
 }
 $('sosBtn').addEventListener('click', () => {
-  if (!S || S.level !== 6 || S.done || S.called || !overlayClosed()) return;
+  if (!S || !booth() || S.done || S.called || !overlayClosed()) return;
   S.called = true; $('sosBtn').disabled = true; SFX.buzz();
-  sys('삐— 비상 버튼을 눌렀다. 인터폰이 연결된다.');
-  talkTo('intercom'); spend(COST.move);
+  sys(S.level === 7 ? '뚜르르… 치과에 전화를 걸었다. 신호가 가고, 누군가 받는다.' : '삐— 비상 버튼을 눌렀다. 인터폰이 연결된다.');
+  talkTo(S.level === 7 ? 'clinic' : 'intercom'); spend(COST.move);
 });
 const tr = document.createElement('button'); tr.type = 'button'; tr.className = 'chip tool';
 tr.innerHTML = '📱 번역기<small>2분 30초</small>';
@@ -2026,7 +2123,8 @@ const BRIDGES = {
   3: [4, '택배 상자를 들고 로비로 내려오는데, 지도를 든 관광객이 두리번거리고 있다.'],
   4: [5, '관광객을 배웅하고 손을 씻으러 화장실에 들렀더니… 뭔가 고장 나 있다.'],
   5: [6, '청소부에게 알리고 집에 올라가려고 엘리베이터를 탔다. 그런데 덜컹, 하고 멈춰 섰다.'],
-  6: [1, '엘리베이터 문이 열리고 긴 오후가 끝났다. 내일도 또 다른 5시 20분이 기다리고 있다.'],
+  6: [7, '엘리베이터 문이 열렸다. 집에 들어오자 벽에 붙은 치과 예약 카드가 보인다. 오늘 6시 30분… 벌써 늦었다!'],
+  7: [1, '예약을 옮기고 소파에 털썩 앉았다. 긴 오후가 끝났다. 내일도 또 다른 5시 20분이 기다리고 있다.'],
 };
 let pendingBridge = null, storyFrom = null;
 // Hint ladder for a situation that keeps failing: a nudge from the 3rd loop, a sentence frame from the 5th.
@@ -2044,6 +2142,8 @@ const HINTS = {
 };
 HINTS[6] = ['빨간 비상 버튼을 누르면 경비원과 연결돼요. 층 표시의 두 숫자를 읽어주세요. 예: "between seven and eight".',
   '"I\'m stuck between floors (숫자) and (숫자). It\'s just me, and I\'m okay."처럼 한 번에 말해도 돼요.'];
+HINTS[7] = ['전화 버튼을 누르고 "I need to reschedule my appointment."라고 말해보세요. 직원이 빈 시간 셋을 말해줘요.',
+  '"Hi, this is (이름). I can\'t make it today. Could I come (요일) at (시간)?"처럼 한 번에 말해도 돼요. Tuesday=화, Thursday=목.'];
 const hintFor = (lv, loop) => loop >= 5 ? HINTS[lv][1] : loop >= 3 ? HINTS[lv][0] : null;
 // In story mode, the first person you meet remembers what you just did.
 const CALLBACKS = {
@@ -2175,6 +2275,12 @@ function fail() {
   if (S.level === 4) {
     for (const q of S.vq.slice(S.vi)) { const d = SLOTS[S.slotOf[q]]; items.push({ cat: '놓친 정보', act: `방문객이 찾던 곳: ${VISIT[q].word}`, explain: `${VISIT[q].word}는 ${ROOMS[q].name}(${ROOMS[q].ko}) 간판이 붙은 방이었어요. "It's ${d.dir}."(${d.dirKo})라고 말하면 됐어요.`, at: clockStr(S.t), words: [d.side === 'L' ? 'left' : d.side === 'R' ? 'right' : 'straight ahead'] }); }
   }
+  if (S.level === 7) {
+    const T = S.phoneTold;
+    if (!T.want) items.push({ cat: '놓친 정보', act: '전화한 이유', explain: '"I need to reschedule my appointment."(예약을 바꾸고 싶어요) 또는 "I can\'t make it today."(오늘 못 가요)라고 말하면 됐어요.', words: ['reschedule'] });
+    if (!T.name) items.push({ cat: '놓친 정보', act: '이름', explain: '"Can I have your name?"에는 "It\'s (이름)." 또는 "My name is (이름)."이라고 답하면 됐어요.', words: ['name'] });
+    if (!T.time) items.push({ cat: '놓친 정보', act: '새 시간', explain: `빈 시간은 ${S.slots.map(slotKo).join(', ')}이었어요. 예: "${slotEn(S.slots[0])}, please."`, words: [S.slots[0].day.toLowerCase()] });
+  }
   if (S.level === 6) {
     const T = S.liftTold, f = S.floor;
     if (!T.floor) items.push({ cat: '놓친 정보', act: '몇 층인지', explain: `층 표시는 ${f}와 ${f + 1}이었어요. "between floors ${numWord(f)} and ${numWord(f + 1)}"라고 말하면 됐어요.`, words: [numWord(f)] });
@@ -2268,7 +2374,7 @@ function win() {
     ? `<li>locker <em>${numWord(S.locker)}</em> = ${S.locker}번 · code <em>${[...S.code].map(d => ONES[+d]).join(' ')}</em> = ${S.code}</li>`
     : S.phrases.map(([said, model]) => `<li>"${esc(said)}" <span class="arrow">→ 더 자연스럽게</span> <em>${esc(model)}</em></li>`).join('');
   show(`
-    <h2>${{ 1: '지갑을 되찾았다!', 2: '할머니가 활짝 웃었다!', 3: '택배를 찾았다!', 4: '방문객이 무사히 길을 찾았다!', 5: '청소부가 바로 고치러 갔다!', 6: '엘리베이터에서 무사히 구조됐다!' }[S.level]}</h2>
+    <h2>${{ 1: '지갑을 되찾았다!', 2: '할머니가 활짝 웃었다!', 3: '택배를 찾았다!', 4: '방문객이 무사히 길을 찾았다!', 5: '청소부가 바로 고치러 갔다!', 6: '엘리베이터에서 무사히 구조됐다!', 7: '치과 예약을 옮겼다!' }[S.level]}</h2>
     <p class="lead">${S.loop}회차 · ${used}분 사용 · 실수 ${S.mistakes.length}번${newBest ? ' · <b class="newbest">새 최고 기록!</b>' : ''}</p>
     <p class="lead trline">${trLine()}</p>
     <p class="lead speakline">${speakLine()}</p>
@@ -2318,6 +2424,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2027-01-01', '일곱 번째 상황 "치과 예약 바꾸기"가 생겼어요. 전화로 예약을 옮기는데, 빈 시간 셋 중 하나를 듣고 골라 말해야 해요. "quarter past four"도 "four fifteen"도 통해요. 화요일(Tuesday)과 목요일(Thursday)을 조심하세요.'],
   ['2026-12-30', '들은 줄임말도 복습에 나와요. 다음 날 "whatcha want"가 원래 무슨 말이었는지 골라 보세요. 맞히면 더 오래 뒤에, 틀리면 내일 다시 나와요.'],
   ['2026-12-29', '엘리베이터에 소리가 생겼어요: 멈출 때 덜컹(화면도 흔들려요), 비상 버튼의 인터폰 삐 소리, 구조될 때 문 열리는 딩동.'],
   ['2026-12-28', '단어 도감에 "들은 줄임말" 칸이 생겼어요. whatcha, kinda, gotcha 같은 말을 한 번 들으면 원래 말과 뜻이 함께 모여요.'],

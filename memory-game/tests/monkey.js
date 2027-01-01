@@ -1,5 +1,5 @@
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const WORDS = ['hello', 'wallet', 'I lost my wallet', 'black', 'brown', 'red', 'blue', 'card', 'photo', 'ticket', 'yes', 'no', 'sure', 'Minji Kim', 'latte', 'small', 'large', 'oat', 'almond', 'to go', 'for here', 'thirteen', '30', 'four seven two nine', '1204', 'twelve oh four', 'where is the restroom', 'next to the gym', 'on your left', 'straight ahead', 'ahead on your right', 'what is security?', 'security', '지갑', '', '   ', 'thank you', 'coffee', 'help', 'package', 'locker 14', 'right there', '<b>x</b>', 'it is "quoted"', 'a'.repeat(300), 'between seven and eight', 'just me', "I'm okay", 'one'];
+const WORDS = ['hello', 'wallet', 'I lost my wallet', 'black', 'brown', 'red', 'blue', 'card', 'photo', 'ticket', 'yes', 'no', 'sure', 'Minji Kim', 'latte', 'small', 'large', 'oat', 'almond', 'to go', 'for here', 'thirteen', '30', 'four seven two nine', '1204', 'twelve oh four', 'where is the restroom', 'next to the gym', 'on your left', 'straight ahead', 'ahead on your right', 'what is security?', 'security', '지갑', '', '   ', 'thank you', 'coffee', 'help', 'package', 'locker 14', 'right there', '<b>x</b>', 'it is "quoted"', 'a'.repeat(300), 'between seven and eight', 'just me', "I'm okay", 'one', 'I need to reschedule', 'Tuesday at ten', 'quarter past four', 'my name is Jun', 'cancel'];
 (async () => {
   const b = await chromium.launch();
   const all = new Map();
@@ -15,7 +15,7 @@ const WORDS = ['hello', 'wallet', 'I lost my wallet', 'black', 'brown', 'red', '
     await p.reload();
     let seed = run * 7919 + 1;
     const rnd = n => { seed = (seed * 48271) % 2147483647; return seed % n; };
-    const level = 1 + (run % 6);
+    const level = 1 + (run % 7);
     try {
       await p.click(`.lvl[data-level="${level}"]`, { timeout: 2000 });
       for (let step = 0; step < 260; step++) {
