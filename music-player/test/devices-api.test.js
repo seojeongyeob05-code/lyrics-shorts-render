@@ -1,3 +1,4 @@
+import './helpers/quiet-logs.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -38,6 +39,23 @@ test('로그인된 기기 목록: 언제·어디서·어떤 브라우저인지�
     assert.ok(Math.abs(s.createdAt - Date.now()) < 60_000);
     assert.match(s.ip, /127\.0\.0\.1/);
     assert.equal(s.token_hash, undefined, '토큰 정보는 내보내지 않는다');
+  }
+});
+
+test('같은 순간에 로그인한 기기들도 순서가 늘 같다 (나중에 로그인한 기기가 위)', async () => {
+  // 빠른 컴퓨터에서는 여러 번의 로그인이 같은 1000분의 1초에 끝나 시각이 같아질 수 있다. 그 상황을 일부러 만든다.
+  const saved = db.prepare('SELECT rowid AS id, created_at, last_seen_at FROM sessions').all();
+  const t = Date.now();
+  db.prepare('UPDATE sessions SET created_at = ?, last_seen_at = ?').run(t, t);
+  try {
+    for (let i = 0; i < 5; i++) {
+      const list = await (await call(pc, 'GET', '/api/auth/sessions')).json();
+      assert.deepEqual(list.map((s) => s.id), [...list.map((s) => s.id)].sort((a, b) => b - a), '나중에 로그인한 기기부터');
+      assert.equal(list.at(-1).current, true, '가장 먼저 로그인한 PC가 맨 아래');
+    }
+  } finally {
+    const restore = db.prepare('UPDATE sessions SET created_at = ?, last_seen_at = ? WHERE rowid = ?');
+    for (const r of saved) restore.run(r.created_at, r.last_seen_at, r.id);
   }
 });
 

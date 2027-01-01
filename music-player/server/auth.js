@@ -199,7 +199,7 @@ export function createAuth(db, config, { onUserCreated } = {}) {
   router.get('/sessions', requireAuth, (req, res) => {
     const rows = db.prepare(`
       SELECT rowid AS id, token_hash, created_at, ip, user_agent, last_seen_at, last_ip FROM sessions
-      WHERE user_id = ? AND expires_at > ? ORDER BY COALESCE(last_seen_at, created_at) IS NULL, COALESCE(last_seen_at, created_at) DESC, created_at DESC
+      WHERE user_id = ? AND expires_at > ? ORDER BY COALESCE(last_seen_at, created_at) IS NULL, COALESCE(last_seen_at, created_at) DESC, created_at DESC, rowid DESC
     `).all(req.user.id, Date.now());
     const mine = currentHash(req);
     res.json(rows.map((r) => ({
