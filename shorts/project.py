@@ -25,7 +25,7 @@ import re
 
 PATH_KEYS = ("lyrics", "audio", "bg", "cover", "font", "out")
 TEXT_KEYS = ("title", "artist")
-KEYS = PATH_KEYS + TEXT_KEYS + ("style", "start", "duration", "fps", "preview", "audio_fade", "max_mb")
+KEYS = PATH_KEYS + TEXT_KEYS + ("style", "start", "duration", "fps", "preview", "thumb", "audio_fade", "max_mb")
 
 
 _TIME = re.compile(r"^(?:(\d+):)?(\d+(?:\.\d+)?)$")
@@ -104,9 +104,9 @@ def load_project(path: str) -> dict:
             if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
                 raise ValueError(f"max_mb: 0보다 큰 MB 숫자여야 합니다 (받은 값: {value!r})")
             out[key] = float(value)
-        elif key == "preview":
+        elif key in ("preview", "thumb"):
             if not isinstance(value, bool):
-                raise ValueError(f"preview: true/false 여야 합니다 (받은 값: {value!r})")
+                raise ValueError(f"{key}: true/false 여야 합니다 (받은 값: {value!r})")
             out[key] = value
         elif key == "style":
             if isinstance(value, str):

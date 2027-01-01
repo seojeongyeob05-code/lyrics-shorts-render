@@ -107,7 +107,7 @@ LRC는 이런 모양의 글자 파일입니다. 메모장으로 고쳐도 됩니
 - `title`/`artist`를 적으면 LRC의 `[ti:]`/`[ar:]` 대신 그 글자를 화면 위쪽에 씁니다(빈 문자열이면 숨김)
 - `audio_fade`: 곡 중간에서 자를 때 끝 소리를 줄이는 시간(초, 기본 1, 0이면 끔)
 - `max_mb`: 렌더 후 이 크기(MB)보다 크면 올리기용 `*.small.mp4`도 만들기(예: 2.9 — 구글 드라이브 한 번 3MB 제한)
-- 쓸 수 있는 항목: `lyrics audio bg cover font style title artist start duration fps preview audio_fade max_mb out`
+- 쓸 수 있는 항목: `lyrics audio bg cover font style title artist start duration fps preview thumb audio_fade max_mb out`
 - 직접 쓰기 번거로우면 **`tools/project-editor.html`**을 브라우저로 열어 칸을 채우고 저장하세요(기존 설정 불러와 고치기도 됨)
 
 **어디를 자를지 모르겠으면:** `python3 -m shorts suggest 노래.json --duration 30`이 반복되는 후렴이 많고 소리가 큰
@@ -216,6 +216,7 @@ python3 -m shorts styles
 | `python3 -m shorts frame 노래.json --at 0:50` | 한 장면 PNG. `--guide` 쇼츠 가림 영역 표시 |
 | `python3 -m shorts export 노래.json` | 자막(SRT/ASS) |
 | `python3 -m shorts suggest 노래.json` | 쇼츠로 자를 구간 추천(반복되는 후렴 + 소리 큰 곳), 바로 쓸 render 명령까지 |
+| `python3 -m shorts render 노래.json --thumb` | 영상 옆에 대표 장면 사진(`노래.jpg`)도 — 가장 오래 보이는 가사 줄. 설정 파일엔 `"thumb": true` |
 | `python3 -m shorts doctor` | ffmpeg·한글/일본어 폰트·faster-whisper·pykakasi가 준비됐는지 한눈에 (새 컴퓨터에서 먼저) |
 | `python3 -m shorts styles` | 내장 스타일 목록 (`--bg 사진.jpg`면 그 사진 위에서 스타일마다 가사가 읽히는지 같이, 배경 영상이면 가장 나쁜 장면 기준) |
 | `python3 -m shorts check 노래.json` | 렌더 없이 점검: 앱 화면에 가리는 가사, 줄여도 넘치는 줄, 너무 빨리 지나가는 줄, 늦게 나오는 첫 가사·긴 간주, 끝에서 잘리는 줄, 밝은 배경에 묻히는 글자·진행 바 |

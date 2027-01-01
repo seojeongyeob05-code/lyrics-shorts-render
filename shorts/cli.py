@@ -220,9 +220,31 @@ def _render_segments(args, lyrics, segments, paths, opts, renderer) -> None:
         if progress:
             progress.done()
         print(f"{out}  ({duration:.1f}s, 그린 프레임 {drawn}장, {time.perf_counter() - t0:.1f}s 소요)")
+        if getattr(args, "thumb", False):
+            thumb = save_thumb(renderer, clip, duration, out)
+            print(f"{thumb}  (대표 장면 {format_time(start + thumb_time(clip, duration))})")
         max_mb = getattr(args, "max_mb", None)
         if max_mb:
             shrink_for_upload(out, max_mb)
+
+
+def thumb_time(clip, duration: float) -> float:
+    """대표 장면 시각: 가장 오래 보이는 가사 줄의 80% 지점(줄 바뀜 효과가 끝나고 노래방 채움도
+    거의 찬 때). 가사가 없으면 구간 가운데."""
+    lines = [ln for ln in clip.lines if ln.text.strip()]
+    if not lines:
+        return duration / 2
+    best = max(lines, key=lambda ln: ln.end - ln.start)
+    return min(best.start + 0.8 * (best.end - best.start), max(0.0, duration - 1e-3))
+
+
+def save_thumb(renderer, clip, duration: float, video_path: str) -> str:
+    """영상 옆에 같은 이름의 .jpg(대표 장면)를 저장하고 경로를 돌려준다."""
+    t = thumb_time(clip, duration)
+    img = renderer.render(clip, t, progress=t / duration if duration else None).convert("RGB")
+    path = os.path.splitext(video_path)[0] + ".jpg"
+    img.save(path, quality=90)
+    return path
 
 
 def shrink_for_upload(path: str, max_mb: float) -> list[str]:
@@ -491,6 +513,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     r = sub.add_parser("render", parents=[common], help="mp4 영상 만들기")
     r.add_argument("--audio", help="음원 파일")
+    r.add_argument("--thumb", action="store_true",
+                   help="영상 옆에 대표 장면 사진(.jpg)도 저장(가장 오래 보이는 가사 줄)")
     r.add_argument("--start", type=parse_times,
                    help="시작 지점 (예: 0:45). 쉼표로 여러 개 주면 구간마다 영상 하나씩: 0:45,1:30")
     r.add_argument("--duration", type=parse_times,

@@ -265,6 +265,31 @@ class CliTest(unittest.TestCase):
                  "default=nw=1:nk=1", path], capture_output=True, text=True, check=True).stdout)
             self.assertAlmostEqual(got, dur, delta=0.25)
 
+    def test_thumb_time_picks_longest_line(self):
+        clip = lrc.parse("[00:00.00]짧은\n[00:01.00]아주 오래 보이는 줄\n[00:05.00]끝\n[00:06.00]\n")
+        self.assertAlmostEqual(cli.thumb_time(clip, 6.0), 1.0 + 0.8 * 4.0)
+        self.assertEqual(cli.thumb_time(lrc.parse("[00:00.00]\n[00:03.00]\n"), 4.0), 2.0)  # 가사 없음
+        tail = lrc.parse("[00:00.00]a\n[00:01.00]길게 보이는 마지막 줄\n", duration=10)
+        self.assertLess(cli.thumb_time(tail, 3.0), 3.0)  # 구간 밖으로 나가지 않음
+
+    @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg 없음")
+    def test_render_thumb_next_to_each_video(self):
+        msg = self.run_cli("render", self.lrc, "--start", "1,4.5", "--duration", "2,1.5", "--fps", "5",
+                           "--preview", "--thumb", "-o", os.path.join(self.dir, "t.mp4"))
+        for name in ("t-1.jpg", "t-2.jpg"):
+            path = os.path.join(self.dir, name)
+            self.assertIn(path, msg)
+            with Image.open(path) as img:
+                self.assertEqual(img.size, (540, 960))  # 미리보기 크기 그대로
+        self.assertIn("대표 장면 0:0", msg)
+        self.run_cli("render", self.lrc, "--duration", "1", "--fps", "5", "--preview")
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "song.preview.jpg")))  # 기본은 안 만듦
+        proj = os.path.join(self.dir, "p.json")
+        with open(proj, "w") as f:
+            json.dump({"lyrics": "song.lrc", "thumb": True, "preview": True, "duration": "1", "fps": 5}, f)
+        self.run_cli("render", proj)
+        self.assertTrue(os.path.exists(os.path.join(self.dir, "p.preview.jpg")))
+
     def test_segment_errors_before_rendering(self):
         with self.assertRaises(SystemExit) as cm:
             self.run_cli("render", self.lrc, "--start", "1,2,3", "--duration", "2,2")
