@@ -148,6 +148,14 @@ export function createTracksRouter(db, config) {
       // 가사 파일은 읽어서 DB에 넣었으니 디스크에 남기지 않는다.
       // 응답보다 먼저 지운다 (응답 뒤에 지우면 응답을 받은 직후엔 파일이 아직 남아 있을 수 있었음).
       await Promise.all(files.filter(isLyrics).map((f) => fs.rm(f.path, { force: true })));
+      // 중간에 오류가 나서 DB에 들어가지 못한 곡의 음원·표지는 주인 없는 파일로 남으므로 지운다.
+      // (정상일 때는 모두 DB에 있거나 중복이라 이미 지워졌으므로 아무 일도 하지 않는다)
+      const known = db.prepare('SELECT 1 FROM tracks WHERE filename = ?');
+      const orphans = files.filter((f) => !isLyrics(f) && !known.get(f.filename));
+      await Promise.all(orphans.flatMap((f) => [
+        fs.rm(f.path, { force: true }),
+        ...Object.values(COVER_EXT).map((ext) => fs.rm(path.join(coverDir, path.basename(f.filename, path.extname(f.filename)) + ext), { force: true })),
+      ]));
     }
     res.status(201).json(result);
   });

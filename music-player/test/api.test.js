@@ -28,6 +28,7 @@ function makeWav(seconds = 1, rate = 8000) {
 let server;
 let base;
 let dataDir;
+let db;
 let cookie = '';
 
 async function call(method, url, { body, form, headers = {} } = {}) {
@@ -43,7 +44,9 @@ async function call(method, url, { body, form, headers = {} } = {}) {
 
 before(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'music-player-test-'));
-  const { app } = createApp(loadConfig({ DATA_DIR: dataDir }));
+  const created = createApp(loadConfig({ DATA_DIR: dataDir }));
+  const { app } = created;
+  db = created.db;
   await new Promise((resolve) => { server = app.listen(0, resolve); });
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -264,6 +267,33 @@ test('라이브러리 점검: 음원 파일이 사라진 곡만 찾아 준다', 
 
   const del = await (await call('POST', '/api/tracks/bulk-delete', { body: { trackIds: added.map((t) => t.id) } })).json();
   assert.equal(del.deleted.length, 2);
+});
+
+test('업로드 중간에 오류가 나면 저장되지 못한 곡의 음원·표지 파일을 남기지 않는다', async () => {
+  const files = () => ['music', 'covers'].map((d) => fs.readdirSync(path.join(dataDir, d)).length);
+  const before = files();
+  // 두 번째 곡을 DB에 넣는 순간 실패하게 만든다 (디스크가 가득 찼거나 DB가 잠긴 상황 흉내)
+  db.exec(`CREATE TRIGGER fail_upload BEFORE INSERT ON tracks WHEN NEW.title = '표지 있는 곡'
+           BEGIN SELECT RAISE(ABORT, '테스트용 저장 실패'); END`);
+  try {
+    const form = new FormData();
+    form.append('files', new Blob([makeWav(13)], { type: 'audio/wav' }), '먼저 저장될 곡.wav');
+    form.append('files', new Blob([fs.readFileSync(new URL('./fixtures/with-cover.mp3', import.meta.url))], { type: 'audio/mpeg' }), 'with-cover.mp3');
+    form.append('files', new Blob([makeWav(14)], { type: 'audio/wav' }), '뒤에 있던 곡.wav');
+    const realError = console.error;
+    console.error = () => {}; // 일부러 낸 오류라 긴 기록은 숨긴다
+    let res;
+    try { res = await call('POST', '/api/tracks', { form }); } finally { console.error = realError; }
+    assert.equal(res.status, 500);
+  } finally {
+    db.exec('DROP TRIGGER fail_upload');
+  }
+  const saved = db.prepare("SELECT id FROM tracks WHERE title = '먼저 저장될 곡'").all();
+  assert.equal(saved.length, 1, '오류 전에 저장된 곡은 그대로 (파일도 있음)');
+  assert.deepEqual(files(), [before[0] + 1, before[1]], '저장 못 한 두 곡의 음원, 표지 파일은 지워짐');
+  const known = new Set(db.prepare('SELECT filename FROM tracks').all().map((r) => r.filename));
+  assert.ok(fs.readdirSync(path.join(dataDir, 'music')).every((f) => known.has(f)), 'music 폴더에 주인 없는 파일이 없음');
+  assert.equal((await call('DELETE', `/api/tracks/${saved[0].id}`)).status, 204);
 });
 
 test('업로드: 같은 이름의 .lrc 파일을 함께 올리면 가사로 붙인다', async () => {
