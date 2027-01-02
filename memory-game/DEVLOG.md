@@ -2,6 +2,20 @@
 
 배포 링크(비공개): https://claude.ai/artifact/JwYf98yBEL1xhmtUwnTyhv (매일 같은 링크에 재배포)
 
+## 2027-01-02 (64일차)
+
+### 한 일
+- **기능: 상황 7에서 오전·오후 되묻기**(적어둔 할 일).
+  - 시간은 맞는데 오전·오후를 반대로 말하면 어제까지는 "그 시간은 없어요"로 끝났다. 이제 직원이 되묻는다: "Four fifteen in the morning? Oh, we're not open that early. Do you mean four fifteen in the afternoon, on Monday?"
+  - "Yes"라고 하면 그 시간으로 잡힌다. 아침 시간을 "at night"로 말하면 "Sorry, we close at six. Do you mean … in the morning?"이라고 되묻는다.
+  - 실수 1번, 1분만 든다(없는 시간을 말할 때는 2분). 회고에서 "오후는 p.m. 또는 in the afternoon"처럼 짚어 준다. 통하면 장땡이지만, 틀린 건 바로 고쳐 준다.
+- 전화를 걸 때 인터폰 삐 소리 대신 전화 신호음(두 번 울림)이 난다.
+- `tests/clinic.js`에 세 번째 판(오전·오후 반대 → Yes → 성공)을 추가했다. 세 번 연속 통과했다. "새 소식"에 한 줄 추가. `tests/run.sh` 37개 통과.
+
+### 다음 할 일
+- 실제 기기에서 효과음·키보드 확인(사용자 피드백 필요), "못 알아들은 내 말" 목록 받기
+- 상황 7 벽 달력 단서(요일·날짜 읽기), 무작위 검사가 시간 안에 상황 6·7까지 가도록 조정
+
 ## 2027-01-01 (63일차)
 
 ### 한 일

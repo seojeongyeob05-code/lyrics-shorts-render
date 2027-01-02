@@ -963,6 +963,8 @@ const SFX = {
   // Situation 6: the car jolts to a stop, the intercom buzzes, and the doors chime open.
   clunk: () => { tone(70, 0.18, 'triangle', 0.06); tone(52, 0.25, 'triangle', 0.05, 0.12); },
   buzz: () => [0, 0.16, 0.32].forEach(d => tone(440, 0.1, 'sawtooth', 0.015, d)),
+  // Situation 7: two rings of a phone line before the clinic picks up.
+  ring: () => [0, 0.5].forEach(d => { tone(440, 0.35, 'sine', 0.03, d); tone(480, 0.35, 'sine', 0.03, d); }),
   chime: () => { tone(880, 0.35, 'sine', 0.04); tone(698, 0.5, 'sine', 0.04, 0.3); },
 };
 function setSound(on, quiet) {
@@ -1690,8 +1692,19 @@ const R = {
     // Choosing a time: by clock, by day, or both.
     const tm = timeIn(raw), dy = dayIn(raw);
     const fitsTime = x => tm && x.h % 12 === tm.h % 12 && x.m === tm.m && (!tm.ampm || (tm.h >= 12) === (x.h >= 12));
-    if ((tm || dy) && (T.want || S.slotsTold)) {
-      const both = S.slots.filter(x => (!tm || fitsTime(x)) && (!dy || x.day === dy));
+    // "Yes" after "Do you mean … in the afternoon?" takes that slot.
+    const halfYes = S.phoneAsk === 'half' && S.halfSlot && I.has('yes') && !tm;
+    // Right clock time, wrong half of the day: ask back instead of a flat "we don't have that".
+    const wrongHalf = !halfYes && tm && tm.ampm && S.slots.find(x => x.h % 12 === tm.h % 12 && x.m === tm.m && (tm.h >= 12) !== (x.h >= 12) && (!dy || x.day === dy));
+    if (wrongHalf) {
+      const x = wrongHalf, said = timeWords(x.h, x.m), pm = x.h >= 12;
+      S.phoneAsk = 'half'; S.halfSlot = x; S.t += 60;
+      miss('거의 맞음', `"${raw}"`, `${slotKo(x)}였어요. ${pm ? '오후는 "p.m." 또는 "in the afternoon"' : '오전은 "a.m." 또는 "in the morning"'}이에요. 당신은 ${pm ? '오전(a.m., in the morning)' : '오후·밤(p.m., at night)'}이라고 했어요.`, [pm ? 'afternoon' : 'morning']);
+      return pm ? [`${cap(said)} in the morning? Oh, we're not open that early. Do you mean ${said} in the afternoon, on ${x.day}?`, `${x.h % 12}시 ${x.m ? x.m + '분 ' : ''}오전이요? 그렇게 일찍은 문을 안 열어요. ${slotKo(x)} 말씀이세요?`, false]
+        : [`${cap(said)} at night? Sorry, we close at six. Do you mean ${said} in the morning, on ${x.day}?`, `밤 ${x.h}시요? 죄송해요, 6시에 문을 닫아요. ${slotKo(x)} 말씀이세요?`, false];
+    }
+    if (halfYes || ((tm || dy) && (T.want || S.slotsTold))) {
+      const both = halfYes ? [S.halfSlot] : S.slots.filter(x => (!tm || fitsTime(x)) && (!dy || x.day === dy));
       if (both.length === 1) {
         const x = both[0]; T.time = x; T.want = true;
         if (!T.name) { S.phoneAsk = 'name'; return [`${slotEn(x)}, sure, I'll hold that for you. And can I have your name, please?`, `${slotKo(x)}, 네, 잡아둘게요. 성함이 어떻게 되세요?`, true]; }
@@ -1998,7 +2011,7 @@ for (const g of GESTURES) {
 }
 $('sosBtn').addEventListener('click', () => {
   if (!S || !booth() || S.done || S.called || !overlayClosed()) return;
-  S.called = true; $('sosBtn').disabled = true; SFX.buzz();
+  S.called = true; $('sosBtn').disabled = true; S.level === 7 ? SFX.ring() : SFX.buzz();
   sys(S.level === 7 ? '뚜르르… 치과에 전화를 걸었다. 신호가 가고, 누군가 받는다.' : '삐— 비상 버튼을 눌렀다. 인터폰이 연결된다.');
   talkTo(S.level === 7 ? 'clinic' : 'intercom'); spend(COST.move);
 });
@@ -2424,6 +2437,7 @@ function showJournal() {
 $('journalBtn').addEventListener('click', () => { if (overlayClosed()) showJournal(); });
 // What changed, newest first, so a returning player can catch up. A dot on the button marks unseen entries.
 const NEWS = [
+  ['2027-01-02', '치과 전화에 신호음이 생겼어요. 빈 시간을 오전·오후 반대로 말하면("four fifteen in the morning") 직원이 "in the afternoon 말씀이세요?"라고 되물어요. "Yes"라고 하면 돼요.'],
   ['2027-01-01', '일곱 번째 상황 "치과 예약 바꾸기"가 생겼어요. 전화로 예약을 옮기는데, 빈 시간 셋 중 하나를 듣고 골라 말해야 해요. "quarter past four"도 "four fifteen"도 통해요. 화요일(Tuesday)과 목요일(Thursday)을 조심하세요.'],
   ['2026-12-30', '들은 줄임말도 복습에 나와요. 다음 날 "whatcha want"가 원래 무슨 말이었는지 골라 보세요. 맞히면 더 오래 뒤에, 틀리면 내일 다시 나와요.'],
   ['2026-12-29', '엘리베이터에 소리가 생겼어요: 멈출 때 덜컹(화면도 흔들려요), 비상 버튼의 인터폰 삐 소리, 구조될 때 문 열리는 딩동.'],

@@ -32,4 +32,13 @@ console.log('want2:', await say("This is Jun. I need to change my appointment.")
 console.log('alt:', alt, '→', await say(`${x.day} at ${alt} is good`));
 await p.waitForTimeout(1500);
 console.log('win2:', (await p.textContent('#sheet')).replace(/\s+/g, ' ').slice(0, 80));
+// Run 3: right time, wrong half of the day, then "yes".
+await p.reload(); await p.click('.lvl[data-level="7"]'); await p.click('#sosBtn'); await p.waitForTimeout(150);
+const s3 = await p.evaluate(() => ag520.state().slots);
+const y = s3.find(x => x.h >= 12) || s3[0];
+await say("It's Sora. I can't come today.");
+console.log('half:', await say(`${W[y.h % 12 || 12]}${y.m ? ' ' + (y.m === 15 ? 'fifteen' : y.m === 45 ? 'forty five' : 'thirty') : ''} ${y.h >= 12 ? 'in the morning' : 'at night'}`));
+console.log('half yes:', await say('Yes, that one'));
+await p.waitForTimeout(1500);
+console.log('win3:', (await p.textContent('#sheet')).replace(/\s+/g, ' ').slice(0, 60));
 console.log('errors', errs); await b.close(); })();
