@@ -41,7 +41,7 @@ class ProjectEditorTest(unittest.TestCase):
     def test_filled_form_is_a_valid_project(self):
         p = self.r["full"]
         self.assertEqual(p, {"lyrics": "노래.lrc", "audio": "노래.mp3", "bg": "배경.mp4",
-                             "start": ["0:45", "1:30"], "duration": 20,
+                             "start": ["0:45", "1:30"], "duration": 20, "thumb": True,
                              "style": {"extends": "modern", "font_size": 70, "transition": "slide",
                                        "visualizer": True, "show_next": False}})
         # 실제로 shorts가 읽을 수 있는지: 파일을 만들어 두고 불러 본다
@@ -64,6 +64,7 @@ class ProjectEditorTest(unittest.TestCase):
     def test_preset_only_and_round_trip_and_load(self):
         self.assertEqual(self.r["presetOnly"], {"lyrics": "a.lrc", "style": "neon"})
         self.assertTrue(self.r["roundTrip"])
+        self.assertEqual(self.r["thumb"], [{"lyrics": "a.lrc", "thumb": True}, {"lyrics": "a.lrc"}, True, False])
         self.assertEqual(self.r["auto"], [{"lyrics": "a.lrc", "style": "auto"},
                                           {"lyrics": "a.lrc", "style": {"extends": "auto", "font_size": 90}},
                                           "auto", True])

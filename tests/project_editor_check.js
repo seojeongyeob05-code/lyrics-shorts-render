@@ -22,6 +22,7 @@ const path = require("path");
   await page.selectOption("#transition", "slide");
   await page.check("#visualizer");
   await page.check("#hide_next");
+  await page.check("#thumb");
   out.full = JSON.parse(await page.inputValue("#out"));
   out.fullDownloadEnabled = !(await page.isDisabled("#download"));
 
@@ -37,6 +38,11 @@ const path = require("path");
     Project.fromForm({ lyrics: "a.lrc", preset: "auto", font_size: "90" }),
     Project.toForm({ lyrics: "a.lrc", style: { extends: "auto", font_size: 90 } }).preset,
     [...document.querySelectorAll("#preset option")].some(o => o.value === "auto")]);
+  out.thumb = await page.evaluate(() => [
+    Project.fromForm({ lyrics: "a.lrc", thumb: true }),
+    Project.fromForm({ lyrics: "a.lrc", thumb: false }),
+    Project.toForm({ lyrics: "a.lrc", thumb: true }).thumb,
+    Project.toForm({ lyrics: "a.lrc" }).thumb]);
   // 불러오기 → 같은 결과
   out.roundTrip = await page.evaluate(p => JSON.stringify(Project.fromForm(Project.toForm(p))) === JSON.stringify(p),
                                       out.full);

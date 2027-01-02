@@ -378,6 +378,8 @@ def cmd_make(args) -> None:
     for key in ("audio_fade", "max_mb"):  # 다음 render에도 그대로 쓰이게 설정 파일에 남긴다
         if getattr(args, key) is not None:
             project[key] = getattr(args, key)
+    if args.thumb:
+        project["thumb"] = True
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(project, f, ensure_ascii=False, indent=2)
     print(f"{json_path}  (다음부터는 python3 -m shorts render {json_path})")
@@ -567,6 +569,7 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--start", help="쇼츠 구간 시작(예: 0:45 또는 0:45,1:30)")
     m.add_argument("--duration", help="구간 길이(예: 20)")
     m.add_argument("--preview", action="store_true", help="빠른 미리보기로 렌더")
+    m.add_argument("--thumb", action="store_true", help="영상 옆에 대표 장면 사진(.jpg)도 (설정 파일에 저장)")
     m.add_argument("--max-mb", type=float, metavar="MB",
                    help="렌더 후 이 크기보다 크면 올리기용 *.small.mp4도 만들기(예: 2.9)")
     m.add_argument("--audio-fade", type=float, metavar="초",
