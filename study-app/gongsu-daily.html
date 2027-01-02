@@ -2518,18 +2518,11 @@ q: $y'' + 4y = 4\cos t\,(0 < t < \pi),\; 0\,(t > \pi)$, $y(0) = 4,\; y'(0) = 0$ 
 a: 4/3 ; 1.333 ; 1.33
 e: 강의 예제 1. $(s^2 + 4)Y = 4s + \frac{4s(1 + e^{-\pi s})}{s^2 + 1}$, 부분분수 $\frac{4s}{(s^2 + 1)(s^2 + 4)} = \frac43\left(\frac{s}{s^2 + 1} - \frac{s}{s^2 + 4}\right)$. 역변환하면 $t < \pi$ 에서 $\frac83\cos 2t + \frac43\cos t$, $t > \pi$ 에서는 $u(t - \pi)$ 항 $\frac43[\cos(t - \pi) - \cos 2(t - \pi)] = -\frac43\cos t - \frac43\cos 2t$ 가 더해져 $\cos t$ 가 지워지고 $\frac43\cos 2t$ 만 남아요. 검산: $t = \pi$ 에서 두 식 모두 $\frac43$.
 ## 25 | 라플라스 변환 | 디랙 델타 함수
-c: $\delta(t - a)$: 폭 $k$, 높이 $\frac1k$ 인 블록 $\frac1k[u(t - a) - u(t - a - k)]$ 에서 $k \to 0$ 인 극한. 넓이는 항상 1이에요. '$t = a$ 에서 $\infty$' 라고만 쓰는 건 수학적으로 부족해요.
+c: 디랙 델타 = 단위충격함수(unit impulse): 아주 짧은 순간의 충격 (망치로 한 번 치기). $\delta(t - a)$: 폭 $k$, 높이 $\frac1k$ 인 블록 $\frac1k[u(t - a) - u(t - a - k)]$ 에서 $k \to 0$ 인 극한. 넓이는 항상 1이에요. '$t = a$ 에서 $\infty$' 라고만 쓰는 건 수학적으로 부족해요.
 c: 거르기 성질 $\displaystyle\int_0^\infty f(t)\,\delta(t - a)\,dt = f(a)$
 c: $\mathcal{L}\{\delta(t - a)\} = e^{-as}$, $\mathcal{L}\{\delta(t)\} = 1$. 블록의 변환 $e^{-as}\frac{1 - e^{-ks}}{ks}$ 에서 $k \to 0$ 이면 나와요.
 c: 함수가 곱해지면 $\mathcal{L}\{f(t)\,\delta(t - a)\} = f(a)\,e^{-as}$ (Q&A). 예: $\sinh t\;\delta(t - 1) \to \sinh 1\cdot e^{-s}$
 c: 2계 식에 충격이 들어가면 $y$ 는 이어지고 $y'$ 가 순간적으로 1만큼 바뀌어요 (망치로 친 순간 속도가 변함).
-Q mc
-q: 디랙 델타가 물리적으로 나타내는 것은?
-a: 아주 짧은 순간에 가해지는 충격 (impulse)
-w: 일정하게 유지되는 힘
-w: 시간에 비례해 커지는 힘
-w: 주기적인 힘
-e: 망치로 한 번 치는 상황을 생각하면 돼요. 그래서 단위충격함수(unit impulse)라고도 불러요.
 Q mc
 q: 디랙 델타 $\delta(t - a)$ 의 정의로 알맞은 것은?
 a: $\displaystyle\lim_{k \to 0}\frac1k\left[u(t - a) - u(t - a - k)\right]$
@@ -2585,12 +2578,12 @@ w: $y$ 와 $y'$ 모두 그대로다
 w: $y$ 가 무한대가 된다
 e: 해 $-\sin t\,u(t - \pi)$ 는 $t = \pi$ 에서 0으로 이어지고, 기울기 $-\cos t$ 는 $\pi$ 에서 1이에요. 충격의 넓이 1이 속도 변화로 나타나요.
 Q mc
-q: $y'' + y = \delta(t - 2\pi),\; y(0) = 1,\; y'(0) = 0$ 의 해는?
-a: $\cos t + \sin t\;u(t - 2\pi)$
-w: $\cos t + \cos t\;u(t - 2\pi)$
-w: $\sin t\;u(t - 2\pi)$
-w: $\cos t - \sin t\;u(t - 2\pi)$
-e: $Y = \dfrac{s}{s^2 + 1} + \dfrac{e^{-2\pi s}}{s^2 + 1}$ (강의 예제 1). 뒤쪽은 $\sin(t - 2\pi) = \sin t$ (주기 $2\pi$ 라 부호 그대로). 초기조건 항 $\cos t$ 를 빼먹지 마세요.
+q: $y'' + y = 4\delta(t - 2\pi),\; y(0) = 1,\; y'(0) = 0$ 의 해는?
+a: $\cos t + 4\sin t\;u(t - 2\pi)$
+w: $\cos t + \sin t\;u(t - 2\pi)$
+w: $4\sin t\;u(t - 2\pi)$
+w: $\cos t - 4\sin t\;u(t - 2\pi)$
+e: 강의 예제 1. $(s^2 + 1)Y = s + 4e^{-2\pi s}$, $Y = \dfrac{s}{s^2 + 1} + \dfrac{4e^{-2\pi s}}{s^2 + 1}$. 뒤쪽은 $4\sin(t - 2\pi) = 4\sin t$ (주기 $2\pi$ 라 부호 그대로). 충격의 세기 4를 빼먹으면 둘째, 초기조건 항 $\cos t$ 를 빼먹으면 셋째, $\pi$ 이동처럼 부호를 뒤집으면 넷째 오답이에요. $t = 2\pi$ 에서 $y'$ 가 정확히 4만큼 뛰어요.
 Q mc
 q: $y'' + 2y' + 2y = \delta(t - \pi),\; y(0) = y'(0) = 0$ 의 해는?
 a: $-e^{-(t - \pi)}\sin t\;u(t - \pi)$
@@ -2598,6 +2591,10 @@ w: $e^{-(t - \pi)}\sin t\;u(t - \pi)$
 w: $-e^{-t}\sin t\;u(t - \pi)$
 w: $e^{-(t - \pi)}\cos t\;u(t - \pi)$
 e: $Y = \dfrac{e^{-\pi s}}{(s + 1)^2 + 1}$. $\frac{1}{(s+1)^2 + 1} \to e^{-t}\sin t$ 를 $\pi$ 만큼 밀면 $e^{-(t - \pi)}\sin(t - \pi) = -e^{-(t - \pi)}\sin t$. 지수 안의 $t$ 도 밀어야 하고, $\sin$ 은 부호가 바뀌어요.
+Q in
+q: $y'' + 2y' + 5y = 25t - 100\delta(t - \pi),\; y(0) = -2,\; y'(0) = 5$ 의 해는 $y = -2 + 5t + k\,e^{-(t - \pi)}\sin 2t\;u(t - \pi)$ 예요. $k$ 는?
+a: -50
+e: 강의 예제 2. 변환하면 $(s^2 + 2s + 5)Y = \dfrac{-2s^3 + s^2 + 25}{s^2} - 100e^{-\pi s}$. 앞부분은 정리하면 $-\dfrac2s + \dfrac{5}{s^2} \to -2 + 5t$ 로 깔끔하게 떨어지고, 뒷부분 $\dfrac{-100}{(s + 1)^2 + 2^2} = -50\cdot\dfrac{2}{(s + 1)^2 + 2^2} \to -50e^{-t}\sin 2t$ 를 $\pi$ 만큼 밀어요. $\sin 2(t - \pi) = \sin 2t$ (주기 $\pi$) 라 부호는 그대로예요. $\frac{2}{(s+1)^2 + 4}$ 꼴로 맞추려고 2를 나누는 걸 빼먹으면 $-100$ 이 나와요.
 ## 26 | 라플라스 변환 | 합성곱, 변환의 도함수
 c: **변환의 도함수**: $\mathcal{L}\{t\,f(t)\} = -F'(s)$, 일반적으로 $\mathcal{L}\{t^nf(t)\} = (-1)^nF^{(n)}(s)$ (정의를 $s$ 로 미분 + 귀납법)
 c: **합성곱** $(f * g)(t) = \displaystyle\int_0^t f(\tau)\,g(t - \tau)\,d\tau$, 그리고 $\mathcal{L}\{f * g\} = F(s)G(s)$. 처음 보는 역변환은 대부분 합성곱으로 풀려요.
